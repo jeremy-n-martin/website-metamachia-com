@@ -83,8 +83,10 @@ pub fn run(job: &Job, dir: &str) {
                 .collect(),
         };
         for s in sets {
-            let ids = s.iter().map(|n| w.pool.add(*n, u32::MAX - 1)).collect();
-            w.archive.push(ids);
+            for n in &s {
+                let id = w.pool.add(*n, u32::MAX - 1);
+                w.archive.push(id);
+            }
         }
     }
     let mut eras: Vec<Vec<Net>> = vec![];
@@ -103,9 +105,9 @@ pub fn run(job: &Job, dir: &str) {
         eras.push(w.nets(&seen));
         if job.guest == Guest::Past {
             let kept = pick(&w, &mut eye, KEPT);
-            w.archive.push(kept);
+            w.archive.extend(kept);
         }
-        w.open = e + 1;
+        w.open = ((e + 1) * KEPT).min(w.archive.len());
         conq.push((w.conquests - last_c) as f64 / (job.span * w.cells.len()) as f64);
         last_c = w.conquests;
         let (n, t, _) = diversity(w.cells.iter().map(|&c| w.pool.founder[c as usize]));
@@ -171,9 +173,9 @@ pub fn wake(job: &Job, dir: &str) {
         let ids: Vec<u32> = (0..KEPT).map(|_| w.cells[eye.below(w.cells.len())]).collect();
         eras.push(w.nets(&ids));
         if job.guest == Guest::Past {
-            w.archive.push(ids);
+            w.archive.extend(ids);
         }
-        w.open = e + 1;
+        w.open = ((e + 1) * KEPT).min(w.archive.len());
     }
     let mut rows = vec![];
     // Chaque époque, puis en témoin un habitant du présent tiré au hasard.

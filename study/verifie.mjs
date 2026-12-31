@@ -1,10 +1,14 @@
 // Écrit ce que donne le code du site (src/duel.ts, src/world.ts) pour que Rust s'y compare.
-// Usage : node study/verifie.mjs <dossier de sortie>   (après `npx tsc -p tsconfig.json`)
+// Usage : node study/verifie.mjs <dossier de sortie> [dossier compilé, « dist » par défaut]
+// (après `npx tsc -p tsconfig.json`). Si le monde connaît la ligue, elle est vérifiée aussi.
 import { writeFileSync, mkdirSync } from "node:fs";
-import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../dist/src/duel.js";
-import { DEFAULTS, createCpuWorld } from "../dist/src/world.js";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const out = process.argv[2];
+const out = process.argv[2],
+  from = (f) => import(pathToFileURL(resolve(process.argv[3] ?? "dist", "src", f)).href);
+const { STRIDE, WEIGHTS, duel, gauss, makeRng } = await from("duel.js");
+const { DEFAULTS, createCpuWorld } = await from("world.js");
 mkdirSync(out, { recursive: true });
 const save = (name, a) =>
   writeFileSync(`${out}/${name}`, Buffer.from(a.buffer, a.byteOffset, a.byteLength));
@@ -27,15 +31,19 @@ const worlds = [
   { name: "b", w: 40, h: 40, seed: 12, steps: 400, p: { ...DEFAULTS, reach: 1, rate: 0.002 } },
   { name: "c", w: 40, h: 48, seed: 13, steps: 400, p: { ...DEFAULTS, reach: 12, rate: 0.0005 } },
 ];
+if ("league" in DEFAULTS)
+  worlds.push({ name: "d", w: 40, h: 40, seed: 14, steps: 400, p: { ...DEFAULTS, rate: 0.0005, league: 0.25 } });
 for (const { name, w, h, seed, steps, p } of worlds) {
   const wall = new Uint8Array(w * h);
   for (let x = 0; x < w; x++) wall[7 * w + x] = 255;
   const world = createCpuWorld(w, h, wall, seed);
+  // Fossiles : les 128 premiers réseaux du premier test.
+  if (p.league) world.remember(g.slice(0, 128 * STRIDE));
   for (let k = 0; k < steps; k++) world.step(p);
   const cells = Array.from({ length: w * h }, (_, i) => [i % w, Math.floor(i / w)]);
   save(`monde-${name}.f32`, world.pick(cells));
 }
 writeFileSync(
   `${out}/mondes.txt`,
-  worlds.map(({ name, w, h, seed, steps, p }) => [name, w, h, seed, steps, p.reach, p.margin, p.rate, p.strength].join(" ")).join("\n"),
+  worlds.map(({ name, w, h, seed, steps, p }) => [name, w, h, seed, steps, p.reach, p.margin, p.rate, p.strength, p.league ?? 0].join(" ")).join("\n"),
 );

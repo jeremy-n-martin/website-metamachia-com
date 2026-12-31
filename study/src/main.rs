@@ -50,9 +50,10 @@ fn check(dir: &str) {
         let f: Vec<&str> = l.split(' ').collect();
         let num = |i: usize| f[i].parse::<f64>().unwrap();
         let (w, h) = (num(1) as usize, num(2) as usize);
-        let p = Params { reach: num(5) as usize, margin: num(6), rate: num(7), strength: num(8), q: 0.0 };
+        let p = Params { reach: num(5) as usize, margin: num(6), rate: num(7), strength: num(8), q: num(9) };
         let wall = (0..w * h).map(|i| i / w == 7).collect();
         let mut world = RefWorld::new(w, h, wall, num(3) as u32);
+        world.past = g[..128 * 64].to_vec();
         let first = world.g.clone();
         for _ in 0..num(4) as usize {
             world.step(&p);
@@ -60,7 +61,7 @@ fn check(dir: &str) {
         let ts = read_f32(&format!("{dir}/monde-{}.f32", f[0]));
         let same = (0..w * h).filter(|&i| world.g[i * 64..i * 64 + 52] == ts[i * 64..i * 64 + 52]).count();
         let moved = (0..w * h).filter(|&i| world.g[i * 64..i * 64 + 52] != first[i * 64..i * 64 + 52]).count();
-        println!("{{\"cases\":{},\"pas\":{},\"portee\":{},\"mutation\":{},\"cases_changees\":{moved},\"cases_identiques_au_site\":{same}}}{}", w * h, f[4], p.reach, p.rate, if li + 1 < lines.len() { "," } else { "" });
+        println!("{{\"cases\":{},\"pas\":{},\"portee\":{},\"mutation\":{},\"ligue\":{},\"cases_changees\":{moved},\"cases_identiques_au_site\":{same}}}{}", w * h, f[4], p.reach, p.rate, p.q, if li + 1 < lines.len() { "," } else { "" });
     }
     println!("]}}");
 }
@@ -85,29 +86,22 @@ fn bench() {
         v = versus(&a, &a);
     }
     println!("versus : {:.1} ns par duel ({:?})", (cpu() - t) * 1e9 / (40.0 * 512.0 * 512.0), v);
-    let mut w = World::new(256, 256, 1, Guest::Past);
-    let p = Params { q: 0.25, ..DEFAULTS };
-    for part in 0..6 {
-        let ids = (0..64).map(|_| w.cells[w.r.below(65536)]).collect();
-        w.archive.push(ids);
-        let (t, a, j) = (cpu(), w.asked, w.played);
-        for _ in 0..240 {
-            w.step(&p);
-        }
-        println!("256 ligue bloc {part}: {:.2} ms/pas, joués {:.3}", (cpu() - t) * 1000.0 / 240.0, (w.played - j) as f64 / (w.asked - a) as f64);
-    }
-    for side in [256usize] {
-        for reach in [1, 3, 12] {
-            let mut w = World::new(side, side, 1, Guest::None);
-            let p = Params { reach, ..DEFAULTS };
-            for part in 0..3 {
-                let (t, a, j, c) = (cpu(), w.asked, w.played, w.conquests);
-                for _ in 0..240 {
-                    w.step(&p);
-                }
-                println!("{side} portée {reach} bloc {part}: {:.2} ms/pas, joués {:.3}, conquêtes/case/pas {:.4}", (cpu() - t) * 1000.0 / 240.0, (w.played - j) as f64 / (w.asked - a) as f64, (w.conquests - c) as f64 / (240 * side * side) as f64);
+    for (guest, q, reach, k) in
+        [(Guest::None, 0.0, 3, 1.0), (Guest::Past, 0.25, 3, 1.0), (Guest::Alive, 0.25, 3, 1.0), (Guest::None, 0.0, 3, 8.0), (Guest::None, 0.0, 12, 1.0)]
+    {
+        let mut w = World::new(256, 256, 1, guest);
+        let p = Params { q, reach, rate: DEFAULTS.rate * k, ..DEFAULTS };
+        let mut line = format!("{guest:?} q={q} portée {reach} mutation x{k} :");
+        for _ in 0..4 {
+            let ids: Vec<u32> = (0..KEPT).map(|_| w.cells[w.r.below(65536)]).collect();
+            w.archive.extend(ids);
+            let (t, a, j) = (cpu(), w.asked, w.played);
+            for _ in 0..240 {
+                w.step(&p);
             }
+            line += &format!(" {:.2} ms/pas ({:.1} % joués)", (cpu() - t) * 1000.0 / 240.0, (w.played - j) as f64 * 100.0 / (w.asked - a) as f64);
         }
+        println!("{line}");
     }
 }
 
@@ -141,6 +135,7 @@ fn run_cmd(args: &[String]) {
                             "aucune" => Guest::None,
                             "passe" => Guest::Past,
                             "vivante" => Guest::Alive,
+                            "vide" => Guest::Empty,
                             "hasard" | "etrangere" => Guest::Fixed,
                             _ => panic!("invitee"),
                         };
@@ -173,7 +168,7 @@ fn run_cmd(args: &[String]) {
         if get("mode", "monde") == "reveil" { wake(&jobs[i], &dir) } else { run(&jobs[i], &dir) }
         let d = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         if d % 10 == 0 || d == jobs.len() {
-            println!("{d}/{} en {:.0} s", jobs.len(), t.elapsed().as_secs_f64());
+            println!("{dir} {d}/{} en {:.0} s, {:.0} s de processeur", jobs.len(), t.elapsed().as_secs_f64(), cpu());
         }
     });
 }
@@ -216,7 +211,7 @@ fn faithful(count: usize) {
                         a.past.extend(g);
                     }
                     let ids = (0..64).map(|_| b.cells[b.r.below(side * side)]).collect();
-                    b.archive.push(ids);
+                    b.archive.extend::<Vec<u32>>(ids);
                 }
                 a.step(&p);
                 b.step(&p);
@@ -289,26 +284,58 @@ fn attack_cmd(dir: &str, gens: usize, tries: usize) {
     });
 }
 
-/// `study croise <dossier> <sortie> [combattants]` : populations finales de tous les mondes
-/// les unes contre les autres, puis contre des réseaux tirés au hasard.
-fn cross_cmd(dir: &str, out: &str, k: usize) {
-    let list = worlds(dir);
-    let finals: Vec<Vec<Net>> = list.iter().map(|b| load(&format!("{dir}/{b}.bin")).last[..k].to_vec()).collect();
-    let mut r = Rng::new(424242);
-    let random: Vec<Net> = (0..4096).map(|_| Net::random(&mut r, SPREAD)).collect();
-    let n = list.len();
-    let rows: Vec<std::sync::Mutex<String>> = (0..n).map(|_| Default::default()).collect();
-    parallel(n, THREADS, |i| {
-        let v: Vec<(f64, f64)> = (0..i).map(|j| versus(&finals[i], &finals[j])).collect();
-        let h = versus(&finals[i], &random);
-        let f = |g: &dyn Fn(&(f64, f64)) -> f64| v.iter().map(|x| format!("{:.4}", g(x))).collect::<Vec<_>>().join(",");
+fn hazard(seed: u64, n: usize) -> Vec<Net> {
+    let mut r = Rng::new(seed);
+    (0..n).map(|_| Net::random(&mut r, SPREAD)).collect()
+}
+
+/// Relit les poids d'une attaquante dans son fichier.
+fn attacker(path: &str) -> Net {
+    let t = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let w = t.split("\"poids\":[").nth(1).unwrap().split(']').next().unwrap();
+    let mut n = Net::ZERO;
+    for (k, v) in w.split(',').enumerate() {
+        n.0[k] = v.trim().parse().unwrap();
+    }
+    n
+}
+
+/// `study jury <dossier> <jury> <sortie>` : chaque population finale contre des inconnues.
+/// Le jury : les populations finales de mondes à part, leurs attaquantes, et 4096 réseaux au hasard.
+fn jury_cmd(dir: &str, jury: &str, out: &str) {
+    let (list, judges) = (worlds(dir), worlds(jury));
+    let finals: Vec<Vec<Net>> =
+        judges.iter().map(|b| load(&format!("{jury}/{b}.bin")).last[..256].to_vec()).collect();
+    let attackers: Vec<Net> = judges.iter().map(|b| attacker(&format!("{jury}/{b}.attaque"))).collect();
+    let random = hazard(424242, 4096);
+    let rows: Vec<std::sync::Mutex<String>> = (0..list.len()).map(|_| Default::default()).collect();
+    parallel(list.len(), THREADS, |i| {
+        let me = load(&format!("{dir}/{}.bin", list[i]));
+        let me = &me.last[..512];
+        let pair = |v: (f64, f64)| format!("[{:.5},{:.5}]", v.0, v.1);
+        let all = |it: Vec<String>| it.join(",");
         *rows[i].lock().unwrap() = format!(
-            "{{\"monde\":\"{}\",\"hasard\":[{:.5},{:.5}],\"score\":[{}],\"bilan\":[{}]}}",
-            list[i], h.0, h.1, f(&|x| x.0), f(&|x| x.1)
+            "{{\"monde\":\"{}\",\"hasard\":{},\"finales\":[{}],\"attaquantes\":[{}]}}\n",
+            list[i],
+            pair(versus(me, &random)),
+            all(finals.iter().map(|f| pair(versus(me, f))).collect()),
+            all(attackers.iter().map(|a| pair(versus(me, std::slice::from_ref(a)))).collect()),
         );
     });
-    let text: Vec<String> = rows.into_iter().map(|m| m.into_inner().unwrap()).collect();
-    std::fs::write(out, text.join("\n") + "\n").unwrap();
+    let names = judges.iter().map(|j| format!("\"{j}\"")).collect::<Vec<_>>().join(",");
+    let mut text = format!("{{\"jury\":[{names}]}}\n");
+    rows.into_iter().for_each(|m| text += &m.into_inner().unwrap());
+    std::fs::write(out, text).unwrap();
+}
+
+/// `study repere` : jusqu'où peut monter un réseau de 52 poids contre des inconnus tirés au hasard ?
+fn landmark(gens: usize) {
+    let (train, test) = (hazard(5150, 1024), hazard(424242, 4096));
+    parallel(8, 8, |i| {
+        let (n, fit) = attack(&train, &mut Rng::new(900 + i as u64), gens, None);
+        let v = versus(&[n], &test);
+        println!("{{\"essai\":{i},\"entrainement\":{fit:.4},\"score\":{:.4},\"bilan\":{:.4}}}", v.0, v.1);
+    });
 }
 
 fn main() {
@@ -322,7 +349,8 @@ fn main() {
         Some("fidele") => faithful(int(2, 24)),
         Some("run") => run_cmd(&a[2..]),
         Some("attaque") => attack_cmd(&a[2], int(3, 400), int(4, 3)),
-        Some("croise") => cross_cmd(&a[2], &a[3], int(4, 256)),
-        _ => eprintln!("commandes : check, bench, fidele, run, attaque, croise"),
+        Some("jury") => jury_cmd(&a[2], &a[3], &a[4]),
+        Some("repere") => landmark(int(2, 400)),
+        _ => eprintln!("commandes : check, bench, fidele, run, attaque, jury, repere"),
     }
 }

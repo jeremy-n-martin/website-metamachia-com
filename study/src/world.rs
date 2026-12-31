@@ -101,6 +101,8 @@ pub enum Guest {
     Past,
     /// Une case vivante tirée au sort n'importe où dans ce monde.
     Alive,
+    /// Personne : la place reste vide et ne rapporte rien.
+    Empty,
     /// Un réseau d'un jeu fixe donné d'avance (tirés au hasard, ou d'un autre monde).
     Fixed,
 }
@@ -128,6 +130,17 @@ impl Pool {
 const CACHE_BITS: u32 = 15;
 const NO_JOB: u32 = u32::MAX;
 
+/// Un duel déjà joué ; `job` désigne un duel en attente dans le bloc courant.
+#[derive(Clone, Copy)]
+struct Entry {
+    key: u64,
+    val: f32,
+    job: u32,
+}
+impl Entry {
+    const EMPTY: Entry = Entry { key: 0, val: 0.0, job: NO_JOB };
+}
+
 #[derive(Clone)]
 pub struct World {
     pub w: usize,
@@ -136,9 +149,9 @@ pub struct World {
     next: Vec<u32>,
     pub pool: Pool,
     pub guest: Guest,
-    /// Époques gardées pour la ligue, ou jeu fixe par époque.
-    pub archive: Vec<Vec<u32>>,
-    /// Jeu fixe : seules les `open` premières époques sont ouvertes.
+    /// Fossiles de la ligue, époque après époque, ou jeu fixe.
+    pub archive: Vec<u32>,
+    /// Jeu fixe : seuls les `open` premiers réseaux sont ouverts.
     pub open: usize,
     pub r: Rng,
     pub time: usize,
@@ -147,9 +160,7 @@ pub struct World {
     pub asked: u64,
     gap: u64,
     rate: f64,
-    keys: Vec<u64>,
-    vals: Vec<f32>,
-    pend: Vec<u32>,
+    cache: Vec<Entry>,
     limit: usize,
 }
 
@@ -176,9 +187,7 @@ impl World {
             asked: 0,
             gap: 0,
             rate: -1.0,
-            keys: vec![0; 1 << CACHE_BITS],
-            vals: vec![0.0; 1 << CACHE_BITS],
-            pend: vec![NO_JOB; 1 << CACHE_BITS],
+            cache: vec![Entry::EMPTY; 1 << CACHE_BITS],
             limit: n + n / 2,
         }
     }
@@ -193,11 +202,11 @@ impl World {
 
     fn sweep(&mut self) {
         let mut live = vec![false; self.pool.nets.len()];
-        for &c in self.cells.iter().chain(self.archive.iter().flatten()) {
+        for &c in self.cells.iter().chain(&self.archive) {
             live[c as usize] = true;
         }
         self.pool.free = (0..live.len() as u32).rev().filter(|&i| !live[i as usize]).collect();
-        self.keys.fill(0);
+        self.cache.fill(Entry::EMPTY);
         self.limit = (live.len() - self.pool.free.len()) + self.cells.len() / 2;
     }
 
@@ -212,112 +221,99 @@ impl World {
         }
         const BLOCK: usize = 256;
         let threshold = (p.margin * RIVALS as f64) as f32;
-        let mut refs = [[0u32; 8]; BLOCK];
-        let mut sign = [[0f32; 8]; BLOCK];
+        let mut score = [[0f32; 8]; BLOCK];
         let mut who = [[0u32; 8]; BLOCK]; // u32::MAX : invitée, ne peut pas se copier
         let mut jobs: Vec<(u32, u32)> = Vec::with_capacity(BLOCK * 8);
         let mut slots: Vec<u32> = Vec::with_capacity(BLOCK * 8);
+        let mut wait: Vec<(u32, u32, f32)> = Vec::with_capacity(BLOCK * 8);
         let mut res: Vec<f32> = Vec::with_capacity(BLOCK * 8 + 8);
-        let guests = match self.guest {
-            Guest::None => 0,
-            Guest::Past => self.archive.len(),
-            Guest::Fixed => self.open.min(self.archive.len()),
-            Guest::Alive => 1,
-        };
-        let q32 = if guests > 0 { (p.q * 65536.0) as u32 } else { 0 };
+        let (wi, hi_) = (w as i32, h as i32);
+        let reach = p.reach as u32;
         for start in (0..n).step_by(BLOCK) {
             let end = (start + BLOCK).min(n);
+            // Toutes les époques gardées ont le même effectif : un seul tirage suffit.
+            let guests = match self.guest {
+                Guest::None => &[][..],
+                Guest::Past => &self.archive[..],
+                Guest::Fixed => &self.archive[..self.open],
+                Guest::Alive | Guest::Empty => &self.cells[..],
+            };
+            let q32 = if guests.is_empty() { 0 } else { (p.q * 65536.0) as u32 };
             jobs.clear();
             slots.clear();
-            // Emplacement 0 : un duel nul, pour deux réseaux identiques.
-            res.clear();
+            wait.clear();
             for i in start..end {
+                let b = i - start;
                 let me = self.cells[i];
                 let (x, y) = ((i % w) as i32, (i / w) as i32);
-                let (a, b) = (self.r.u64(), self.r.u64());
-                let (ga, gb) = if q32 > 0 { (self.r.u64(), self.r.u64()) } else { (0, 0) };
+                let far = [self.r.u64(), self.r.u64()];
+                let luck = if q32 > 0 { [self.r.u64(), self.r.u64()] } else { [u64::MAX; 2] };
                 for c in 0..8 {
                     let sh = (c & 3) * 16;
-                    let bits = ((if c < 4 { a } else { b }) >> sh) as u32 & 0xffff;
-                    let gbits = ((if c < 4 { ga } else { gb }) >> sh) as u32 & 0xffff;
-                    let other;
-                    let b = i - start;
-                    if q32 > 0 && gbits < q32 {
-                        other = if self.guest == Guest::Alive {
-                            self.cells[self.r.below(n)]
-                        } else {
-                            let e = &self.archive[self.r.below(guests)];
-                            e[self.r.below(e.len())]
-                        };
-                        who[b][c] = u32::MAX;
-                    } else {
-                        let far = 1 + ((bits * p.reach as u32) >> 16) as i32;
-                        let mut xx = x + AROUND[c].0 * far;
-                        let mut yy = y + AROUND[c].1 * far;
-                        if xx < 0 || xx >= w as i32 {
-                            xx = xx.rem_euclid(w as i32);
-                        }
-                        if yy < 0 || yy >= h as i32 {
-                            yy = yy.rem_euclid(h as i32);
-                        }
-                        other = self.cells[yy as usize * w + xx as usize];
-                        who[b][c] = other;
+                    let f = 1 + ((((far[c >> 2] >> sh) as u32 & 0xffff) * reach) >> 16) as i32;
+                    let (mut xx, mut yy) = (x + AROUND[c].0 * f, y + AROUND[c].1 * f);
+                    if xx < 0 || xx >= wi || yy < 0 || yy >= hi_ {
+                        xx = xx.rem_euclid(wi);
+                        yy = yy.rem_euclid(hi_);
                     }
-                    if other == me {
-                        sign[b][c] = 0.0;
-                        refs[b][c] = NO_JOB;
-                        continue;
+                    let mut other = self.cells[(yy * wi + xx) as usize];
+                    let mut parent = other;
+                    if q32 > 0 && ((luck[c >> 2] >> sh) as u32 & 0xffff) < q32 {
+                        other = if self.guest == Guest::Empty { me } else { guests[self.r.below(guests.len())] };
+                        parent = u32::MAX;
                     }
+                    who[b][c] = parent;
                     // Le duel de B contre A vaut l'opposé de celui de A contre B.
-                    let (lo, hi, sg) =
-                        if other < me { (other, me, 1.0) } else { (me, other, -1.0) };
+                    let (lo, hi) = (me.min(other), me.max(other));
+                    let flip = ((other > me) as u32) << 31;
                     let key = ((lo as u64) << 32 | hi as u64) + 1;
                     let slot = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (64 - CACHE_BITS)) as usize;
-                    if self.keys[slot] == key {
-                        if self.pend[slot] == NO_JOB {
-                            sign[b][c] = sg * self.vals[slot];
-                            refs[b][c] = NO_JOB;
-                            continue;
+                    let e = &mut self.cache[slot];
+                    let same = other == me;
+                    // Sans branche imprévisible : le cas courant est une réponse déjà connue.
+                    score[b][c] = f32::from_bits((e.val.to_bits() ^ flip) & (same as u32).wrapping_sub(1));
+                    if !(same | ((e.key == key) & (e.job == NO_JOB))) {
+                        let sign = if flip == 0 { 1.0 } else { -1.0 };
+                        if e.key != key {
+                            *e = Entry { key, val: 0.0, job: jobs.len() as u32 };
+                            jobs.push((lo, hi));
+                            slots.push(slot as u32);
                         }
-                        refs[b][c] = self.pend[slot];
-                    } else {
-                        self.keys[slot] = key;
-                        self.pend[slot] = jobs.len() as u32;
-                        refs[b][c] = jobs.len() as u32;
-                        jobs.push((lo, hi));
-                        slots.push(slot as u32);
+                        wait.push(((b * 8 + c) as u32, e.job, sign));
                     }
-                    sign[b][c] = sg;
                 }
             }
             duels(&self.pool.nets, &jobs, &mut res);
             self.asked += ((end - start) * 8) as u64;
             self.played += jobs.len() as u64;
             for (j, &slot) in slots.iter().enumerate() {
-                let slot = slot as usize;
-                if self.pend[slot] == j as u32 {
-                    self.vals[slot] = res[j];
-                    self.pend[slot] = NO_JOB;
+                let e = &mut self.cache[slot as usize];
+                if e.job == j as u32 {
+                    e.val = res[j];
+                    e.job = NO_JOB;
                 }
+            }
+            for &(at, j, sign) in &wait {
+                score[at as usize / 8][at as usize % 8] = sign * res[j as usize];
             }
             for i in start..end {
                 let b = i - start;
                 let (mut best, mut push, mut from) = (0f32, 0f32, u32::MAX);
                 for c in 0..8 {
-                    let s = if refs[b][c] == NO_JOB {
-                        sign[b][c]
-                    } else {
-                        sign[b][c] * res[refs[b][c] as usize]
-                    };
+                    let s = score[b][c];
                     push += s;
-                    if s > best && who[b][c] != u32::MAX {
-                        best = s;
-                        from = who[b][c];
-                    }
+                    let better = (s > best) & (who[b][c] != u32::MAX);
+                    best = if better { s } else { best };
+                    from = if better { who[b][c] } else { from };
                 }
-                self.next[i] = if push > threshold && from != u32::MAX {
+                self.next[i] = if (push > threshold) & (from != u32::MAX) {
                     self.conquests += 1;
-                    self.copy(from, p.strength)
+                    if self.gap >= WEIGHTS as u64 {
+                        self.gap -= WEIGHTS as u64;
+                        from
+                    } else {
+                        self.mutate(from, p.strength)
+                    }
                 } else {
                     self.cells[i]
                 };
@@ -327,12 +323,9 @@ impl World {
         self.time += 1;
     }
 
-    /// Copie un réseau. Les 52 poids ont chacun la probabilité `rate` de changer.
-    fn copy(&mut self, from: u32, strength: f64) -> u32 {
-        if self.gap >= WEIGHTS as u64 {
-            self.gap -= WEIGHTS as u64;
-            return from;
-        }
+    /// Copie fautive. Chaque poids copié a la probabilité `rate` de changer : plutôt que
+    /// de tirer 52 fois, `gap` compte les poids recopiés sans erreur d'ici la prochaine.
+    fn mutate(&mut self, from: u32, strength: f64) -> u32 {
         let mut net = self.pool.nets[from as usize];
         let mut at = self.gap;
         while at < WEIGHTS as u64 {
