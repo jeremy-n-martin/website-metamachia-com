@@ -1,13 +1,13 @@
-import { STRIDE } from "./duel.js?v=100abb4f8fe9";
-import { champion, explain, match } from "./fossils.js?v=100abb4f8fe9";
-import { carve } from "./lettering.js?v=100abb4f8fe9";
-import { INK, cellColor } from "./palette.js?v=100abb4f8fe9";
-import { drawMatrix, drawSpark } from "./charts.js?v=100abb4f8fe9";
-import { PLACES, createDoubles } from "./doubles.js?v=100abb4f8fe9";
-import { createPlay } from "./play.js?v=100abb4f8fe9";
-import { num, percent, t } from "./text.js?v=100abb4f8fe9";
-import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=100abb4f8fe9";
-import { createGpuWorld } from "./world-gpu.js?v=100abb4f8fe9";
+import { STRIDE } from "./duel.js?v=59df8ecc5260";
+import { champion, explain, match } from "./fossils.js?v=59df8ecc5260";
+import { carve } from "./lettering.js?v=59df8ecc5260";
+import { INK, cellColor } from "./palette.js?v=59df8ecc5260";
+import { drawMatrix, drawSpark } from "./charts.js?v=59df8ecc5260";
+import { PLACES, createDoubles } from "./doubles.js?v=59df8ecc5260";
+import { createPlay } from "./play.js?v=59df8ecc5260";
+import { num, percent, t } from "./text.js?v=59df8ecc5260";
+import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=59df8ecc5260";
+import { createGpuWorld } from "./world-gpu.js?v=59df8ecc5260";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -506,6 +506,10 @@ $("wake").addEventListener("click", () => {
         const [x, y] = openPlace(8);
         return [x + 4, y + 4];
     }), false, ready);
+});
+// Le double reçu par un lien suit le visiteur dans l'autre langue.
+$("lang").addEventListener("click", (e) => {
+    e.currentTarget.hash = location.hash;
 });
 $("toTop").addEventListener("click", () => {
     $("laws").open = true;

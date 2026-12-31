@@ -4,14 +4,16 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 const html = await readFile("index.html", "utf8");
+const pages = ["index.html", "en/index.html"];
 
 test("GitHub Pages garde son domaine et trouve tous les fichiers", async () => {
   assert.equal((await readFile("CNAME", "utf8")).trim(), "metamachia.com");
   await access(".nojekyll");
-  for (const [, path] of html.matchAll(
-    /(?:src|href)="([^"?#]+)(?:[?#][^"]*)?"/g,
-  ))
-    if (!path.startsWith("http")) await access(path);
+  for (const page of pages)
+    for (const [, path] of (await readFile(page, "utf8")).matchAll(
+      /(?:src|href)="([^"?#]+)(?:[?#][^"]*)?"/g,
+    ))
+      if (!path.startsWith("http")) await access(join(dirname(page), path));
 });
 
 test("tous les modules portent la même empreinte que la page", async () => {
@@ -35,4 +37,14 @@ test("chaque élément demandé par le code existe dans la page", async () => {
     for (const [, id] of source.matchAll(/\$(?:<\w+>)?\("(\w+)"\)/g))
       assert.ok(html.includes(`id="${id}"`), `${name} : #${id}`);
   }
+});
+
+test("la page anglaise est complète et renvoie à la française", async () => {
+  const en = await readFile("en/index.html", "utf8"),
+    ids = (s: string) => [...s.matchAll(/ id="(\w+)"/g)].map((m) => m[1]);
+  assert.match(en, /<html lang="en">/);
+  assert.match(en, /id="lang" href="\.\.\/" hreflang="fr" lang="fr">Français/);
+  assert.match(en, /rel="canonical" href="https:\/\/metamachia\.com\/en\/"/);
+  assert.deepEqual(ids(en), ids(html));
+  assert.doesNotMatch(en.replace(/lang="fr"|Français/g, ""), /[àéèêùç]/);
 });

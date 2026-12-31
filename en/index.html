@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Metamachia — neural networks at war</title>
+    <meta
+      name="description"
+      content="Tens of thousands of neural networks fight and evolve in your browser. Wake their ancestors: did they really get better, or are they going round in circles?"
+    />
+    <meta property="og:title" content="Metamachia" />
+    <meta
+      property="og:description"
+      content="A world of neural networks at war, in your browser. Wake their ancestors to find out whether they are getting better."
+    />
+    <meta property="og:url" content="https://metamachia.com/en/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta
+      property="og:image"
+      content="https://metamachia.com/assets/partage.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The word METAMACHIA carved into a world of coloured spirals"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#150f1f" />
+    <link rel="canonical" href="https://metamachia.com/en/" />
+    <link rel="alternate" hreflang="fr" href="https://metamachia.com/" />
+    <link rel="alternate" hreflang="en" href="https://metamachia.com/en/" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icone.png" />
+    <link
+      rel="preload"
+      href="../assets/police/archivo.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../assets/site.css?v=62686a7d108a" />
+    <link rel="modulepreload" href="../assets/js/charts.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/double.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/doubles.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/duel.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/fossils.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/lettering.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/palette.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/play.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/text.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=59df8ecc5260" />
+    <link rel="modulepreload" href="../assets/js/world.js?v=59df8ecc5260" />
+    <script type="module" src="../assets/js/main.js?v=59df8ecc5260"></script>
+  </head>
+  <body>
+    <header class="stage" id="stage">
+      <canvas
+        id="world"
+        aria-label="The world: each square is a neural network. Click to wake an ancestor there."
+        role="img"
+      ></canvas>
+      <h1 class="unseen">Metamachia</h1>
+      <div class="panel" id="panel">
+        <p class="lead">
+          <span id="count">Thousands of</span> neural networks are at war before your eyes. Are they getting better, or going round in circles?
+        </p>
+        <div class="now">
+          <p id="hint">
+            Each square is a neural network. Its colour shows how it plays. Once beaten, it is replaced by the best of its neighbours.
+          </p>
+          <div id="trial" hidden>
+            <p class="share">
+              <strong id="share">0 %</strong>
+              <span id="shareText"></span>
+            </p>
+            <canvas
+              id="spark"
+              width="640"
+              height="88"
+              aria-hidden="true"
+            ></canvas>
+          </div>
+          <div class="acts">
+            <button id="wake" type="button">Wake an ancestor</button>
+            <button id="toDuel" type="button" hidden>Back to the duel</button>
+          </div>
+        </div>
+      </div>
+      <p class="unseen" id="news" aria-live="polite"></p>
+    </header>
+
+    <div class="bar">
+      <div class="strata">
+        <p class="caption" id="strataLabel">
+          Choose the era to wake, by generation.
+        </p>
+        <div
+          class="tiles"
+          id="tiles"
+          role="group"
+          aria-labelledby="strataLabel"
+        ></div>
+      </div>
+      <div class="guide">
+        <a class="verdict" id="verdict" href="#tournoi"
+          ><span>Are they getting better? Verdict in a few seconds</span
+          >&nbsp;↓</a
+        >
+        <div class="tools">
+          <a id="lang" href="../" hreflang="fr" lang="fr">Français</a>
+          <button id="pause" type="button">Pause</button>
+          <details class="laws" id="laws">
+            <summary>Change the laws</summary>
+            <div class="controls">
+              <label>
+                <span
+                  >Attack range <output id="reachOut">3</output></span
+                >
+                <input
+                  id="reach"
+                  type="range"
+                  min="1"
+                  max="12"
+                  step="1"
+                  value="3"
+                />
+              </label>
+              <label>
+                <span>Mutations <output id="rateOut">× 1</output></span>
+                <input
+                  id="rate"
+                  type="range"
+                  min="-3"
+                  max="5"
+                  step="1"
+                  value="0"
+                />
+              </label>
+              <div class="buttons">
+                <button id="speed" type="button" aria-pressed="false">
+                  Speed up
+                </button>
+                <button id="again" type="button">New world</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <section class="trialof" id="tournoi">
+        <div class="text">
+          <h2>The past against the present</h2>
+          <p>
+            Beating your neighbour does not prove you are better than your ancestors. So every few seconds this site sets 64&nbsp;networks aside, untouched, and plays every era against every other.
+          </p>
+          <p class="result" id="result">Verdict at era 10.</p>
+          <div class="split" id="split" hidden>
+            <div class="split-bar" aria-hidden="true">
+              <i id="progressBar" class="progress"></i
+              ><i id="moodsBar" class="moods"></i
+              ><i id="cyclesBar" class="cycles"></i>
+            </div>
+            <dl>
+              <div>
+                <dt>
+                  <b class="key progress"></b>Progress
+                  <strong id="progressOut"></strong>
+                </dt>
+                <dd>The recent beats the old.</dd>
+              </div>
+              <div>
+                <dt>
+                  <b class="key moods"></b>Ups and downs
+                  <strong id="moodsOut"></strong>
+                </dt>
+                <dd>
+                  Some eras are stronger than others, whatever their age.
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <b class="key cycles"></b>Circles
+                  <strong id="cyclesOut"></strong>
+                </dt>
+                <dd>A beats B, B beats C, and C beats A. Nobody gets ahead.</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="models">
+            <figure>
+              <canvas
+                id="modelUp"
+                width="240"
+                height="240"
+                role="img"
+                aria-label="Two triangles: the recent always beats the old."
+              ></canvas>
+              <figcaption>Perfect progress</figcaption>
+            </figure>
+            <figure>
+              <canvas
+                id="modelTurn"
+                width="240"
+                height="240"
+                role="img"
+                aria-label="Diagonal bands: wins and losses alternate over time."
+              ></canvas>
+              <figcaption>Perfect circles</figcaption>
+            </figure>
+          </div>
+          <details class="method">
+            <summary>How this is measured</summary>
+            <p>
+              At each era, 64&nbsp;networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that the luck of the draw does not pass for circles.
+            </p>
+            <p>
+              The ancestor that wakes is the one of the&nbsp;64 that best beats the current world. Its share of wins is measured against other networks than those used to choose it.
+            </p>
+            <p>
+              At era&nbsp;24, the site keeps one in two and spaces out the next ones. A line across the table marks a change of laws.
+            </p>
+          </details>
+        </div>
+        <figure class="matrix">
+          <p class="axis-y">Generation fighting</p>
+          <div class="plot">
+            <canvas
+              id="matrix"
+              width="1080"
+              height="1032"
+              role="img"
+              aria-label="Table of eras. The same figures are in the table below."
+            ></canvas>
+            <p id="tip" class="tip" hidden></p>
+          </div>
+          <p class="axis-x">Generation faced</p>
+          <div class="scale">
+            <span>loses 2 out of 3</span><i></i><span>wins 2 out of 3</span>
+          </div>
+          <details class="numbers">
+            <summary>See the figures</summary>
+            <div id="table"></div>
+          </details>
+        </figure>
+      </section>
+
+      <section class="arena">
+        <div class="text">
+          <h2>Take a network’s place</h2>
+          <p>
+            A duel lasts eight rounds. In each round, both opponents choose a direction on the ring at the same time.
+            <strong
+              >A move beats those that follow it clockwise</strong
+            >, over half a turn. The ideal is to land a quarter turn ahead of the other.
+          </p>
+          <p>
+            So there is no best move. You have to read your opponent, and not let yourself be read. The colours are those of the world: each square has the colour of the moves it plays.
+          </p>
+        </div>
+        <div class="side">
+          <div class="ring">
+            <canvas
+              id="ring"
+              width="880"
+              height="880"
+              tabindex="0"
+              role="application"
+              aria-label="The ring of moves. Drag to aim, release to play. On a keyboard, aim with the arrow keys, as on a clock face, then press Enter."
+            ></canvas>
+            <p class="unseen" id="aimText" aria-live="polite"></p>
+          </div>
+          <div class="brain foe" id="foe" hidden>
+            <canvas
+              id="brain"
+              width="208"
+              height="64"
+              role="img"
+              aria-label="The 52 weights of your opponent"
+            ></canvas>
+            <p id="brainText">
+              Your whole opponent: 52&nbsp;numbers.
+            </p>
+          </div>
+        </div>
+        <div class="text outcome">
+          <p class="result" id="duelText" aria-live="polite">
+            Choose your first move on the ring.
+          </p>
+          <ol class="rounds" id="rounds" aria-label="Points per round"></ol>
+          <p class="note">
+            Above the line, you score. A round is worth 1&nbsp;point at most.
+          </p>
+          <div class="bets" id="bets" hidden>
+            <p id="betsText"></p>
+            <div class="strip" id="strip" aria-hidden="true"></div>
+          </div>
+          <div class="buttons">
+            <button id="rematch" type="button">Play it again</button>
+            <button id="other" type="button">Another opponent</button>
+          </div>
+        </div>
+        <div class="double" id="double" hidden>
+          <div class="brain">
+            <canvas
+              id="doubleBrain"
+              width="208"
+              height="64"
+              role="img"
+              aria-label="The 52 weights of your double"
+            ></canvas>
+            <p id="doubleText"></p>
+          </div>
+          <div id="doubleActs" hidden>
+            <div class="buttons">
+              <button id="release" class="go" type="button">
+                Release your double into the world
+              </button>
+              <button id="mirror" type="button">Face it</button>
+            </div>
+            <form class="send" id="send">
+              <label for="signature">Your first name, if you like</label>
+              <input
+                id="signature"
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+              />
+              <button type="submit" id="copy">Copy the link</button>
+            </form>
+            <p class="note" id="copied" aria-live="polite">
+              Whoever opens this link can release your double into their world, or face it.
+            </p>
+          </div>
+          <button id="forget" class="plain" type="button">
+            Erase what it learned
+          </button>
+        </div>
+      </section>
+
+      <section class="laws-text">
+        <h2>Four laws, no script</h2>
+        <dl>
+          <div>
+            <dt>One square, one network</dt>
+            <dd>
+              Four hidden neurons and a small memory. On the first day, the 52&nbsp;weights are drawn at random.
+            </dd>
+          </div>
+          <div>
+            <dt>You fight your neighbours</dt>
+            <dd>
+              In every generation, each square duels eight rivals within attack range.
+            </dd>
+          </div>
+          <div>
+            <dt>It takes several to take you down</dt>
+            <dd>
+              A square is taken only if its rivals dominate it together. The best one copies itself there.
+            </dd>
+          </div>
+          <div>
+            <dt>Copies sometimes go wrong</dt>
+            <dd>
+              A few weights change along the way. Nothing else invents new strategies.
+            </dd>
+          </div>
+        </dl>
+        <p class="wide">
+          The spirals, the empires and the enclaves are written nowhere. Here is the same world three times. Only one law changes: how far you can attack.
+        </p>
+        <div class="samples" id="samples">
+          <figure>
+            <canvas
+              class="sample"
+              data-reach="1"
+              role="img"
+              aria-label="A world of mazes"
+            ></canvas>
+            <figcaption><strong>Range 1.</strong> Mazes.</figcaption>
+          </figure>
+          <figure>
+            <canvas
+              class="sample"
+              data-reach="4"
+              role="img"
+              aria-label="A world of spirals"
+            ></canvas>
+            <figcaption>
+              <strong>Range 4.</strong> Spirals and empires.
+            </figcaption>
+          </figure>
+          <figure>
+            <canvas
+              class="sample"
+              data-reach="12"
+              role="img"
+              aria-label="An almost uniform world"
+            ></canvas>
+            <figcaption>
+              <strong>Range 12.</strong> In a world this small, a single empire takes almost everything.
+            </figcaption>
+          </figure>
+        </div>
+        <p>
+          <button id="toTop" type="button">
+            Change the laws of the big world
+          </button>
+        </p>
+      </section>
+
+      <section class="why">
+        <h2>Why the question matters</h2>
+        <div class="columns">
+          <div>
+            <p>
+              An AI that trains against itself learns to beat yesterday’s version. That looks like progress. But it may have forgotten how to beat the one from the day before.
+            </p>
+            <p>
+              To avoid this, AlphaStar, DeepMind’s StarCraft&nbsp;II AI, trained against a whole league in which its former versions stayed in play. The fossils on this page ask the same question, at a scale you can watch.
+            </p>
+            <p>
+              Waking ancestors adds another one. The best duellist of an era can die out in a few generations, and another can overrun a third of the world: winning duels and winning ground are two different things.
+            </p>
+            <p>
+              This is a miniature experiment, not a proof. The result changes from one world to the next, which is why there is a “New world” button.
+            </p>
+          </div>
+          <div class="refs">
+            <h3>Further reading</h3>
+            <ul>
+              <li>
+                <a href="https://doi.org/10.1038/s41586-019-1724-z"
+                  >Grandmaster level in StarCraft II using multi-agent
+                  reinforcement learning</a
+                ><span>Vinyals et al., 2019. AlphaStar’s league.</span>
+              </li>
+              <li>
+                <a href="https://arxiv.org/abs/1901.08106"
+                  >Open-ended Learning in Symmetric Zero-sum Games</a
+                ><span
+                  >Balduzzi et al., 2019. Telling hierarchy from cycles.</span
+                >
+              </li>
+              <li>
+                <a href="https://doi.org/10.1038/nature06095"
+                  >Mobility promotes and jeopardizes biodiversity in
+                  rock–paper–scissors games</a
+                ><span
+                  >Reichenbach, Mobilia and Frey, 2007. The spirals, and what destroys them.</span
+                >
+              </li>
+              <li>
+                <a href="https://doi.org/10.1038/nature00823"
+                  >Local dispersal promotes biodiversity in a real-life game of
+                  rock–paper–scissors</a
+                ><span
+                  >Kerr et al., 2002. A game of the same kind, played by bacteria.</span
+                >
+              </li>
+              <li>
+                <a href="https://doi.org/10.1007/3-540-59496-5_300"
+                  >Tracking the Red Queen</a
+                ><span
+                  >Cliff and Miller, 1995. Playing the present against the past.</span
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>
+        Everything is computed on your device.
+        <a href="https://github.com/jeremy-n-martin/website-metamachia-com"
+          >Source code</a
+        >
+      </p>
+      <p id="old" hidden>
+        Did you have a story in the old workshop?
+        <button id="oldSave" type="button">Get it back</button>
+      </p>
+    </footer>
+    <noscript
+      ><p class="noscript">
+        This experiment needs JavaScript.
+      </p></noscript
+    >
+  </body>
+</html>

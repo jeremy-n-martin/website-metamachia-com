@@ -37,6 +37,10 @@ fichiers. `assets/js/` est versionné, car GitHub Pages publie `main` tel quel :
 | `src/doubles.ts` | Les doubles dans le monde : les lâcher, accueillir un lien |
 | `src/main.ts`, `src/play.ts`, `src/charts.ts` | La page, le duel jouable, les dessins |
 
+La page anglaise `en/index.html` est fabriquée par `scripts/english.mjs` à partir de
+`index.html` : ne pas la modifier à la main. Une phrase française sans traduction dans
+`scripts/english-text.mjs` arrête la construction.
+
 Le duel est écrit deux fois, en TypeScript et en GLSL. Modifier l'un oblige à
 modifier l'autre.
 

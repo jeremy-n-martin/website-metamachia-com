@@ -628,6 +628,10 @@ $("wake").addEventListener("click", () => {
     ready,
   );
 });
+// Le double reçu par un lien suit le visiteur dans l'autre langue.
+$<HTMLAnchorElement>("lang").addEventListener("click", (e) => {
+  (e.currentTarget as HTMLAnchorElement).hash = location.hash;
+});
 $("toTop").addEventListener("click", () => {
   $<HTMLDetailsElement>("laws").open = true;
   scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
