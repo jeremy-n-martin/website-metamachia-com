@@ -137,8 +137,6 @@ export const EN = {
   "Et ici\u00a0? Dans 24\u00a0mondes simulés, affronter aussi ses fossiles aide à moins oublier. Mais des vivants venus de loin font aussi bien.":
     "What about here? In 24\u00a0simulated worlds, facing fossils as well helps networks forget less. But living opponents from far away do just as well.",
   "Lire l’étude": "Read the study",
-  "Le réveil des ancêtres en ajoute une autre. Le meilleur duelliste d’une époque peut s’éteindre en quelques générations, et un autre envahir un tiers du monde\u00a0: gagner ses duels et gagner du terrain sont deux choses différentes.":
-    "Waking ancestors adds another one. The best duellist of an era can die out in a few generations, and another can overrun a third of the world: winning duels and winning ground are two different things.",
   "C’est une expérience miniature, pas une preuve. Le résultat change d’un monde à l’autre, et c’est pour cela qu’il y a un bouton «\u00a0Nouveau monde\u00a0».":
     "This is a miniature experiment, not a proof. The result changes from one world to the next, which is why there is a “New world” button.",
   "À lire": "Further reading",
@@ -175,15 +173,8 @@ export const EN = {
     "An AI that only plays itself can learn to beat yesterday’s version and forget how to beat the one from the day before. So AlphaStar, DeepMind’s StarCraft\u00a0II AI, kept its former versions among its opponents. We tried the idea on this site’s small networks, in 168\u00a0simulated worlds.",
   "Bon contre hier, moins bon contre avant-hier":
     "Good against yesterday, worse against the day before",
-  "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond. Contre des ancêtres vieux d’environ 4\u00a0500\u00a0générations, il perd un peu plus souvent qu’il ne gagne. Avec un quart de fossiles parmi les adversaires, il fond moins, et ne s’inverse pas.":
-    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away. Against ancestors about 4,500\u00a0generations old, they lose slightly more often than they win. With one opponent in four a fossil, it melts less, and never reverses.",
   "Duels gagnés contre ses ancêtres, selon leur âge":
     "Duels won against ancestors, by age",
-  "Le monde du site": "The site’s world",
-  "Avec des fossiles": "With fossils",
-  "Avec des vivants venus de loin": "With living networks from far away",
-  "Moyenne de 24\u00a0mondes par courbe, et marge d’erreur à 95\u00a0%. L’échelle est resserrée\u00a0: tout se joue à quelques points de l’égalité. Cette courbe a été tracée après coup, elle n’était pas prévue au plan.":
-    "Average of 24\u00a0worlds per curve, with 95% margins of error. The scale is tight: everything happens within a few points of even. This curve was drawn afterwards; it was not in the plan.",
   "Ce n’est pas le passé qui aide": "The past is not what helps",
   "Dans ces mondes, chaque case affronte huit voisines. Nous avons remplacé une voisine sur quatre, en moyenne, par un adversaire invité. Il peut faire tomber la case, jamais s’y installer. Pour savoir si son âge compte, nous avons comparé quatre invités\u00a0: un fossile de ce monde, un vivant tiré n’importe où, un réseau au hasard qui n’a rien appris, et personne.":
     "In these worlds, each square faces eight neighbours. We replaced one neighbour in four, on average, with a guest opponent. It can help bring the square down, but never move in. To find out whether its age matters, we compared four guests: a fossil of that world, a living network drawn from anywhere, a random network that has learned nothing, and nobody.",
@@ -201,8 +192,6 @@ export const EN = {
   "Ces mondes progressent à peine": "These worlds barely improve",
   "Après 5\u00a0520\u00a0générations, le monde du site gagne 55,6\u00a0% de ses duels contre son premier jour, quand tout était tiré au hasard. Il y avait pourtant de la place\u00a0: un réseau de la même taille, entraîné exprès contre des réseaux au hasard, en bat 78\u00a0%.":
     "After 5,520\u00a0generations, the site’s world wins 55.6% of its duels against its first day, when everything was drawn at random. Yet there was room to grow: a network of the same size, trained specifically against random networks, beats 78% of them.",
-  "Les écarts entre époques sont surtout un manège. Il explique 55\u00a0% de ces écarts, le progrès 11\u00a0%.":
-    "The differences between eras are mostly circles. Circles explain 55% of them, progress 11%.",
   "Le site jugeait trop vite": "The site was judging too fast",
   "Il rendait son verdict à la dixième époque. L’étude a montré que ce verdict ressemblait à celui de la 24e\u00a0époque environ une fois sur cinq. «\u00a0Il progresse\u00a0» sortait dans 27\u00a0% des cas, et n’a jamais tenu. Le site attend maintenant la 24e\u00a0époque.":
     "It gave its verdict at the tenth era. The study showed that this verdict matched the one at era\u00a024 about one time in five. “It is making progress” came up in 27% of cases, and never held. The site now waits for era\u00a024.",
@@ -223,4 +212,21 @@ export const EN = {
     "AlphaStar’s league, Vinyals et al., 2019",
   "Étude menée par Claude, l’IA d’Anthropic, pour Metamachia.":
     "Study carried out by Claude, Anthropic’s AI, for Metamachia.",
+  "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond\u00a0: contre des ancêtres vieux de quelques milliers de générations, il n’en reste presque rien. Nous l’avons retrouvé dans deux autres séries de mondes.":
+    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away: against ancestors a few thousand generations old, almost nothing is left of it. We found the same in two other sets of worlds.",
+  "Moyenne de 24\u00a0mondes, et marge d’erreur à 95\u00a0%. Le premier jour, tiré au hasard, ne compte pas. L’échelle est resserrée\u00a0: tout se joue à quelques points de l’égalité. Cette mesure n’était pas prévue au plan. Les fossiles semblaient freiner cette perte\u00a0; ailleurs, cela ne s’est pas confirmé.":
+    "Average of 24\u00a0worlds, with 95% margins of error. The first day, drawn at random, is left out. The scale is tight: everything happens within a few points of even. This measure was not in the plan. Fossils seemed to slow this loss; elsewhere, that was not confirmed.",
+  "L’attaquant, lâché dans le monde": "The attacker, released into the world",
+  "Nous avons ensuite semé cet attaquant dans le monde contre lequel il s’était entraîné, sur moins de 1\u00a0% des cases. Dans le monde du site, il en prend en moyenne 28\u00a0%, puis le monde se défend. Avec des fossiles, il s’arrête à 13\u00a0%. Avec des vivants venus de loin, à 8\u00a0%.":
+    "We then sowed this attacker in the world it had trained against, on less than 1% of the squares. In the site’s world it takes 28% on average, then the world fights back. With fossils, it stops at 13%. With living networks from far away, at 8%.",
+  "Plus grande part du monde prise par chaque attaquant":
+    "Largest share of the world taken by each attacker",
+  "Un point par lâcher, 48\u00a0par ligne, dans 8\u00a0mondes. Le trait marque la moyenne. Cette expérience n’était pas prévue au plan.":
+    "One dot per release, 48\u00a0per row, in 8\u00a0worlds. The bar marks the average. This experiment was not in the plan.",
+  "Les écarts entre époques sont petits, trois points environ autour de l’égalité, et c’est surtout un manège. Il en explique 55\u00a0%, le progrès 11\u00a0%.":
+    "The differences between eras are small, about three points around even, and they are mostly circles. Circles explain 55% of them, progress 11%.",
+  "Le réveil des ancêtres en ajoute une autre. Gagner ses duels aide à gagner du terrain, mais ne suffit pas. Dans nos mondes simulés, six champions sur dix s’éteignent en moins de 480\u00a0générations. Un sur huit environ reprend un dixième du monde.":
+    "Waking ancestors adds another one. Winning duels helps win ground, but it is not enough. In our simulated worlds, six champions out of ten die out within 480\u00a0generations. About one in eight takes back a tenth of the world.",
+  "Ces trois parts se partagent un petit écart\u00a0: deux époques sont le plus souvent presque à égalité.":
+    "These three shares split a small gap: most of the time, two eras are almost evenly matched.",
 };

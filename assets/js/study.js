@@ -1,9 +1,9 @@
 // La page de l'étude : un bandeau vivant et deux figures.
-import { carve } from "./lettering.js?v=0f183bd39a02";
-import { data } from "./study-data.js?v=0f183bd39a02";
-import { num, t } from "./text.js?v=0f183bd39a02";
-import { DEFAULTS } from "./world.js?v=0f183bd39a02";
-import { createGpuWorld } from "./world-gpu.js?v=0f183bd39a02";
+import { carve } from "./lettering.js?v=1f32347257a3";
+import { data } from "./study-data.js?v=1f32347257a3";
+import { num, t } from "./text.js?v=1f32347257a3";
+import { DEFAULTS } from "./world.js?v=1f32347257a3";
+import { createGpuWorld } from "./world-gpu.js?v=1f32347257a3";
 const $ = (id) => document.getElementById(id);
 const english = document.documentElement.lang === "en";
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -30,6 +30,9 @@ const words = english
         older: (g) => `Opponent ${g} generations older`,
         from: (a, b) => `between ${a} and ${b}`,
         condition: "Extra opponents",
+        average: "Average",
+        onAverage: (v) => `${v} on average`,
+        largest: "Largest",
     }
     : {
         wins: "Duels gagnés",
@@ -38,12 +41,15 @@ const words = english
         older: (g) => `Adversaire plus vieux de ${g} générations`,
         from: (a, b) => `entre ${a} et ${b}`,
         condition: "Adversaires ajoutés",
+        average: "Moyenne",
+        onAverage: (v) => `${v} en moyenne`,
+        largest: "Maximum",
     };
 const points = (v, digits = 1) => t.percent(v.toLocaleString(t.locale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
 }));
-const INK = "#150f1f", SOFT = "#5d556b", LINE = "#cbc6d6", COLORS = {
+const INK = "#150f1f", SOFT = "#5d556b", LINE = "#cbc6d6", BLUE = "#3237d6", COLORS = {
     site: SOFT,
     empty: SOFT,
     random: SOFT,
@@ -87,9 +93,8 @@ function tip(box) {
     };
 }
 // ----------------------------------------------- Les victoires selon l'âge
-const LINES = ["site", "far", "past"];
 function ages() {
-    const box = $("ages"), height = 380, { svg, width } = sheet(box, height, $("agesTitle").textContent), left = 48, right = width - 8, top = 14, bottom = height - 52, low = 48, high = 54, n = data.age.site.length, x = (i) => left + 8 + (i / (n - 1)) * (right - left - 16), y = (v) => bottom - ((v - low) / (high - low)) * (bottom - top);
+    const box = $("ages"), height = 380, { svg, width } = sheet(box, height, $("agesTitle").textContent), left = 48, right = width - 8, top = 14, bottom = height - 52, low = 48, high = 54, n = data.age.length, x = (i) => left + 8 + (i / (n - 1)) * (right - left - 16), y = (v) => bottom - ((v - low) / (high - low)) * (bottom - top);
     for (let v = low; v <= high; v += 2) {
         const even = v === 50;
         draw(svg, "line", {
@@ -109,56 +114,52 @@ function ages() {
         draw(svg, "text", { x: x(i), y: bottom + 20, "text-anchor": "middle", class: "tick" }, num((i + 1) * data.span));
     draw(svg, "text", { x: (left + right) / 2, y: height - 6, "text-anchor": "middle" }, words.age);
     const path = (v) => v.map((p, i) => `${x(i)},${y(p)}`).join("L");
-    for (const k of LINES) {
-        const band = data.age[k];
-        draw(svg, "path", {
-            d: `M${path(band.map((p) => p[1]))}L${band
-                .map((p, i) => `${x(i)},${y(p[2])}`)
-                .reverse()
-                .join("L")}Z`,
-            fill: COLORS[k],
-            opacity: 0.12,
-        });
-    }
-    for (const k of LINES)
-        draw(svg, "path", {
-            d: `M${path(data.age[k].map((p) => p[0]))}`,
-            fill: "none",
-            stroke: COLORS[k],
-            "stroke-width": k === "site" ? 3 : 2,
-            "stroke-linejoin": "round",
-            "stroke-linecap": "round",
-        });
-    // Une ligne suit la souris ou les flèches et lit les trois courbes.
+    draw(svg, "path", {
+        d: `M${path(data.age.map((p) => p[1]))}L${data.age
+            .map((p, i) => `${x(i)},${y(p[2])}`)
+            .reverse()
+            .join("L")}Z`,
+        fill: BLUE,
+        opacity: 0.14,
+    });
+    draw(svg, "path", {
+        d: `M${path(data.age.map((p) => p[0]))}`,
+        fill: "none",
+        stroke: BLUE,
+        "stroke-width": 2.5,
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+    });
+    // Un repère suit la souris ou les flèches et lit la courbe.
     const cursor = draw(svg, "line", {
         y1: top,
         y2: bottom,
         stroke: INK,
         "stroke-width": 1,
         visibility: "hidden",
-    }), dots = LINES.map((k) => draw(svg, "circle", {
+    }), dot = draw(svg, "circle", {
         r: 5,
-        fill: COLORS[k],
+        fill: BLUE,
         stroke: "#eceaf2",
         "stroke-width": 2,
         visibility: "hidden",
-    })), note = tip(box);
+    }), note = tip(box);
     let at = 0;
     const read = (i, ty) => {
         at = Math.max(0, Math.min(n - 1, i));
         cursor.setAttribute("x1", String(x(at)));
         cursor.setAttribute("x2", String(x(at)));
         cursor.setAttribute("visibility", "visible");
-        LINES.forEach((k, j) => {
-            dots[j].setAttribute("cx", String(x(at)));
-            dots[j].setAttribute("cy", String(y(data.age[k][at][0])));
-            dots[j].setAttribute("visibility", "visible");
-        });
-        note.show(x(at), ty, words.older(num((at + 1) * data.span)), LINES.map((k) => `${names[k]} : ${points(data.age[k][at][0])}`).map((s) => (english ? s.replace(" :", ":") : s)));
+        dot.setAttribute("cx", String(x(at)));
+        dot.setAttribute("cy", String(y(data.age[at][0])));
+        dot.setAttribute("visibility", "visible");
+        note.show(x(at), ty, words.older(num((at + 1) * data.span)), [
+            `${words.wins}${english ? ":" : " :"} ${full(data.age[at])}`,
+        ]);
     };
     const leave = () => {
         note.hide();
-        for (const e of [cursor, ...dots])
+        for (const e of [cursor, dot])
             e.setAttribute("visibility", "hidden");
     };
     svg.setAttribute("tabindex", "0");
@@ -246,6 +247,66 @@ function panel(id) {
         hit.addEventListener("pointerleave", note.hide);
     });
 }
+// ------------------------------------------------------ Les attaquants lâchés
+const RELEASED = ["site", "past", "far"];
+function released() {
+    const box = $("released"), wide = box.clientWidth, r = wide < 560 ? 3 : 4, x = (v) => 8 + (v / 100) * (wide - 32);
+    // Des points trop proches s'empilent : chaque ligne prend la hauteur qu'il lui faut.
+    let bottom = 0;
+    const rows = RELEASED.map((k) => {
+        const { mean, peaks } = data.released[k], dots = [];
+        for (const v of [...peaks].sort((a, b) => a - b)) {
+            let dy = 0;
+            for (let n = 1;; n++) {
+                if (dots.every((d) => Math.hypot(x(d.v) - x(v), d.dy - dy) >= 2 * r - 1))
+                    break;
+                dy = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 2;
+            }
+            dots.push({ v, dy });
+        }
+        const half = Math.max(20, ...dots.map((d) => Math.abs(d.dy) + r + 3)), top = bottom + 18, cy = top + 10 + half;
+        bottom = cy + half + 8;
+        return { k, mean: mean[0], dots, half, top, cy };
+    });
+    const { svg } = sheet(box, bottom + 26, $("releasedTitle").textContent), note = tip(box);
+    for (const v of [0, 25, 50, 75, 100]) {
+        draw(svg, "line", {
+            x1: x(v),
+            x2: x(v),
+            y1: 4,
+            y2: bottom,
+            stroke: LINE,
+        });
+        draw(svg, "text", {
+            x: x(v),
+            y: bottom + 18,
+            "text-anchor": v ? "middle" : "start",
+            class: "tick",
+        }, points(v, 0));
+    }
+    for (const { k, mean, dots, half, top, cy } of rows) {
+        draw(svg, "text", { x: x(0) + 4, y: top, class: "value" }, `${names[k]}${english ? ":" : " :"} ${words.onAverage(points(mean, 0))}`);
+        for (const { v, dy } of dots) {
+            const dot = draw(svg, "circle", {
+                cx: x(v),
+                cy: cy + dy,
+                r,
+                fill: COLORS[k],
+                opacity: 0.75,
+            });
+            dot.addEventListener("pointerenter", () => note.show(x(v), cy + dy, names[k], [points(v)]));
+            dot.addEventListener("pointerleave", note.hide);
+        }
+        draw(svg, "line", {
+            x1: x(mean),
+            x2: x(mean),
+            y1: cy - half,
+            y2: cy + half,
+            stroke: INK,
+            "stroke-width": 3,
+        });
+    }
+}
 // --------------------------------------------------------------- Les tables
 function table(into, head, rows) {
     const e = document.createElement("table"), line = (cells, tag) => {
@@ -261,14 +322,16 @@ function table(into, head, rows) {
     $(into).replaceChildren(e);
 }
 const full = ([v, a, b]) => `${points(v)} (${words.from(points(a), points(b))})`;
-table("agesTable", [words.age, ...LINES.map((k) => names[k])], data.age.site.map((_, i) => [
-    num((i + 1) * data.span),
-    ...LINES.map((k) => full(data.age[k][i])),
-]));
+table("agesTable", [words.age, words.wins], data.age.map((v, i) => [num((i + 1) * data.span), full(v)]));
 const ids = Object.keys(PANELS);
 table("measuresTable", [words.condition, ...ids.map((id) => $(`${id}Title`).textContent)], Object.keys(data.conditions).map((k) => [
     names[k],
     ...ids.map((id) => full(data.conditions[k][id])),
+]));
+table("releasedTable", [words.condition, words.average, words.largest], RELEASED.map((k) => [
+    names[k],
+    full(data.released[k].mean),
+    points(Math.max(...data.released[k].peaks)),
 ]));
 // -------------------------------------------------------------- Le bandeau
 /** Un bandeau est trop étroit pour les lois du grand monde : un empire y prend tout. */
@@ -316,6 +379,7 @@ function banner() {
 function figures() {
     ages();
     ids.forEach(panel);
+    released();
 }
 let wide = 0, pending = 0;
 addEventListener("resize", () => {

@@ -1107,30 +1107,6 @@ footer button {
 .chart .tip {
   max-width: 280px;
 }
-.legend {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  margin-bottom: 10px;
-  font-size: 0.94rem;
-}
-.legend i {
-  display: inline-block;
-  width: 22px;
-  height: 3px;
-  margin-right: 8px;
-  vertical-align: 0.28em;
-}
-.legend .site {
-  background: var(--soft);
-}
-.legend .past {
-  background: #a3229b;
-}
-.legend .far {
-  background: #b86a00;
-}
 .study .numbers {
   margin: 0 0 26px;
 }

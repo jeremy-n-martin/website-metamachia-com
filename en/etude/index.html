@@ -43,8 +43,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../../assets/site.css?v=a05fa1522c4b" />
-    <script type="module" src="../../assets/js/study.js?v=0f183bd39a02"></script>
+    <link rel="stylesheet" href="../../assets/site.css?v=5c4c6178563b" />
+    <script type="module" src="../../assets/js/study.js?v=1f32347257a3"></script>
   </head>
   <body>
     <header class="masthead">
@@ -70,20 +70,15 @@
       <section>
         <h2>Good against yesterday, worse against the day before</h2>
         <p>
-          In the site’s world, networks beat the eras that have just gone by. Then the edge melts away. Against ancestors about 4,500&nbsp;generations old, they lose slightly more often than they win. With one opponent in four a fossil, it melts less, and never reverses.
+          In the site’s world, networks beat the eras that have just gone by. Then the edge melts away: against ancestors a few thousand generations old, almost nothing is left of it. We found the same in two other sets of worlds.
         </p>
         <figure>
           <figcaption id="agesTitle">
             Duels won against ancestors, by age
           </figcaption>
-          <ul class="legend">
-            <li><i class="site"></i>The site’s world</li>
-            <li><i class="past"></i>With fossils</li>
-            <li><i class="far"></i>With living networks from far away</li>
-          </ul>
           <div class="chart" id="ages"><p class="tip" hidden></p></div>
           <p class="note">
-            Average of 24&nbsp;worlds per curve, with 95% margins of error. The scale is tight: everything happens within a few points of even. This curve was drawn afterwards; it was not in the plan.
+            Average of 24&nbsp;worlds, with 95% margins of error. The first day, drawn at random, is left out. The scale is tight: everything happens within a few points of even. This measure was not in the plan. Fossils seemed to slow this loss; elsewhere, that was not confirmed.
           </p>
           <details class="numbers">
             <summary>See the figures</summary>
@@ -137,12 +132,32 @@
       </section>
 
       <section>
+        <h2>The attacker, released into the world</h2>
+        <p>
+          We then sowed this attacker in the world it had trained against, on less than 1% of the squares. In the site’s world it takes 28% on average, then the world fights back. With fossils, it stops at 13%. With living networks from far away, at 8%.
+        </p>
+        <figure>
+          <figcaption id="releasedTitle">
+            Largest share of the world taken by each attacker
+          </figcaption>
+          <div class="chart" id="released"><p class="tip" hidden></p></div>
+          <p class="note">
+            One dot per release, 48&nbsp;per row, in 8&nbsp;worlds. The bar marks the average. This experiment was not in the plan.
+          </p>
+          <details class="numbers">
+            <summary>See the figures</summary>
+            <div class="scroll" id="releasedTable"></div>
+          </details>
+        </figure>
+      </section>
+
+      <section>
         <h2>These worlds barely improve</h2>
         <p>
           After 5,520&nbsp;generations, the site’s world wins 55.6% of its duels against its first day, when everything was drawn at random. Yet there was room to grow: a network of the same size, trained specifically against random networks, beats 78% of them.
         </p>
         <p>
-          The differences between eras are mostly circles. Circles explain 55% of them, progress 11%.
+          The differences between eras are small, about three points around even, and they are mostly circles. Circles explain 55% of them, progress 11%.
         </p>
       </section>
 

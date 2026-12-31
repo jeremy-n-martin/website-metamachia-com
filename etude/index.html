@@ -43,8 +43,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../assets/site.css?v=a05fa1522c4b" />
-    <script type="module" src="../assets/js/study.js?v=0f183bd39a02"></script>
+    <link rel="stylesheet" href="../assets/site.css?v=5c4c6178563b" />
+    <script type="module" src="../assets/js/study.js?v=1f32347257a3"></script>
   </head>
   <body>
     <header class="masthead">
@@ -77,26 +77,21 @@
         <h2>Bon contre hier, moins bon contre avant-hier</h2>
         <p>
           Dans le monde du site, un réseau bat les époques qui viennent de
-          passer. Puis l’avantage fond. Contre des ancêtres vieux d’environ
-          4&nbsp;500&nbsp;générations, il perd un peu plus souvent qu’il ne
-          gagne. Avec un quart de fossiles parmi les adversaires, il fond moins,
-          et ne s’inverse pas.
+          passer. Puis l’avantage fond&nbsp;: contre des ancêtres vieux de
+          quelques milliers de générations, il n’en reste presque rien. Nous
+          l’avons retrouvé dans deux autres séries de mondes.
         </p>
         <figure>
           <figcaption id="agesTitle">
             Duels gagnés contre ses ancêtres, selon leur âge
           </figcaption>
-          <ul class="legend">
-            <li><i class="site"></i>Le monde du site</li>
-            <li><i class="past"></i>Avec des fossiles</li>
-            <li><i class="far"></i>Avec des vivants venus de loin</li>
-          </ul>
           <div class="chart" id="ages"><p class="tip" hidden></p></div>
           <p class="note">
-            Moyenne de 24&nbsp;mondes par courbe, et marge d’erreur à 95&nbsp;%.
-            L’échelle est resserrée&nbsp;: tout se joue à quelques points de
-            l’égalité. Cette courbe a été tracée après coup, elle n’était pas
-            prévue au plan.
+            Moyenne de 24&nbsp;mondes, et marge d’erreur à 95&nbsp;%. Le premier
+            jour, tiré au hasard, ne compte pas. L’échelle est resserrée&nbsp;:
+            tout se joue à quelques points de l’égalité. Cette mesure n’était
+            pas prévue au plan. Les fossiles semblaient freiner cette
+            perte&nbsp;; ailleurs, cela ne s’est pas confirmé.
           </p>
           <details class="numbers">
             <summary>Voir les chiffres</summary>
@@ -160,6 +155,31 @@
       </section>
 
       <section>
+        <h2>L’attaquant, lâché dans le monde</h2>
+        <p>
+          Nous avons ensuite semé cet attaquant dans le monde contre lequel il
+          s’était entraîné, sur moins de 1&nbsp;% des cases. Dans le monde du
+          site, il en prend en moyenne 28&nbsp;%, puis le monde se défend. Avec
+          des fossiles, il s’arrête à 13&nbsp;%. Avec des vivants venus de loin,
+          à 8&nbsp;%.
+        </p>
+        <figure>
+          <figcaption id="releasedTitle">
+            Plus grande part du monde prise par chaque attaquant
+          </figcaption>
+          <div class="chart" id="released"><p class="tip" hidden></p></div>
+          <p class="note">
+            Un point par lâcher, 48&nbsp;par ligne, dans 8&nbsp;mondes. Le trait
+            marque la moyenne. Cette expérience n’était pas prévue au plan.
+          </p>
+          <details class="numbers">
+            <summary>Voir les chiffres</summary>
+            <div class="scroll" id="releasedTable"></div>
+          </details>
+        </figure>
+      </section>
+
+      <section>
         <h2>Ces mondes progressent à peine</h2>
         <p>
           Après 5&nbsp;520&nbsp;générations, le monde du site gagne 55,6&nbsp;%
@@ -168,8 +188,9 @@
           entraîné exprès contre des réseaux au hasard, en bat 78&nbsp;%.
         </p>
         <p>
-          Les écarts entre époques sont surtout un manège. Il explique 55&nbsp;%
-          de ces écarts, le progrès 11&nbsp;%.
+          Les écarts entre époques sont petits, trois points environ autour de
+          l’égalité, et c’est surtout un manège. Il en explique 55&nbsp;%, le
+          progrès 11&nbsp;%.
         </p>
       </section>
 

@@ -4,7 +4,8 @@ import { readFile, writeFile } from "node:fs/promises";
 const read = async (name) =>
   JSON.parse(await readFile(`study/results/${name}.json`, "utf8"));
 const league = await read("ligue"),
-  curves = await read("courbes");
+  curves = await read("courbes"),
+  { attaquantes } = await read("reveil");
 const KEYS = {
   site: "aucune-q0-p3-m1",
   empty: "vide-q0.25-p3-m1",
@@ -21,11 +22,13 @@ const data = {
   worlds: league.conditions[0].mondes,
   span: curves.generations_par_epoque,
   /** Victoires contre une époque plus vieille de 1, 2, 3… époques : moyenne, bas, haut. */
-  age: Object.fromEntries(
-    ["site", "past", "far"].map((k) => [
-      k,
-      curves.conditions[KEYS[k]].selon_anciennete,
-    ]),
+  age: curves.conditions[KEYS.site].selon_anciennete,
+  /** Attaquants lâchés : la plus grande part du monde prise, en %. */
+  released: Object.fromEntries(
+    ["site", "past", "far"].map((k) => {
+      const c = attaquantes[KEYS[k]];
+      return [k, { mean: c.pic, peaks: c.points.map((p) => p[1]) }];
+    }),
   ),
   conditions: Object.fromEntries(
     Object.entries(KEYS).map(([k, name]) => {

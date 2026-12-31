@@ -24,18 +24,18 @@ npm run dev      # http://127.0.0.1:8787, à ne pas exposer : il sert tout le d�
 fichiers. `assets/js/` est versionné, car GitHub Pages publie `main` tel quel :
 **tout ce qui est poussé sur `main` est en ligne.**
 
-| Fichier | Rôle |
-| --- | --- |
-| `src/duel.ts` | Le réseau et le duel, version de référence |
-| `src/world-gpu.ts` | Le monde en WebGL 2, même calcul en GLSL |
-| `src/world.ts` | Réglages, et le monde sur processeur (secours, `?cpu` pour l'essayer) |
-| `src/fossils.ts` | Tournoi entre époques et calcul des trois parts |
-| `src/lettering.ts` | Le titre, gravé comme un mur dans le monde |
-| `src/text.ts` | Tout ce que le code écrit à l'écran, en français et en anglais |
-| `scripts/share-image.mjs` | Refait l'image montrée quand on partage un lien |
-| `src/double.ts` | Le double : apprentissage, paris, lien de partage (sans la page) |
-| `src/doubles.ts` | Les doubles dans le monde : les lâcher, accueillir un lien |
-| `src/main.ts`, `src/play.ts`, `src/charts.ts` | La page, le duel jouable, les dessins |
+| Fichier                                       | Rôle                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| `src/duel.ts`                                 | Le réseau et le duel, version de référence                            |
+| `src/world-gpu.ts`                            | Le monde en WebGL 2, même calcul en GLSL                              |
+| `src/world.ts`                                | Réglages, et le monde sur processeur (secours, `?cpu` pour l'essayer) |
+| `src/fossils.ts`                              | Tournoi entre époques et calcul des trois parts                       |
+| `src/lettering.ts`                            | Le titre, gravé comme un mur dans le monde                            |
+| `src/text.ts`                                 | Tout ce que le code écrit à l'écran, en français et en anglais        |
+| `scripts/share-image.mjs`                     | Refait l'image montrée quand on partage un lien                       |
+| `src/double.ts`                               | Le double : apprentissage, paris, lien de partage (sans la page)      |
+| `src/doubles.ts`                              | Les doubles dans le monde : les lâcher, accueillir un lien            |
+| `src/main.ts`, `src/play.ts`, `src/charts.ts` | La page, le duel jouable, les dessins                                 |
 
 La page anglaise `en/index.html` est fabriquée par `scripts/english.mjs` à partir de
 `index.html` : ne pas la modifier à la main. Une phrase française sans traduction dans
@@ -59,9 +59,10 @@ modifier l'autre.
 - **Mutation** : à chaque copie, chaque poids a une très faible chance de changer.
 
 Réglages retenus (`DEFAULTS`) après comparaison de dizaines de combinaisons. La
-portée des attaques décide de presque tout : labyrinthes à 1, spirales vers 3 ou 4,
+portée des attaques change le dessin du monde : labyrinthes à 1, spirales vers 3 ou 4,
 et à 12 un seul empire prend presque tout un petit monde. C'est aussi pourquoi les
-cases sont plus fines sur téléphone.
+cases sont plus fines sur téléphone. Les mutations, elles, décident surtout de sa
+diversité et de sa résistance (`study/RAPPORT.md`).
 
 ## Le double
 
@@ -74,15 +75,15 @@ validation croisée, puis écrite dans le réseau (`learn`, 0,2 ms). Corriger en
 52 poids par gradient faisait moins bien sous une centaine de manches. Paris justes au
 troisième duel, sur 40 joueurs simulés par ligne :
 
-| Joueur simulé | Paris justes | En misant sur sa direction favorite |
-| --- | --- | --- |
-| Direction fixe | 99 % | 97 % |
-| Tourne à chaque coup | 99 % | 24 % |
-| Un quart de tour avant le dernier coup de l'autre | 98 % | 29 % |
-| Reste s'il gagne, tourne s'il perd | 64 % | 28 % |
-| Mélange de deux habitudes | 61 % | 55 % |
-| Presque au hasard | 33 % | 43 % |
-| Au hasard | 25 % | 28 % |
+| Joueur simulé                                     | Paris justes | En misant sur sa direction favorite |
+| ------------------------------------------------- | ------------ | ----------------------------------- |
+| Direction fixe                                    | 99 %         | 97 %                                |
+| Tourne à chaque coup                              | 99 %         | 24 %                                |
+| Un quart de tour avant le dernier coup de l'autre | 98 %         | 29 %                                |
+| Reste s'il gagne, tourne s'il perd                | 64 %         | 28 %                                |
+| Mélange de deux habitudes                         | 61 %         | 55 %                                |
+| Presque au hasard                                 | 33 %         | 43 %                                |
+| Au hasard                                         | 25 %         | 28 %                                |
 
 Aucune mesure n'a été faite sur de vrais joueurs. Après deux duels, le double peut être
 lâché dans le monde, ou partagé par un lien qui contient les 52 poids après le `#`.
@@ -94,8 +95,8 @@ monte avec le temps (progrès), les écarts de niveau sans direction (hauts et b
 les cycles (manège). Voir `explain` dans `src/fossils.ts`. Deux tournois séparés
 sont croisés pour que le hasard du tirage ne passe pas pour des cycles.
 
-Sur six mondes de 24 époques aux réglages par défaut, les cycles pesaient de 36 à
-58 % et le progrès de 0 à 30 %. C'est une expérience miniature, pas une preuve.
+Sur 24 mondes simulés de 24 époques, les cycles pèsent 55 % en moyenne, les hauts et
+bas 34 %, le progrès 11 %, d'un écart de 3 points autour de l'égalité (`study/`). C'est une expérience miniature, pas une preuve.
 
 ## L'ancien site
 
