@@ -1,13 +1,13 @@
-import { STRIDE } from "./duel.js?v=f366de5388db";
-import { champion, explain, match } from "./fossils.js?v=f366de5388db";
-import { carve } from "./lettering.js?v=f366de5388db";
-import { INK, cellColor } from "./palette.js?v=f366de5388db";
-import { drawMatrix, drawSpark } from "./charts.js?v=f366de5388db";
-import { PLACES, createDoubles } from "./doubles.js?v=f366de5388db";
-import { createPlay } from "./play.js?v=f366de5388db";
-import { num, percent, t } from "./text.js?v=f366de5388db";
-import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=f366de5388db";
-import { createGpuWorld } from "./world-gpu.js?v=f366de5388db";
+import { STRIDE } from "./duel.js?v=0f183bd39a02";
+import { champion, explain, match } from "./fossils.js?v=0f183bd39a02";
+import { carve } from "./lettering.js?v=0f183bd39a02";
+import { INK, cellColor } from "./palette.js?v=0f183bd39a02";
+import { drawMatrix, drawSpark } from "./charts.js?v=0f183bd39a02";
+import { PLACES, createDoubles } from "./doubles.js?v=0f183bd39a02";
+import { createPlay } from "./play.js?v=0f183bd39a02";
+import { num, percent, t } from "./text.js?v=0f183bd39a02";
+import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=0f183bd39a02";
+import { createGpuWorld } from "./world-gpu.js?v=0f183bd39a02";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -189,6 +189,7 @@ function keepEra() {
         m.forEach((row) => row.push(null));
         m.push(eras.map((_, i) => (i === eras.length - 1 ? 0 : null)));
     }
+    paintMatrix();
     if (eras.length <= 2 && !handpicked && !doubles.chosen())
         choose(era, true);
 }

@@ -268,6 +268,7 @@ function keepEra() {
     m.forEach((row) => row.push(null));
     m.push(eras.map((_, i) => (i === eras.length - 1 ? 0 : null)));
   }
+  paintMatrix();
   if (eras.length <= 2 && !handpicked && !doubles.chosen()) choose(era, true);
 }
 

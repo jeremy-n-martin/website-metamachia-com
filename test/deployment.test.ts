@@ -4,7 +4,12 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 const html = await readFile("index.html", "utf8");
-const pages = ["index.html", "en/index.html"];
+const pages = [
+  "index.html",
+  "en/index.html",
+  "etude/index.html",
+  "en/etude/index.html",
+];
 
 test("GitHub Pages garde son domaine et trouve tous les fichiers", async () => {
   assert.equal((await readFile("CNAME", "utf8")).trim(), "metamachia.com");

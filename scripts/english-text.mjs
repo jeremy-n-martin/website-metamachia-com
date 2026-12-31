@@ -1,6 +1,7 @@
 /** Ce qui s'écrit pareil dans les deux langues. */
 export const SAME = [
   "Metamachia",
+  "article",
   "Mutations",
   "Pause",
   "Grandmaster level in StarCraft II using multi-agent reinforcement learning",
@@ -131,8 +132,11 @@ export const EN = {
   "Pourquoi la question compte": "Why the question matters",
   "Une IA qui s’entraîne contre elle-même apprend à battre sa version d’hier. Cela ressemble à du progrès. Mais elle a pu oublier comment battre celle d’avant-hier.":
     "An AI that trains against itself learns to beat yesterday’s version. That looks like progress. But it may have forgotten how to beat the one from the day before.",
-  "Pour l’éviter, AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, s’entraînait contre toute une ligue où ses anciennes versions restaient en jeu. Les fossiles de cette page posent la même question, à une échelle que l’on peut regarder.":
-    "To avoid this, AlphaStar, DeepMind’s StarCraft\u00a0II AI, trained against a whole league in which its former versions stayed in play. The fossils on this page ask the same question, at a scale you can watch.",
+  "Pour l’éviter, AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, s’entraînait contre toute une ligue où ses anciennes versions restaient en jeu.":
+    "To avoid this, AlphaStar, DeepMind’s StarCraft\u00a0II AI, trained against a whole league in which its former versions stayed in play.",
+  "Et ici\u00a0? Dans 24\u00a0mondes simulés, affronter aussi ses fossiles aide à moins oublier. Mais des vivants venus de loin font aussi bien.":
+    "What about here? In 24\u00a0simulated worlds, facing fossils as well helps networks forget less. But living opponents from far away do just as well.",
+  "Lire l’étude": "Read the study",
   "Le réveil des ancêtres en ajoute une autre. Le meilleur duelliste d’une époque peut s’éteindre en quelques générations, et un autre envahir un tiers du monde\u00a0: gagner ses duels et gagner du terrain sont deux choses différentes.":
     "Waking ancestors adds another one. The best duellist of an era can die out in a few generations, and another can overrun a third of the world: winning duels and winning ground are two different things.",
   "C’est une expérience miniature, pas une preuve. Le résultat change d’un monde à l’autre, et c’est pour cela qu’il y a un bouton «\u00a0Nouveau monde\u00a0».":
@@ -156,4 +160,67 @@ export const EN = {
   "La récupérer": "Get it back",
   "Cette expérience a besoin de JavaScript.":
     "This experiment needs JavaScript.",
+  "Faut-il garder ses ancêtres comme adversaires ? — Metamachia":
+    "Should you keep your ancestors as opponents? — Metamachia",
+  "Une expérience sur 168 mondes de réseaux de neurones : affronter ses ancêtres aide à moins oublier, mais pas parce qu’ils viennent du passé.":
+    "An experiment on 168 worlds of neural networks: facing your ancestors helps you forget less, but not because they come from the past.",
+  "Faut-il garder ses ancêtres comme adversaires ?":
+    "Should you keep your ancestors as opponents?",
+  "Retour au monde": "Back to the world",
+  "Faut-il garder ses ancêtres comme adversaires\u00a0?":
+    "Should you keep your ancestors as opponents?",
+  "Oui. Un monde qui affronte aussi ses fossiles oublie moins et se laisse moins piéger. Mais ce n’est pas grâce au passé\u00a0: des vivants venus de loin font aussi bien.":
+    "Yes. A world that also faces its fossils forgets less and is harder to exploit. But the past is not the reason: living opponents from far away do just as well.",
+  "Une IA qui ne joue que contre elle-même peut apprendre à battre sa version d’hier et oublier comment battre celle d’avant-hier. AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, gardait donc ses anciennes versions parmi ses adversaires. Nous avons essayé l’idée sur les petits réseaux de ce site, dans 168\u00a0mondes simulés.":
+    "An AI that only plays itself can learn to beat yesterday’s version and forget how to beat the one from the day before. So AlphaStar, DeepMind’s StarCraft\u00a0II AI, kept its former versions among its opponents. We tried the idea on this site’s small networks, in 168\u00a0simulated worlds.",
+  "Bon contre hier, moins bon contre avant-hier":
+    "Good against yesterday, worse against the day before",
+  "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond. Contre des ancêtres vieux d’environ 4\u00a0500\u00a0générations, il perd un peu plus souvent qu’il ne gagne. Avec un quart de fossiles parmi les adversaires, il fond moins, et ne s’inverse pas.":
+    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away. Against ancestors about 4,500\u00a0generations old, they lose slightly more often than they win. With one opponent in four a fossil, it melts less, and never reverses.",
+  "Duels gagnés contre ses ancêtres, selon leur âge":
+    "Duels won against ancestors, by age",
+  "Le monde du site": "The site’s world",
+  "Avec des fossiles": "With fossils",
+  "Avec des vivants venus de loin": "With living networks from far away",
+  "Moyenne de 24\u00a0mondes par courbe, et marge d’erreur à 95\u00a0%. L’échelle est resserrée\u00a0: tout se joue à quelques points de l’égalité. Cette courbe a été tracée après coup, elle n’était pas prévue au plan.":
+    "Average of 24\u00a0worlds per curve, with 95% margins of error. The scale is tight: everything happens within a few points of even. This curve was drawn afterwards; it was not in the plan.",
+  "Ce n’est pas le passé qui aide": "The past is not what helps",
+  "Dans ces mondes, chaque case affronte huit voisines. Nous avons remplacé une voisine sur quatre, en moyenne, par un adversaire invité. Il peut faire tomber la case, jamais s’y installer. Pour savoir si son âge compte, nous avons comparé quatre invités\u00a0: un fossile de ce monde, un vivant tiré n’importe où, un réseau au hasard qui n’a rien appris, et personne.":
+    "In these worlds, each square faces eight neighbours. We replaced one neighbour in four, on average, with a guest opponent. It can help bring the square down, but never move in. To find out whether its age matters, we compared four guests: a fossil of that world, a living network drawn from anywhere, a random network that has learned nothing, and nobody.",
+  "Contre la pire époque de son passé": "Against the worst era of its past",
+  "Contre des mondes inconnus": "Against unknown worlds",
+  "Duels gagnés. Plus, c’est mieux.": "Duels won. More is better.",
+  "Face à un attaquant entraîné contre lui":
+    "Facing an attacker trained against it",
+  "Duels gagnés par l’attaquant. Moins, c’est mieux.":
+    "Duels won by the attacker. Less is better.",
+  "Moyenne de 24\u00a0mondes par ligne, et marge d’erreur à 95\u00a0%.":
+    "Average of 24\u00a0worlds per row, with 95% margins of error.",
+  "Les fossiles aident sur les trois mesures. Le gain est net contre l’oubli et contre l’attaquant, petit contre des inconnus. Mais les vivants venus de loin font jeu égal sur les deux premières, et résistent un peu mieux à l’attaquant. Laisser la place vide ne change presque rien. Ce qui compte, dans ce monde, c’est d’affronter autre chose que ses voisins.":
+    "Fossils help on all three measures. The gain is clear against forgetting and against the attacker, small against strangers. But living networks from far away match them on the first two, and resist the attacker slightly better. Leaving the place empty changes almost nothing. What matters, in this world, is facing something other than your neighbours.",
+  "Ces mondes progressent à peine": "These worlds barely improve",
+  "Après 5\u00a0520\u00a0générations, le monde du site gagne 55,6\u00a0% de ses duels contre son premier jour, quand tout était tiré au hasard. Il y avait pourtant de la place\u00a0: un réseau de la même taille, entraîné exprès contre des réseaux au hasard, en bat 78\u00a0%.":
+    "After 5,520\u00a0generations, the site’s world wins 55.6% of its duels against its first day, when everything was drawn at random. Yet there was room to grow: a network of the same size, trained specifically against random networks, beats 78% of them.",
+  "Les écarts entre époques sont surtout un manège. Il explique 55\u00a0% de ces écarts, le progrès 11\u00a0%.":
+    "The differences between eras are mostly circles. Circles explain 55% of them, progress 11%.",
+  "Le site jugeait trop vite": "The site was judging too fast",
+  "Il rendait son verdict à la dixième époque. L’étude a montré que ce verdict ressemblait à celui de la 24e\u00a0époque environ une fois sur cinq. «\u00a0Il progresse\u00a0» sortait dans 27\u00a0% des cas, et n’a jamais tenu. Le site attend maintenant la 24e\u00a0époque.":
+    "It gave its verdict at the tenth era. The study showed that this verdict matched the one at era\u00a024 about one time in five. “It is making progress” came up in 27% of cases, and never held. The site now waits for era\u00a024.",
+  "Ce que cela ne dit pas": "What this does not show",
+  "Rien sur AlphaStar ni sur les grands modèles. Ici, un réseau compte 52\u00a0poids et n’apprend que par sélection et mutation, à un jeu sans meilleur coup.":
+    "Nothing about AlphaStar or large models. Here a network has 52\u00a0weights and learns only by selection and mutation, in a game with no best move.",
+  "Rien de sûr sur la cause. Nous savons que des adversaires venus d’ailleurs aident, pas par quel chemin.":
+    "Nothing certain about the cause. We know that opponents from elsewhere help, not how.",
+  "Un meilleur attaquant existe peut-être. Celui que nous avons trouvé donne un minimum.":
+    "A better attacker may exist. The one we found gives a lower bound.",
+  "Refaire l’étude": "Run the study again",
+  "Les questions, les mesures et les seuils ont été écrits avant de lancer les mondes. Un échantillon de duels a été rejoué avec le moteur du site, et donne les mêmes scores.":
+    "The questions, measures and thresholds were written before the worlds were run. A sample of duels was replayed with the site’s own engine and gives the same scores.",
+  "Le plan, écrit d’avance": "The plan, written in advance (in French)",
+  "Le rapport complet": "The full report (in French)",
+  "Le programme et les résultats": "The program and the results",
+  "La ligue d’AlphaStar, Vinyals et al., 2019":
+    "AlphaStar’s league, Vinyals et al., 2019",
+  "Étude menée par Claude, l’IA d’Anthropic, pour Metamachia.":
+    "Study carried out by Claude, Anthropic’s AI, for Metamachia.",
 };

@@ -38,17 +38,24 @@ for (const page of PAGES) {
     .map((part) => {
       if (!part.startsWith("<")) return code ? part : translate(part);
       if (/^<\/?(script|style)/.test(part)) code = !part.startsWith("</");
-      return part
-        .replace(
-          /((?:aria-label|content)=")([^"]*)"/g,
-          (whole, start, value) =>
-            /^(https?:|width=|#|\d|website|summary_)/.test(value)
-              ? whole
-              : `${start}${translate(value)}"`,
-        )
-        .replace(/((?:href|src)=")(?!https?:|#|\/)([^"]*)"/g, `$1../$2"`)
-        .replace(`href="../en/`, `href="../`)
-        .replace(/hreflang="en" lang="en"/, `hreflang="fr" lang="fr"`);
+      return (
+        part
+          .replace(
+            /((?:aria-label|content)=")([^"]*)"/g,
+            (whole, start, value) =>
+              /^(https?:|width=|#|\d|website|summary_)/.test(value)
+                ? whole
+                : `${start}${translate(value)}"`,
+          )
+          // Un dossier de plus à remonter, sauf d'une page à l'autre dans la même langue.
+          .replace(
+            /((?:href|src)=")(?=(?:\.\.\/)*(?:assets|en|favicon))/g,
+            "$1../",
+          )
+          // Le lien de langue ramène à la page française.
+          .replace(/(href="(?:\.\.\/)+)en\//, "$1")
+          .replace(/hreflang="en" lang="en"/, `hreflang="fr" lang="fr"`)
+      );
     })
     .join("")
     .replace('<html lang="fr">', '<html lang="en">')

@@ -36,10 +36,16 @@ const cssHash = createHash("sha256")
   .update((await readFile("assets/site.css", "utf8")).replace(/\r\n/g, "\n"))
   .digest("hex")
   .slice(0, 12);
-const html = (await readFile("index.html", "utf8"))
-  .replace(
-    /assets\/js\/([\w-]+)\.js(?:\?v=[^"']+)?/g,
-    `assets/js/$1.js?v=${hash}`,
-  )
-  .replace(/assets\/site\.css(?:\?v=[^"']+)?/g, `assets/site.css?v=${cssHash}`);
-await writeFile("index.html", html);
+for (const page of ["index.html", "etude/index.html"]) {
+  const html = (await readFile(page, "utf8"))
+    .replace(/\r\n/g, "\n")
+    .replace(
+      /assets\/js\/([\w-]+)\.js(?:\?v=[^"']+)?/g,
+      `assets/js/$1.js?v=${hash}`,
+    )
+    .replace(
+      /assets\/site\.css(?:\?v=[^"']+)?/g,
+      `assets/site.css?v=${cssHash}`,
+    );
+  await writeFile(page, html);
+}

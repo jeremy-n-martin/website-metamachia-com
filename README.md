@@ -41,6 +41,10 @@ La page anglaise `en/index.html` est fabriquée par `scripts/english.mjs` à par
 `index.html` : ne pas la modifier à la main. Une phrase française sans traduction dans
 `scripts/english-text.mjs` arrête la construction.
 
+La page `etude/` présente l'étude du dossier `study/` (plan, programme Rust, rapport,
+résultats). Ses figures lisent `src/study-data.ts`, fabriqué par
+`node scripts/study-data.mjs` à partir de `study/results/`.
+
 Le duel est écrit deux fois, en TypeScript et en GLSL. Modifier l'un oblige à
 modifier l'autre.
 
