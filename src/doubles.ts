@@ -8,7 +8,14 @@ const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 /** Un réseau à lâcher, et comment l’appeler : « votre double », « le double de Léa ». */
-export type Fighter = { genome: Float32Array; who: string };
+export type Fighter = {
+  genome: Float32Array;
+  who: string;
+  /** En combien d'endroits le bouton le lâche. */
+  places: number;
+  /** Un attaquant entraîné contre ce monde. */
+  attacker?: boolean;
+};
 type Double = Fighter & { tile: HTMLButtonElement };
 
 /**
@@ -30,7 +37,7 @@ export function createDoubles(host: {
   challenge(genome: Float32Array, label: string): void;
   look(): void;
 }) {
-  const all: { mine?: Double; guest?: Double } = {};
+  const all: { mine?: Double; guest?: Double; attacker?: Double } = {};
   let chosen: Double | null = null,
     leaving = 0;
 
@@ -44,12 +51,24 @@ export function createDoubles(host: {
     mark();
     $("wake").textContent = t.release;
     $("toDuel").hidden = false;
-    $("toDuel").textContent = d === all.guest ? t.challengeIt : t.toDuel;
+    $("toDuel").textContent = d.attacker
+      ? t.toSiege
+      : d === all.guest
+        ? t.challengeIt
+        : t.toDuel;
     host.picked(message);
   }
 
+  /** Toujours dans le même ordre. */
+  const tiles = () =>
+    [all.guest, all.mine, all.attacker].flatMap((d) => (d ? [d.tile] : []));
+
   /** Range un double dans la frise. Il a la couleur de son premier coup. */
-  function keep(owner: "mine" | "guest", fighter: Fighter, label: string) {
+  function keep(
+    owner: "mine" | "guest" | "attacker",
+    fighter: Fighter,
+    label: string,
+  ) {
     const old = all[owner],
       tile = document.createElement("button"),
       name = document.createElement("span"),
@@ -64,21 +83,41 @@ export function createDoubles(host: {
     tile.className = "someone";
     tile.append(picture, name);
     tile.setAttribute("aria-label", t.choose(d.who));
-    tile.addEventListener("click", () => pick(d, t.how(d.who, PLACES)));
+    tile.addEventListener("click", () => pick(d, t.how(d.who, d.places)));
     if (old) old.tile.replaceWith(tile);
-    else if (owner === "mine" && all.guest) all.guest.tile.after(tile);
-    else host.tiles.prepend(tile);
     all[owner] = d;
+    if (!old) host.tiles.prepend(...tiles());
     if (old && chosen === old) chosen = d;
     mark();
     return d;
   }
 
   $("toDuel").addEventListener("click", () => {
+    if (chosen?.attacker) return $("toAttack").click();
     if (chosen && chosen === all.guest)
       host.challenge(chosen.genome, t.itIs(chosen.who));
     host.look();
   });
+
+  function drop(owner: "mine" | "attacker") {
+    const old = all[owner];
+    if (!old) return;
+    old.tile.remove();
+    delete all[owner];
+    if (chosen !== old) return;
+    // Un monde neuf n'a pas encore d'époque à choisir : il ne reste alors personne.
+    leave();
+    host.dropped();
+  }
+
+  /** Plus aucun double n'est choisi. */
+  function leave() {
+    if (!chosen) return;
+    chosen = null;
+    mark();
+    $("wake").textContent = t.wake;
+    $("toDuel").hidden = true;
+  }
 
   /** Un lien partagé porte un double après son # : il accueille le visiteur. */
   function welcome(): boolean {
@@ -88,7 +127,11 @@ export function createDoubles(host: {
     // Il suit le visiteur dans l'autre langue.
     $<HTMLAnchorElement>("lang").hash = location.hash;
     pick(
-      keep("guest", { genome, who: t.guest(name) }, name || t.unnamed),
+      keep(
+        "guest",
+        { genome, who: t.guest(name), places: PLACES },
+        name || t.unnamed,
+      ),
       t.welcome(name),
     );
     return true;
@@ -99,28 +142,29 @@ export function createDoubles(host: {
     /** Le double que le prochain clic lâchera, s’il y en a un. */
     chosen: (): Fighter | null => chosen,
     /** Une époque vient d’être choisie à la place. */
-    leave() {
-      if (!chosen) return;
-      chosen = null;
-      mark();
-      $("wake").textContent = t.wake;
-      $("toDuel").hidden = true;
-    },
-    tiles: () => [all.guest, all.mine].flatMap((d) => (d ? [d.tile] : [])),
+    leave,
+    tiles,
     welcome,
     /** Le double du visiteur a changé, ou n’existe plus. */
     learned(genome: Float32Array | null) {
-      if (genome) return void keep("mine", { genome, who: t.mine }, t.you);
-      const old = all.mine;
-      if (!old) return;
-      old.tile.remove();
-      delete all.mine;
-      if (chosen === old) host.dropped();
+      if (genome) keep("mine", { genome, who: t.mine, places: PLACES }, t.you);
+      else drop("mine");
+    },
+    /** Un attaquant vient d'être entraîné, ou son monde a disparu. */
+    armed(genome: Float32Array | null) {
+      if (genome)
+        keep(
+          "attacker",
+          { genome, who: t.attacker, places: 1, attacker: true },
+          t.attackerTile,
+        );
+      else drop("attacker");
     },
     /** Du duel au monde : remonte la page, puis lâche le double sous les yeux du visiteur. */
-    release() {
-      if (!all.mine) return;
-      pick(all.mine, t.arriving);
+    release(owner: "mine" | "attacker" = "mine") {
+      const d = all[owner];
+      if (!d) return;
+      pick(d, t.arriving(d.who));
       $("wake").focus({ preventScroll: true });
       const far =
         scrollY > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;

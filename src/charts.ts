@@ -1,6 +1,7 @@
 // Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
 import { WEIGHTS } from "./duel.js";
 import { INK, css, type Rgb } from "./palette.js";
+import { percent } from "./text.js";
 
 const WIN: Rgb = [0.886, 0.239, 0.09],
   LOSE: Rgb = [0.196, 0.216, 0.839],
@@ -100,4 +101,34 @@ export function drawWeights(canvas: HTMLCanvasElement, g: Float32Array) {
     c.fillStyle = css(INK, 0.08 + 0.92 * Math.min(1, Math.abs(g[k]) / 1.6));
     c.fillRect((k >> 2) * cell, (k & 3) * cell, cell - 1, cell - 1);
   }
+}
+
+/** Les victoires d'un attaquant à l'entraînement, tour après tour, de 0 à 100 %. */
+export function drawClimb(
+  canvas: HTMLCanvasElement,
+  wins: number[],
+  total: number,
+) {
+  const px = canvas.width / (canvas.clientWidth || canvas.width),
+    c = canvas.getContext("2d")!,
+    { width: w, height: h } = canvas,
+    left = 48 * px,
+    y = (v: number) => h - 8 * px - v * (h - 16 * px),
+    x = (i: number) => left + (i / (total - 1)) * (w - left - 6 * px);
+  c.clearRect(0, 0, w, h);
+  c.font = `${13 * px}px Archivo, sans-serif`;
+  c.textAlign = "right";
+  c.textBaseline = "middle";
+  for (const v of [0, 0.5, 1]) {
+    c.fillStyle = v === 0.5 ? "#5d556b" : "#cbc6d6";
+    c.fillRect(left, y(v), w - left, px);
+    c.fillStyle = "#5d556b";
+    c.fillText(percent(v), left - 8 * px, y(v));
+  }
+  c.strokeStyle = "#150f1f";
+  c.lineWidth = 2.5 * px;
+  c.lineJoin = "round";
+  c.beginPath();
+  wins.forEach((v, i) => c.lineTo(x(i), y(v)));
+  c.stroke();
 }

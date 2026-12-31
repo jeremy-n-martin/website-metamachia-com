@@ -61,7 +61,8 @@ canvas {
   outline: 3px solid var(--lose);
   outline-offset: 3px;
 }
-#tournoi:focus {
+#tournoi:focus,
+#attaque:focus {
   outline: none;
 }
 .stage :focus-visible,
@@ -290,6 +291,9 @@ button {
 }
 .tiles .someone + .someone {
   left: 54px;
+}
+.tiles .someone + .someone + .someone {
+  left: 108px;
 }
 .someone span {
   display: block;
@@ -965,6 +969,92 @@ footer button {
   }
   * {
     transition: none !important;
+  }
+}
+
+/* Le siège */
+.assault {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-rows: auto 1fr;
+  gap: 0 72px;
+  align-items: start;
+}
+.siege {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.assault .buttons {
+  margin: 6px 0 30px;
+}
+.assault button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#climb {
+  display: block;
+  width: 100%;
+}
+.axis {
+  font-size: 0.94rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.siege .brain {
+  margin: 20px 0 34px;
+}
+.siege .brain p {
+  min-height: 3em;
+  font-size: 1rem;
+  color: inherit;
+}
+.siege h3 {
+  font-size: 1.05rem;
+  margin-bottom: 14px;
+}
+.sieges {
+  list-style: none;
+}
+.sieges li {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.sieges p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.sieges i {
+  height: 12px;
+  background: var(--soft);
+}
+.sieges .open {
+  background: #b86a00;
+}
+.controls .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.94rem;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--go);
+}
+@media (max-width: 860px) {
+  .assault {
+    display: block;
+  }
+  .sieges li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 }
 

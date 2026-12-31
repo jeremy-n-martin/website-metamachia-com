@@ -217,8 +217,8 @@ export const EN = {
   "Moyenne de 24\u00a0mondes, et marge d’erreur à 95\u00a0%. Le premier jour, tiré au hasard, ne compte pas. L’échelle est resserrée\u00a0: tout se joue à quelques points de l’égalité. Cette mesure n’était pas prévue au plan. Les fossiles semblaient freiner cette perte\u00a0; ailleurs, cela ne s’est pas confirmé.":
     "Average of 24\u00a0worlds, with 95% margins of error. The first day, drawn at random, is left out. The scale is tight: everything happens within a few points of even. This measure was not in the plan. Fossils seemed to slow this loss; elsewhere, that was not confirmed.",
   "L’attaquant, lâché dans le monde": "The attacker, released into the world",
-  "Nous avons ensuite semé cet attaquant dans le monde contre lequel il s’était entraîné, sur moins de 1\u00a0% des cases. Dans le monde du site, il en prend en moyenne 28\u00a0%, puis le monde se défend. Avec des fossiles, il s’arrête à 13\u00a0%. Avec des vivants venus de loin, à 8\u00a0%.":
-    "We then sowed this attacker in the world it had trained against, on less than 1% of the squares. In the site’s world it takes 28% on average, then the world fights back. With fossils, it stops at 13%. With living networks from far away, at 8%.",
+  "Nous avons ensuite semé cet attaquant dans le monde contre lequel il s’était entraîné, sur moins de 1\u00a0% des cases. Dans le monde du site, il en prend en moyenne 28\u00a0%, puis le monde se défend. Avec des fossiles, il s’arrête à 13\u00a0%. Avec des vivants venus de loin, à 8\u00a0%. Vous pouvez":
+    "We then sowed this attacker in the world it had trained against, on less than 1% of the squares. In the site’s world it takes 28% on average, then the world fights back. With fossils, it stops at 13%. With living networks from far away, at 8%. You can",
   "Plus grande part du monde prise par chaque attaquant":
     "Largest share of the world taken by each attacker",
   "Un point par lâcher, 48\u00a0par ligne, dans 8\u00a0mondes. Le trait marque la moyenne. Cette expérience n’était pas prévue au plan.":
@@ -229,4 +229,24 @@ export const EN = {
     "Waking ancestors adds another one. Winning duels helps win ground, but it is not enough. In our simulated worlds, six champions out of ten die out within 480\u00a0generations. About one in eight takes back a tenth of the world.",
   "Ces trois parts se partagent un petit écart\u00a0: deux époques sont le plus souvent presque à égalité.":
     "These three shares split a small gap: most of the time, two eras are almost evenly matched.",
+  "Attaquer ce monde": "Attack this world",
+  "Attaquez ce monde": "Attack this world",
+  "Un rival sur quatre vient de loin": "One rival in four comes from far away",
+  "Un ancêtre joue avec ce qu’il savait. Un attaquant, lui, est fabriqué exprès contre les habitants d’aujourd’hui. Votre navigateur essaie 24\u00a0variantes d’un réseau, se rapproche des meilleures, et recommence 150\u00a0fois. Pendant ce temps, le monde s’arrête.":
+    "An ancestor plays with what it knew. An attacker is made on purpose, against today’s inhabitants. Your browser tries 24\u00a0variants of a network, moves towards the best ones, and does it again 150\u00a0times. Meanwhile, the world stands still.",
+  "Entraîner un attaquant": "Train an attacker",
+  "Le lâcher dans ce monde": "Release it into this world",
+  "Il existe une parade. Dans": "There is a defence. In",
+  "notre étude": "our study",
+  ", un monde résiste bien mieux quand un rival sur quatre vient de loin, au lieu d’être un voisin. Il faut qu’il ait grandi ainsi\u00a0: changer la loi au dernier moment aide peu. Le hasard compte aussi\u00a0: lâchez plusieurs attaquants avant de juger.":
+    ", a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: changing the law at the last moment helps little. Luck matters too: release several attackers before you judge.",
+  "Recommencer avec des rivaux venus de loin":
+    "Start again with rivals from far away",
+  "Duels gagnés pendant l’entraînement": "Duels won during training",
+  "Courbe des victoires de l’attaquant pendant son entraînement":
+    "Curve of the attacker’s wins during training",
+  "Les 52 poids de l’attaquant": "The 52 weights of the attacker",
+  "Plus grande part du monde prise par vos attaquants":
+    "Largest share of the world taken by your attackers",
+  "en lâcher un dans votre propre monde": "release one into your own world",
 };

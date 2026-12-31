@@ -23,6 +23,11 @@ export type Params = {
   rate: number;
   /** Amplitude de ces changements. */
   strength: number;
+  /**
+   * Probabilité qu'une rivale soit remplacée par une vivante tirée n'importe où. Cette
+   * étrangère peut faire tomber la case, jamais s'y copier. À 0, rien ne change.
+   */
+  strangers: number;
 };
 
 export const DEFAULTS: Params = {
@@ -31,6 +36,7 @@ export const DEFAULTS: Params = {
   margin: 0.07,
   rate: 0.00007,
   strength: 0.6,
+  strangers: 0,
 };
 
 /** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
@@ -137,8 +143,13 @@ export function createCpuWorld(
           best = 0,
           push = 0;
         for (let c = 0; c < RIVALS; c++) {
-          const far = 1 + Math.floor(r() * p.reach),
-            x = (i % w) + AROUND[c * 2] * far,
+          const far = 1 + Math.floor(r() * p.reach);
+          if (p.strangers && r() < p.strangers) {
+            const j = Math.floor(r() * n);
+            if (!wall[j]) push += duel(g, j * STRIDE, g, i * STRIDE, p.rounds);
+            continue;
+          }
+          const x = (i % w) + AROUND[c * 2] * far,
             y = Math.floor(i / w) + AROUND[c * 2 + 1] * far,
             j = (((y % h) + h) % h) * w + (((x % w) + w) % w);
           if (wall[j]) continue;

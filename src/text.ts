@@ -10,6 +10,8 @@ export type Fate = {
   /** Il avait dépassé un dixième du monde ; il l'occupe encore. */
   great: boolean;
   empire: boolean;
+  /** Il a nettement reculé depuis son meilleur moment. */
+  ebbed: boolean;
   dead: boolean;
   over: boolean;
 };
@@ -92,8 +94,29 @@ const fr = {
     `${name ? `Voici le double ${ofName(name)}` : "On vous envoie un double"} : un réseau qui a appris à jouer comme ${name || "quelqu’un"}. Lâchez-le dans ce monde, ou affrontez-le.`,
   choose: (who: string) => `Choisir ${who}`,
   how: (who: string, places: number) =>
-    `Le bouton lâche ${who} en ${places} endroits. Un clic dans le monde le lâche là où vous visez.`,
-  arriving: "Votre double arrive dans le monde.",
+    `Le bouton lâche ${who} ${places > 1 ? `en ${places} endroits` : "là où il bat ses voisins"}. Un clic dans le monde le lâche là où vous visez.`,
+  arriving: (who: string) => `Dans le monde arrive ${who}.`,
+  attacker: "votre attaquant",
+  attackerTile: "assaut",
+  toSiege: "Entraînement",
+  untrained: "Pas encore d’attaquant.",
+  train: "Entraîner un attaquant",
+  trainAgain: "En entraîner un autre",
+  training: (turn: string, all: string, wins: string) =>
+    `Tour ${turn} sur ${all}. Il gagne ${wins} de ses duels contre d’autres habitants.`,
+  trained: (wins: string, tries: string) =>
+    `Après ${tries} variantes essayées, il gagne ${wins} de ses duels contre des habitants qu’il n’avait jamais vus. Le monde l’attend.`,
+  worlds: {
+    closed: "Rivaux voisins",
+    open: "Un quart venu de loin",
+    mixed: "Lois changées en route",
+  },
+  open: "Recommencer avec des rivaux venus de loin",
+  close: "Recommencer avec les seuls voisins",
+  opened:
+    "Nouveau monde. Un rival sur quatre y vient de loin. Laissez-lui une dizaine de secondes, puis entraînez un attaquant contre lui.",
+  closed:
+    "Nouveau monde, où l’on n’affronte que ses voisins. Laissez-lui une dizaine de secondes, puis entraînez un attaquant contre lui.",
   itIs: (who: string) => `C’est ${who}.`,
   /** Ce que devient un double lâché. `over` : l’observation est finie. */
   story: (who: string, s: Fate) => {
@@ -105,6 +128,8 @@ const fr = {
         : `Éteint après ${since}. Il gagnait ${s.wins} de ses duels contre le présent.`;
     if (s.age === "0") return `du monde descend ${of}, à son arrivée.`;
     if (!s.over) return `du monde descend ${of}, ${since} après son arrivée.`;
+    if (s.great && s.ebbed)
+      return `du monde descend encore ${of}. Il en avait pris jusqu’à ${s.peak}.`;
     return s.empire
       ? `du monde descend ${of}. Il s’est fait un empire.`
       : `du monde descend encore ${of}. Il survit, sans conquérir.`;
@@ -232,8 +257,30 @@ const en: Text = {
     `${name ? `Meet ${name}’s double` : "Someone sent you their double"}: a network that learned to play like ${name || "them"}. Release it into this world, or face it yourself.`,
   choose: (who) => `Choose ${who}`,
   how: (who, places) =>
-    `The button releases ${who} in ${places} places. A click on the world releases it where you aim.`,
-  arriving: "Your double is entering the world.",
+    `The button releases ${who} ${places > 1 ? `in ${places} places` : "where it beats its neighbours"}. A click on the world releases it where you aim.`,
+  arriving: (who) =>
+    `${who[0].toUpperCase()}${who.slice(1)} is entering the world.`,
+  attacker: "your attacker",
+  attackerTile: "attack",
+  toSiege: "Training",
+  untrained: "No attacker yet.",
+  train: "Train an attacker",
+  trainAgain: "Train another one",
+  training: (turn, all, wins) =>
+    `Round ${turn} of ${all}. It wins ${wins} of its duels against other inhabitants.`,
+  trained: (wins, tries) =>
+    `After trying ${tries} variants, it wins ${wins} of its duels against inhabitants it had never seen. The world is waiting for it.`,
+  worlds: {
+    closed: "Neighbours only",
+    open: "One in four from far away",
+    mixed: "Laws changed on the way",
+  },
+  open: "Start again with rivals from far away",
+  close: "Start again with neighbours only",
+  opened:
+    "New world. One rival in four comes from far away. Give it ten seconds or so, then train an attacker against it.",
+  closed:
+    "New world, where squares only face their neighbours. Give it ten seconds or so, then train an attacker against it.",
   itIs: (who) => `This is ${who}.`,
   story: (who, s) => {
     const since = `${s.age} generation${s.one ? "" : "s"}`;
@@ -244,6 +291,8 @@ const en: Text = {
     if (s.age === "0") return `of the world descends from ${who}, on arrival.`;
     if (!s.over)
       return `of the world descends from ${who}, ${since} after it arrived.`;
+    if (s.great && s.ebbed)
+      return `of the world still descends from ${who}. It had taken up to ${s.peak}.`;
     return s.empire
       ? `of the world descends from ${who}. It built an empire.`
       : `of the world still descends from ${who}. It survives without conquering.`;

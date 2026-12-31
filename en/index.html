@@ -40,19 +40,21 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../assets/site.css?v=5c4c6178563b" />
-    <link rel="modulepreload" href="../assets/js/charts.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/double.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/doubles.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/duel.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/fossils.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/lettering.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/palette.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/play.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/text.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=1f32347257a3" />
-    <link rel="modulepreload" href="../assets/js/world.js?v=1f32347257a3" />
-    <script type="module" src="../assets/js/main.js?v=1f32347257a3"></script>
+    <link rel="stylesheet" href="../assets/site.css?v=fc32c96dcd05" />
+    <link rel="modulepreload" href="../assets/js/attack.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/siege.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/charts.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/double.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/doubles.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/duel.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/fossils.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/lettering.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/palette.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/play.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/text.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=330ddf8b7057" />
+    <link rel="modulepreload" href="../assets/js/world.js?v=330ddf8b7057" />
+    <script type="module" src="../assets/js/main.js?v=330ddf8b7057"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -111,6 +113,7 @@
         >
         <div class="tools">
           <a id="lang" href="../" hreflang="fr" lang="fr">Français</a>
+          <a href="#attaque" id="toAttack">Attack this world</a>
           <button id="pause" type="button">Pause</button>
           <details class="laws" id="laws">
             <summary>Change the laws</summary>
@@ -138,6 +141,10 @@
                   step="1"
                   value="0"
                 />
+              </label>
+              <label class="check">
+                <input id="strangers" type="checkbox" />
+                One rival in four comes from far away
               </label>
               <div class="buttons">
                 <button id="speed" type="button" aria-pressed="false">
@@ -250,6 +257,58 @@
             <div id="table"></div>
           </details>
         </figure>
+      </section>
+
+      <section class="assault" id="attaque" tabindex="-1">
+        <div class="text">
+          <h2>Attack this world</h2>
+          <p>
+            An ancestor plays with what it knew. An attacker is made on purpose, against today’s inhabitants. Your browser tries 24&nbsp;variants of a network, moves towards the best ones, and does it again 150&nbsp;times. Meanwhile, the world stands still.
+          </p>
+          <div class="buttons">
+            <button id="train" type="button">Train an attacker</button>
+            <button id="assault" class="go" type="button" hidden>
+              Release it into this world
+            </button>
+          </div>
+        </div>
+        <div class="siege">
+          <div>
+            <p class="axis">Duels won during training</p>
+            <canvas
+              id="climb"
+              width="1080"
+              height="440"
+              role="img"
+              aria-label="Curve of the attacker’s wins during training"
+            ></canvas>
+            <div class="brain">
+              <canvas
+                id="siegeBrain"
+                width="208"
+                height="64"
+                role="img"
+                aria-label="The 52 weights of the attacker"
+              ></canvas>
+              <p id="siegeText"></p>
+            </div>
+          </div>
+          <p class="unseen" id="siegeNews" aria-live="polite"></p>
+          <h3 id="siegesTitle" hidden>
+            Largest share of the world taken by your attackers
+          </h3>
+          <ul class="sieges" id="sieges"></ul>
+        </div>
+        <div class="text parade">
+          <p>
+            There is a defence. In <a href="etude/">our study</a>, a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: changing the law at the last moment helps little. Luck matters too: release several attackers before you judge.
+          </p>
+          <div class="buttons">
+            <button id="reopen" type="button">
+              Start again with rivals from far away
+            </button>
+          </div>
+        </div>
       </section>
 
       <section class="arena">

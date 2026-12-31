@@ -64,6 +64,15 @@ et à 12 un seul empire prend presque tout un petit monde. C'est aussi pourquoi 
 cases sont plus fines sur téléphone. Les mutations, elles, décident surtout de sa
 diversité et de sa résistance (`study/RAPPORT.md`).
 
+## L'attaquant
+
+La section « Attaquez ce monde » (`src/siege.ts`) entraîne dans le navigateur un réseau
+contre 128 habitants tirés au sort, par MA-ES (`src/attack.ts`, même méthode que
+`study/src/measure.rs`) : 150 tours de 24 variantes, moins de deux secondes. Le monde
+s'arrête pendant ce temps, car en 240 générations un attaquant perd une bonne part de son
+avance. La loi `strangers` remplace un rival sur quatre par un vivant tiré n'importe où,
+qui peut faire tomber une case mais jamais s'y copier. À 0, le monde est celui de l'étude.
+
 ## Le double
 
 Pendant que le visiteur joue, un réseau de 52 poids apprend à jouer comme lui. À partir

@@ -3,8 +3,9 @@ import { champion, explain, match } from "./fossils.js";
 import { carve } from "./lettering.js";
 import { INK, cellColor } from "./palette.js";
 import { drawMatrix, drawSpark, type Grid } from "./charts.js";
-import { PLACES, createDoubles } from "./doubles.js";
+import { createDoubles } from "./doubles.js";
 import { createPlay } from "./play.js";
+import { OPEN, createSiege } from "./siege.js";
 import { num, percent, t } from "./text.js";
 import {
   DEFAULTS,
@@ -32,6 +33,8 @@ type Trial = {
   tag: number;
   /** Le double lâché, ou null pour un ancêtre. */
   who: string | null;
+  /** Un attaquant entraîné contre ce monde : sa course compte pour le siège. */
+  attacker: boolean;
   era: number;
   wins: number;
   born: number;
@@ -213,6 +216,7 @@ function restart() {
   chosen = null;
   handpicked = false;
   trial = null;
+  siege.reset();
   tiles.replaceChildren(...doubles.tiles());
   laws = 0;
   opened = before;
@@ -417,6 +421,7 @@ function wake(places: [number, number][], aimed: boolean, ready = champ()) {
   trial = {
     tag,
     who: double?.who ?? null,
+    attacker: !!double?.attacker,
     era: chosen?.time ?? 0,
     wins,
     born: world.time,
@@ -481,6 +486,7 @@ function report(trial: Trial, age: number, n: number) {
       wins: percent(trial.wins),
       great: peak >= 0.1,
       empire: share >= 0.1,
+      ebbed: peak > 1.5 * share,
       dead: !n,
       over: trial.done,
     });
@@ -492,6 +498,11 @@ function report(trial: Trial, age: number, n: number) {
   );
   if (!trial.done) return;
   trial.ended = before;
+  if (trial.attacker)
+    siege.record(
+      laws ? "mixed" : params.strangers ? "open" : "closed",
+      trial.peak,
+    );
   announce(`${percent(share)} ${text}`);
   // Animations réduites : le monde ne bouge que le temps d'un réveil.
   if (still) setRunning(false);
@@ -630,10 +641,11 @@ $("speed").addEventListener("click", () => {
   $("speed").setAttribute("aria-pressed", String(fast));
   tease();
 });
-$("again").addEventListener("click", () => {
+function again() {
   world.reset((Math.random() * 2 ** 32) >>> 0);
   restart();
-});
+}
+$("again").addEventListener("click", again);
 /** Les époques suivantes seront nées sous d'autres lois : la frise le marque. */
 function lawChanged() {
   if (eras.length && eras[eras.length - 1].laws === laws) laws++;
@@ -643,12 +655,23 @@ function lawChanged() {
     tell(invitation());
   }
 }
+function setStrangers(on: boolean) {
+  params.strangers = on ? OPEN : 0;
+  $<HTMLInputElement>("strangers").checked = on;
+  siege.opened(on);
+}
+$("strangers").addEventListener("input", (e) => {
+  setStrangers((e.target as HTMLInputElement).checked);
+  lawChanged();
+});
 $<HTMLInputElement>("reach").addEventListener("input", (e) => {
+  siege.forget();
   params.reach = Number((e.target as HTMLInputElement).value);
   $("reachOut").textContent = String(params.reach);
   lawChanged();
 });
 $<HTMLInputElement>("rate").addEventListener("input", (e) => {
+  siege.forget();
   const k = 2 ** Number((e.target as HTMLInputElement).value);
   params.rate = DEFAULTS.rate * k;
   $("rateOut").textContent = k < 1 ? `÷ ${1 / k}` : `× ${k}`;
@@ -657,10 +680,11 @@ $<HTMLInputElement>("rate").addEventListener("input", (e) => {
 $("wake").addEventListener("click", () => {
   const ready = champ();
   if (!ready) return;
-  if (!doubles.chosen()) return wake([promising(ready.genome)], true, ready);
+  const places = doubles.chosen()?.places ?? 1;
+  if (places === 1) return wake([promising(ready.genome)], true, ready);
   // Un double tente sa chance un peu partout, sans qu'on choisisse pour lui.
   wake(
-    Array.from({ length: PLACES }, () => {
+    Array.from({ length: places }, () => {
       const [x, y] = openPlace(8);
       return [x + 4, y + 4];
     }),
@@ -669,12 +693,14 @@ $("wake").addEventListener("click", () => {
   );
 });
 // Sans toucher à l'adresse : elle porte peut-être un double, que « Retour » relancerait.
-$("verdict").addEventListener("click", (e) => {
-  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  $("tournoi").scrollIntoView({ behavior: still ? "auto" : "smooth" });
-  $("tournoi").focus({ preventScroll: true });
-});
+for (const id of ["verdict", "toAttack"])
+  $<HTMLAnchorElement>(id).addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const section = $((e.currentTarget as HTMLAnchorElement).hash.slice(1));
+    section.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+    section.focus({ preventScroll: true });
+  });
 $("toTop").addEventListener("click", () => {
   $<HTMLDetailsElement>("laws").open = true;
   $("reach").focus({ preventScroll: true });
@@ -717,6 +743,22 @@ const doubles = createDoubles({
   wake: () => $("wake").click(),
   challenge: (genome, label) => play.challenge(genome, label),
   look: () => play.look(),
+});
+
+const siege = createSiege({
+  rounds: params.rounds,
+  sample,
+  armed: (genome) => doubles.armed(genome),
+  release: () => doubles.release("attacker"),
+  hold: () => setRunning(false),
+  restart(open) {
+    setStrangers(open);
+    again();
+    tell(open ? t.opened : t.closed);
+    announce(open ? t.opened : t.closed);
+    $("wake").focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+  },
 });
 
 const ancestor = () => {
@@ -770,7 +812,7 @@ function frame(now: number) {
     // Un double reçu ou une époque choisie pendant ce temps gardent leur message.
     if ($("hint").textContent === t.forming) {
       const double = doubles.chosen();
-      tell(double ? t.how(double.who, PLACES) : t.still);
+      tell(double ? t.how(double.who, double.places) : t.still);
     }
   }
   if (
@@ -792,6 +834,7 @@ function frame(now: number) {
     }
   }
   playPending();
+  siege.advance();
   drawSamples(running ? 1 : 0);
   // La lignée reste éclairée un moment après le verdict, et son absence aussi.
   const lit = trial && (!trial.done || now - trial.ended < 3000);

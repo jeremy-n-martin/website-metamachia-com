@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
+import { train } from "../src/attack.js";
 import { champion, explain, match } from "../src/fossils.js";
 import { DEFAULTS, createCpuWorld, replant } from "../src/world.js";
 
@@ -115,4 +116,43 @@ test("un monde replanté dans un autre écran garde ses réseaux et son âge", (
   assert.deepEqual(next.pick([[14, 4]]), old.pick([[2, 4]]));
   next.step(DEFAULTS);
   assert.equal(next.time, 6);
+});
+
+test("une rivale venue de loin ne s'installe jamais", () => {
+  const w = 16,
+    h = 12,
+    all = Array.from({ length: w * h }, (_, i): [number, number] => [
+      i % w,
+      Math.floor(i / w),
+    ]),
+    changed = (strangers: number) => {
+      const world = createCpuWorld(w, h, new Uint8Array(w * h), 6),
+        before = world.pick(all);
+      for (let k = 0; k < 10; k++) world.step({ ...DEFAULTS, strangers });
+      return world.pick(all).some((v, i) => v !== before[i]);
+    };
+  assert.ok(changed(0));
+  assert.ok(changed(0.25));
+  assert.ok(!changed(1));
+});
+
+test("un attaquant entraîné bat ses cibles, dans les limites permises", () => {
+  const targets = team(24, 8),
+    steps = train(targets, 8, 30, makeRng(9));
+  let first: number | null = null,
+    count = 0,
+    step = steps.next();
+  while (!step.done) {
+    first ??= step.value.score;
+    count++;
+    step = steps.next();
+  }
+  const { genome, score } = step.value;
+  assert.equal(count, 30 * 24);
+  assert.ok(score > 0.3 && score > first!);
+  let sum = 0;
+  for (let j = 0; j < 24; j++) sum += duel(genome, 0, targets, j * STRIDE, 8);
+  assert.ok(Math.abs(sum / 24 - score) < 1e-9);
+  assert.ok(genome.every((v) => Math.abs(v) <= 4));
+  assert.ok(genome.subarray(WEIGHTS).every((v) => v === 0));
 });

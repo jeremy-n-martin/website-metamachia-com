@@ -1,13 +1,14 @@
-import { STRIDE } from "./duel.js?v=1f32347257a3";
-import { champion, explain, match } from "./fossils.js?v=1f32347257a3";
-import { carve } from "./lettering.js?v=1f32347257a3";
-import { INK, cellColor } from "./palette.js?v=1f32347257a3";
-import { drawMatrix, drawSpark } from "./charts.js?v=1f32347257a3";
-import { PLACES, createDoubles } from "./doubles.js?v=1f32347257a3";
-import { createPlay } from "./play.js?v=1f32347257a3";
-import { num, percent, t } from "./text.js?v=1f32347257a3";
-import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=1f32347257a3";
-import { createGpuWorld } from "./world-gpu.js?v=1f32347257a3";
+import { STRIDE } from "./duel.js?v=330ddf8b7057";
+import { champion, explain, match } from "./fossils.js?v=330ddf8b7057";
+import { carve } from "./lettering.js?v=330ddf8b7057";
+import { INK, cellColor } from "./palette.js?v=330ddf8b7057";
+import { drawMatrix, drawSpark } from "./charts.js?v=330ddf8b7057";
+import { createDoubles } from "./doubles.js?v=330ddf8b7057";
+import { createPlay } from "./play.js?v=330ddf8b7057";
+import { OPEN, createSiege } from "./siege.js?v=330ddf8b7057";
+import { num, percent, t } from "./text.js?v=330ddf8b7057";
+import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=330ddf8b7057";
+import { createGpuWorld } from "./world-gpu.js?v=330ddf8b7057";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -140,6 +141,7 @@ function restart() {
     chosen = null;
     handpicked = false;
     trial = null;
+    siege.reset();
     tiles.replaceChildren(...doubles.tiles());
     laws = 0;
     opened = before;
@@ -318,6 +320,7 @@ function wake(places, aimed, ready = champ()) {
     trial = {
         tag,
         who: double?.who ?? null,
+        attacker: !!double?.attacker,
         era: chosen?.time ?? 0,
         wins,
         born: world.time,
@@ -380,6 +383,7 @@ function report(trial, age, n) {
             wins: percent(trial.wins),
             great: peak >= 0.1,
             empire: share >= 0.1,
+            ebbed: peak > 1.5 * share,
             dead: !n,
             over: trial.done,
         });
@@ -388,6 +392,8 @@ function report(trial, age, n) {
     if (!trial.done)
         return;
     trial.ended = before;
+    if (trial.attacker)
+        siege.record(laws ? "mixed" : params.strangers ? "open" : "closed", trial.peak);
     announce(`${percent(share)} ${text}`);
     // Animations réduites : le monde ne bouge que le temps d'un réveil.
     if (still)
@@ -503,10 +509,11 @@ $("speed").addEventListener("click", () => {
     $("speed").setAttribute("aria-pressed", String(fast));
     tease();
 });
-$("again").addEventListener("click", () => {
+function again() {
     world.reset((Math.random() * 2 ** 32) >>> 0);
     restart();
-});
+}
+$("again").addEventListener("click", again);
 /** Les époques suivantes seront nées sous d'autres lois : la frise le marque. */
 function lawChanged() {
     if (eras.length && eras[eras.length - 1].laws === laws)
@@ -517,12 +524,23 @@ function lawChanged() {
         tell(invitation());
     }
 }
+function setStrangers(on) {
+    params.strangers = on ? OPEN : 0;
+    $("strangers").checked = on;
+    siege.opened(on);
+}
+$("strangers").addEventListener("input", (e) => {
+    setStrangers(e.target.checked);
+    lawChanged();
+});
 $("reach").addEventListener("input", (e) => {
+    siege.forget();
     params.reach = Number(e.target.value);
     $("reachOut").textContent = String(params.reach);
     lawChanged();
 });
 $("rate").addEventListener("input", (e) => {
+    siege.forget();
     const k = 2 ** Number(e.target.value);
     params.rate = DEFAULTS.rate * k;
     $("rateOut").textContent = k < 1 ? `÷ ${1 / k}` : `× ${k}`;
@@ -532,22 +550,25 @@ $("wake").addEventListener("click", () => {
     const ready = champ();
     if (!ready)
         return;
-    if (!doubles.chosen())
+    const places = doubles.chosen()?.places ?? 1;
+    if (places === 1)
         return wake([promising(ready.genome)], true, ready);
     // Un double tente sa chance un peu partout, sans qu'on choisisse pour lui.
-    wake(Array.from({ length: PLACES }, () => {
+    wake(Array.from({ length: places }, () => {
         const [x, y] = openPlace(8);
         return [x + 4, y + 4];
     }), false, ready);
 });
 // Sans toucher à l'adresse : elle porte peut-être un double, que « Retour » relancerait.
-$("verdict").addEventListener("click", (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
-        return;
-    e.preventDefault();
-    $("tournoi").scrollIntoView({ behavior: still ? "auto" : "smooth" });
-    $("tournoi").focus({ preventScroll: true });
-});
+for (const id of ["verdict", "toAttack"])
+    $(id).addEventListener("click", (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+            return;
+        e.preventDefault();
+        const section = $(e.currentTarget.hash.slice(1));
+        section.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+        section.focus({ preventScroll: true });
+    });
 $("toTop").addEventListener("click", () => {
     $("laws").open = true;
     $("reach").focus({ preventScroll: true });
@@ -587,6 +608,21 @@ const doubles = createDoubles({
     wake: () => $("wake").click(),
     challenge: (genome, label) => play.challenge(genome, label),
     look: () => play.look(),
+});
+const siege = createSiege({
+    rounds: params.rounds,
+    sample,
+    armed: (genome) => doubles.armed(genome),
+    release: () => doubles.release("attacker"),
+    hold: () => setRunning(false),
+    restart(open) {
+        setStrangers(open);
+        again();
+        tell(open ? t.opened : t.closed);
+        announce(open ? t.opened : t.closed);
+        $("wake").focus({ preventScroll: true });
+        scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    },
 });
 const ancestor = () => {
     const era = eras[Math.floor(Math.random() * eras.length)];
@@ -640,7 +676,7 @@ function frame(now) {
         // Un double reçu ou une époque choisie pendant ce temps gardent leur message.
         if ($("hint").textContent === t.forming) {
             const double = doubles.chosen();
-            tell(double ? t.how(double.who, PLACES) : t.still);
+            tell(double ? t.how(double.who, double.places) : t.still);
         }
     }
     if (now - opened > 9000 &&
@@ -660,6 +696,7 @@ function frame(now) {
         }
     }
     playPending();
+    siege.advance();
     drawSamples(running ? 1 : 0);
     // La lignée reste éclairée un moment après le verdict, et son absence aussi.
     const lit = trial && (!trial.done || now - trial.ended < 3000);

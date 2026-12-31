@@ -1,12 +1,13 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=1f32347257a3";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=330ddf8b7057";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
     margin: 0.07,
     rate: 0.00007,
     strength: 0.6,
+    strangers: 0,
 };
 /** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
 export function replant(old, oldWall, w, h, wall) {
@@ -56,7 +57,14 @@ export function createCpuWorld(w, h, wall, seed, paint) {
                     continue;
                 let from = i, best = 0, push = 0;
                 for (let c = 0; c < RIVALS; c++) {
-                    const far = 1 + Math.floor(r() * p.reach), x = (i % w) + AROUND[c * 2] * far, y = Math.floor(i / w) + AROUND[c * 2 + 1] * far, j = (((y % h) + h) % h) * w + (((x % w) + w) % w);
+                    const far = 1 + Math.floor(r() * p.reach);
+                    if (p.strangers && r() < p.strangers) {
+                        const j = Math.floor(r() * n);
+                        if (!wall[j])
+                            push += duel(g, j * STRIDE, g, i * STRIDE, p.rounds);
+                        continue;
+                    }
+                    const x = (i % w) + AROUND[c * 2] * far, y = Math.floor(i / w) + AROUND[c * 2 + 1] * far, j = (((y % h) + h) % h) * w + (((x % w) + w) % w);
                     if (wall[j])
                         continue;
                     const score = duel(g, j * STRIDE, g, i * STRIDE, p.rounds);

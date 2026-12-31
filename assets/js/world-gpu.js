@@ -1,7 +1,7 @@
 // Le monde sur carte graphique : une grille où chaque case est un réseau de
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
-import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=1f32347257a3";
-import { PALETTE_GLSL } from "./palette.js?v=1f32347257a3";
+import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=330ddf8b7057";
+import { PALETTE_GLSL } from "./palette.js?v=330ddf8b7057";
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
 const QUAD = `${HEAD}
@@ -12,7 +12,7 @@ uvec4 pcg(uvec4 v){ v = v*1664525u+1013904223u; v.x+=v.y*v.w; v.y+=v.z*v.x; v.z+
 vec4 rnd(uvec4 v){ return vec4(pcg(v)>>8u)/16777216.; }`;
 const FIGHT = `${HEAD}
 uniform sampler2D uGenome, uState, uWall; uniform ivec2 uSize; uniform uvec2 uSeed;
-uniform float uReach, uMargin; uniform int uRounds;
+uniform float uReach, uMargin, uStrangers; uniform int uRounds;
 layout(location=0) out vec4 oSource; layout(location=1) out vec4 oState;
 ${RAND}
 vec4 A[${TEXELS}]; vec4 B[${TEXELS}];
@@ -32,6 +32,9 @@ void main(){
     vec4 r = rnd(uvec4(uvec2(me), uSeed.x+uint(c)*2654435761u, uSeed.y));
     int d = c > 3 ? c+1 : c; float far = 1. + floor(r.x*uReach);
     ivec2 it = ((me + ivec2(d%3-1, d/3-1)*int(far)) % uSize + uSize) % uSize;
+    // Une étrangère pèse dans la chute de la case, mais ne peut pas s'y copier.
+    bool stranger = r.y < uStrangers;
+    if(stranger) it = ivec2(r.zw*vec2(uSize));
     if(texelFetch(uWall, it, 0).r > .5) continue;
     for(int k=0;k<${TEXELS};k++) A[k] = texelFetch(uGenome, it*${SIDE}+ivec2(k%${SIDE}, k/${SIDE}), 0);
     vec4 a = unit(A[12]), b = open;
@@ -40,7 +43,7 @@ void main(){
       s += a.x*b.y-a.y*b.x; ma += a.xy; mb += b.xy; }
     s /= float(uRounds);
     push += s; mine += mb/float(uRounds*${RIVALS});
-    if(s > best){ best = s; src = vec4(it, 1., s); next = vec4(ma/float(uRounds), 1., texelFetch(uState, it, 0).w); }
+    if(!stranger && s > best){ best = s; src = vec4(it, 1., s); next = vec4(ma/float(uRounds), 1., texelFetch(uState, it, 0).w); }
   }
   if(best > 0. && push > uMargin*float(${RIVALS})){ oSource = src; oState = next; }
   else oState = vec4(mix(old.xy, mine, .2), old.z*.93, old.w);
@@ -262,6 +265,7 @@ export function createGpuWorld(canvas, w, h, wall, seed) {
                 uSeed: seeds(),
                 uReach: p.reach,
                 uMargin: p.margin,
+                uStrangers: p.strangers,
                 uRounds: p.rounds,
             });
             run(pCopy, fGenome[next], gw, gh, {
