@@ -359,7 +359,8 @@ main section {
   margin: 0 auto;
   padding: 112px 32px 0;
 }
-h2 {
+h2,
+.lost {
   font-size: clamp(2rem, 4.1vw, 3.3rem);
   line-height: 1.02;
   font-weight: 800;
