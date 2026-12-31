@@ -32,7 +32,7 @@ adversaires, sans l'avoir essayée ici. Nous l'avons essayée.
   1,8 erreur type, pour les conquêtes de la ligue ; refaite sur 800 mondes neufs, elle tombe
   à −0,3). Dans
   l'autre sens, le code du site, nourri des fossiles de l'étude, retrouve ses parts à
-  0,0001 pr et le score des attaquantes à cinq décimales, sur un monde par
+  0,0001 près, et le score des attaquantes à cinq décimales, sur un monde par
   condition (`recoupe.mjs`).
 - **La règle de la ligue.** Chacune des huit rivales est, avec la probabilité q, un fossile
   tiré au sort dans tout le passé du monde. Il compte pour faire tomber la case, mais ne
