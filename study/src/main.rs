@@ -113,9 +113,9 @@ extern "system" {
     fn SetPriorityClass(h: isize, class: u32) -> i32;
 }
 
-/// `study run dossier=… nom=… [cle=valeur…]` : des mondes d'une même condition.
-/// q, portee, mutation acceptent des listes « a,b,c » : toutes les combinaisons sont faites.
-fn run_cmd(args: &[String]) {
+/// Une ligne `dossier=… [cle=valeur…]` décrit des mondes ; invitee, q, portee, mutation
+/// acceptent des listes « a,b,c » : toutes les combinaisons sont faites.
+fn jobs_of(args: &[String]) -> Vec<(Job, String, bool)> {
     let get = |k: &str, d: &str| -> String {
         args.iter().find_map(|a| a.strip_prefix(&format!("{k}=")).map(String::from)).unwrap_or(d.into())
     };
@@ -162,10 +162,18 @@ fn run_cmd(args: &[String]) {
             }
         }
     }
+    let wake = get("mode", "monde") == "reveil";
+    jobs.into_iter().map(|j| (j, dir.clone(), wake)).collect()
+}
+
+/// `study run dossier=…` pour une ligne ; `study lot <fichier>` pour une ligne par lot. Tout passe
+/// dans une seule file, pour qu'aucun fil n'attende la fin d'un lot.
+fn run_all(jobs: Vec<(Job, String, bool)>) {
     let t = std::time::Instant::now();
     let done = std::sync::atomic::AtomicUsize::new(0);
     parallel(jobs.len(), THREADS, |i| {
-        if get("mode", "monde") == "reveil" { wake(&jobs[i], &dir) } else { run(&jobs[i], &dir) }
+        let (job, dir, wakes) = &jobs[i];
+        if *wakes { wake(job, dir) } else { run(job, dir) }
         let d = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         if d % 10 == 0 || d == jobs.len() {
             println!("{dir} {d}/{} en {:.0} s, {:.0} s de processeur", jobs.len(), t.elapsed().as_secs_f64(), cpu());
@@ -368,11 +376,19 @@ fn main() {
         Some("check") => check(&a[2]),
         Some("bench") => bench(),
         Some("fidele") => faithful(int(2, 24)),
-        Some("run") => run_cmd(&a[2..]),
+        Some("run") => run_all(jobs_of(&a[2..])),
+        Some("lot") => run_all(
+            std::fs::read_to_string(&a[2])
+                .unwrap()
+                .lines()
+                .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+                .flat_map(|l| jobs_of(&l.split_whitespace().map(String::from).collect::<Vec<_>>()))
+                .collect(),
+        ),
         Some("attaque") => attack_cmd(&a[2], int(3, 400), int(4, 3)),
         Some("jury") => jury_cmd(&a[2], &a[3], &a[4]),
         Some("bruit") => noise_cmd(&a[2], &a[3]),
         Some("repere") => landmark(int(2, 400)),
-        _ => eprintln!("commandes : check, bench, fidele, run, attaque, jury, bruit, repere"),
+        _ => eprintln!("commandes : check, bench, fidele, run, lot, attaque, jury, bruit, repere"),
     }
 }

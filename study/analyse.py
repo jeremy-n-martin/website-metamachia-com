@@ -142,7 +142,167 @@ def show(table, keys):
         print(f"{c:26s} {len(rows):3d}", " ".join(f"{k}={np.nanmean([r.get(k, np.nan) for r in rows]):.3g}±{np.nanstd([r.get(k, np.nan) for r in rows]) / max(1, len(rows)) ** .5:.2g}" for k in keys))
 
 
-if __name__ == "__main__":
+SEUIL = dict(pire_epoque=2, inconnues=2, exploitabilite=0.05)
+BON = dict(pire_epoque=1, inconnues=1, exploitabilite=-1)  # sens favorable
+
+
+def verdict(key, mean, lo, hi):
+    """La règle du plan, mot pour mot."""
+    g, t = BON[key], SEUIL[key]
+    mean, lo, hi = (mean, lo, hi) if g > 0 else (-mean, -hi, -lo)
+    if lo > 0:
+        return "oui" if mean > t else "réel mais petit"
+    if lo <= 0 <= hi and hi < t:
+        return "non"
+    if hi < 0:
+        return "contraire"
+    return "indécis"
+
+
+KEYS = ["pire_epoque", "inconnues", "exploitabilite", "exploit_victoires", "passe_moyen", "premier_jour", "hasard",
+        "attaquantes_etrangeres", "pente", "fondateurs", "plus_grand", "semblables", "conquetes"]
+
+
+def describe(table, order=None):
+    out = []
+    for c in order or sorted(table):
+        rows = [table[c][s] for s in sorted(table[c])]
+        extra = sorted(k for k in rows[0] if k.startswith("contre "))
+        out.append(dict(
+            condition=c, mondes=len(rows),
+            mesures={k: interval([r[k] for r in rows]) for k in KEYS + extra if k in rows[0]},
+            parts=pooled_shares(rows),
+            valeurs={k: [round(r[k], 3) for r in rows] for k in SEUIL if k in rows[0]},
+        ))
+    return out
+
+
+def comparisons(table, pairs, keys, level):
+    out = []
+    for a, b in pairs:
+        for k in keys:
+            m, lo, hi, n = compare(table, a, b, k, level)
+            row = dict(a=a, b=b, mesure=k, ecart=m, bas=lo, haut=hi, niveau=level, mondes=n)
+            if k in SEUIL:
+                row["verdict"] = verdict(k, m, lo, hi)
+            out.append(row)
+    return out
+
+
+def matrices(folder, conds):
+    """Tableau moyen entre époques, en % de victoires, triangle du bas ligne par ligne."""
+    d = worlds(folder)
+    out = {}
+    for c in conds:
+        rs = list(d[c].values())
+        m = np.mean([(np.array(r["m1"]) + r["m2"]) / 2 for r in rs], 0)
+        first = d[c][min(d[c])]
+        out[c] = dict(moyenne=[round(float(v), 1) for v in win(m)],
+                      exemple=[round(float(v), 1) for v in win((np.array(first["m1"]) + first["m2"]) / 2)],
+                      graine_exemple=min(d[c]))
+    r = rs[0]
+    return dict(generations=[i * r["span"] for i in range(r["eras"])], tableaux=out)
+
+
+def ligue():
+    t = measures("A")
+    q = lambda n: f"passe-q{n}-p3-m1"
+    v = lambda n: f"vivante-q{n}-p3-m1"
+    base, order = "aucune-q0-p3-m1", None
+    order = [base, q(0.25), v(0.25), "vide-q0.25-p3-m1", "hasard-q0.25-p3-m1", q(0.5), v(0.5)]
+    main = list(SEUIL)
+    save("ligue", dict(
+        conditions=describe(t, order),
+        principales=comparisons(t, [(q(0.25), base), (q(0.25), v(0.25))], main, 99),
+        secondaires=comparisons(t, [(v(0.25), base), ("vide-q0.25-p3-m1", base), ("hasard-q0.25-p3-m1", base), (q(0.25), "vide-q0.25-p3-m1"),
+                                    (q(0.5), base), (q(0.5), v(0.5)), (v(0.5), base)], main + ["hasard", "passe_moyen", "premier_jour", "attaquantes_etrangeres"], 95),
+        repere=[json.loads(l) for l in open(f"{DATA}/repere.jsonl")],
+    ))
+    save("epoques", matrices("A", order[:3]))
+
+
+def lois():
+    t = measures("B")
+    cells, reach, rate = [], [1, 2, 3, 4, 6, 8, 12], ["0.125", "1", "8", "32"]
+    keys = ["plus_grand", "fondateurs", "conquetes", "semblables", "exploitabilite", "inconnues", "hasard", "passe_moyen", "pire_epoque", "pente"]
+    for p in reach:
+        for k in rate:
+            rows = list(t[f"aucune-q0-p{p}-m{k}"].values())
+            cells.append(dict(portee=p, mutation=float(k), mondes=len(rows), **{x: round(float(np.mean([r[x] for r in rows])), 3) for x in keys}, parts=pooled_shares(rows)))
+    # Analyse de variance à deux facteurs : qui décide, de la portée ou des mutations ?
+    var = {}
+    for x in keys + ["log_amplitude"]:
+        get = lambda r: 0.5 * np.log(max(1e-9, abs(r["e_progres"]) + max(r["e_hauts_bas"], 0) + max(r["e_manege"], 0))) if x == "log_amplitude" else np.log(r[x]) if x == "fondateurs" else r[x]
+        y = np.array([[[get(r) for r in t[f"aucune-q0-p{p}-m{k}"].values()] for k in rate] for p in reach])
+        g, n = y.mean(), y.shape[2]
+        tot = ((y - g) ** 2).sum()
+        a = len(rate) * n * ((y.mean((1, 2)) - g) ** 2).sum()
+        b = len(reach) * n * ((y.mean((0, 2)) - g) ** 2).sum()
+        ab = n * ((y.mean(2) - g) ** 2).sum() - a - b
+        var[x] = dict(zip(("portee", "mutation", "ensemble", "hasard"), [round(float(v / tot * 100), 1) for v in (a, b, ab, tot - a - b - ab)]))
+    save("lois", dict(cases=cells, variance=var))
+
+
+def long():
+    t = measures("C")
+    b, q, v = "aucune-q0-p3-m1", "passe-q0.25-p3-m1", "vivante-q0.25-p3-m1"
+    save("temps-long", dict(conditions=describe(t, [b, q, v]), comparaisons=comparisons(t, [(q, b), (q, v), (v, b)], list(SEUIL) + ["hasard", "passe_moyen"], 95), **matrices("C", [b, q, v])))
+
+
+def reveil():
+    d = collections.defaultdict(list)
+    for f in sorted(glob.glob(f"{DATA}/D/*.reveil")):
+        r = json.load(open(f))
+        d[r["cond"]].append(np.array(r["reveils"]))
+    out = {}
+    for c, ws in d.items():
+        w = np.array(ws)  # monde × réveil × (époque, score, victoires, départ, pic, fin, âge)
+        anc, nat = w[:, :-1], w[:, -1]
+        corr = [np.corrcoef(x[:, 2], x[:, 5])[0, 1] for x in anc if x[:, 5].std() > 0]
+        rank = lambda v: np.argsort(np.argsort(v))
+        spear = [np.corrcoef(rank(x[:, 2]), rank(x[:, 5]))[0, 1] for x in anc if x[:, 5].std() > 0]
+        out[c] = dict(
+            mondes=len(ws),
+            victoires=interval((anc[:, :, 2] * 100).mean(1)),
+            part_finale=interval((anc[:, :, 5] * 100).mean(1)),
+            pic=interval((anc[:, :, 4] * 100).mean(1)),
+            eteints=interval((anc[:, :, 5] == 0).mean(1) * 100),
+            au_moins_10=interval((anc[:, :, 5] >= 0.1).mean(1) * 100),
+            tiers=interval((anc[:, :, 4] >= 1 / 3).mean(1) * 100),
+            temoin_part_finale=interval(nat[:, 5] * 100),
+            correlation=interval(corr), correlation_rangs=interval(spear),
+            points=[[int(e), round(v * 100, 1), round(p * 100, 2), round(f * 100, 2)] for x in anc for e, _, v, _, p, f, _ in x],
+        )
+    save("reveil", out)
+
+
+def site():
+    """Ce que valent les pourcentages affichés, avec 64 combattants par époque."""
+    d = collections.defaultdict(list)
+    for l in open(f"{DATA}/A-bruit.jsonl"):
+        r = json.loads(l)
+        d[r["monde"].rsplit("-", 1)[0]].append(np.array(r["tirages"]) * [100, 100, 100, 50] + [0, 0, 0, 50])
+    out = {}
+    for c, ws in d.items():
+        w = np.array(ws)
+        within = np.sqrt(w.var(1, ddof=1).mean(0))
+        out[c] = dict(
+            mondes=len(ws), moyenne=[round(float(x), 1) for x in w.mean((0, 1))],
+            ecart_type_du_tirage=[round(float(x), 1) for x in within],
+            ecart_type_total=[round(float(x), 1) for x in w.reshape(-1, 4).std(0, ddof=1)],
+            quantiles_10_90=[[round(float(x), 1) for x in np.percentile(w.reshape(-1, 4)[:, k], [10, 90])] for k in range(4)],
+            progresse_vraiment=round(float((w[:, :, 0] > 45).mean() * 100), 1),
+        )
+    save("site", out)
+
+
+if __name__ == "__main__" and len(sys.argv) == 2:
+    for f in (ligue, lois, long, reveil, site):
+        try:
+            f()
+        except (FileNotFoundError, KeyError, IndexError, ValueError) as e:
+            print(f"{f.__name__} : pas encore ({type(e).__name__} {e})")
+elif __name__ == "__main__":
     for folder in sys.argv[2:]:
         t = measures(folder)
         show(t, ["premier_jour", "passe_moyen", "pire_epoque", "pente", "inconnues", "hasard", "attaquantes_etrangeres", "exploitabilite", "exploit_victoires", "fondateurs", "semblables"])
