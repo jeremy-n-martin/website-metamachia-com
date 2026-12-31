@@ -148,12 +148,17 @@ button:hover {
   border-color: #f4f1fa;
   color: var(--ink);
 }
-#wake {
+.acts {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  margin-bottom: 6px;
+}
+#wake,
+.go {
   background: var(--go);
   border-color: var(--go);
   color: var(--ink);
-  margin-top: auto;
-  margin-bottom: 6px;
 }
 #wake:hover {
   background: #fff;
@@ -204,6 +209,18 @@ button:hover {
   width: 44px;
   height: 44px;
   image-rendering: pixelated;
+}
+/* Les doubles restent à gauche quand les époques défilent. */
+.tiles .someone {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 50px;
+  padding-right: 6px;
+  background: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tiles button[aria-pressed="true"] {
   color: #fff;
@@ -297,7 +314,6 @@ h2 {
 }
 .arena {
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
   row-gap: 0;
 }
 .arena .ring {
@@ -482,20 +498,83 @@ th {
   top: 50%;
   background: var(--lose);
 }
+.bets {
+  margin-bottom: 24px;
+}
+.bets p {
+  margin-bottom: 10px;
+}
+/* Un pari par carré : plein si le double avait vu juste. */
+.strip {
+  display: flex;
+  gap: 3px;
+  max-width: 34rem;
+}
+.strip i {
+  flex: 0 1 14px;
+  height: 14px;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
 .brain {
   display: flex;
   align-items: center;
   gap: 18px;
-  margin-top: 30px;
+  margin-top: 36px;
 }
 .brain canvas {
   flex: 0 0 auto;
   image-rendering: pixelated;
 }
-.text .brain p {
-  margin: 0;
+.brain p {
   font-size: 0.94rem;
   color: var(--soft);
+}
+.arena .foe {
+  grid-column: 1;
+}
+.arena .double {
+  grid-column: 2;
+}
+.double .brain p {
+  font-size: 1rem;
+  color: inherit;
+}
+.double .buttons {
+  margin: 20px 0 26px;
+}
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.send input {
+  font: inherit;
+  width: 9rem;
+  padding: 0.45rem 0.6rem;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+.note,
+.plain {
+  font-size: 0.88rem;
+  color: var(--soft);
+}
+.note {
+  margin: 10px 0 14px;
+}
+.plain {
+  border: 0;
+  padding: 0;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.plain:hover {
+  background: none;
+  color: var(--ink);
 }
 .laws-text dl {
   display: grid;
@@ -595,14 +674,15 @@ footer button {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
   }
-  .arena .ring,
-  .arena .text {
-    grid-column: 1;
-    grid-row: auto;
+  .arena > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+  .arena .foe {
+    order: 1;
   }
   .arena {
     row-gap: 20px;
-    grid-template-rows: none;
   }
   .laws-text dl {
     grid-template-columns: minmax(0, 1fr);
@@ -635,6 +715,7 @@ footer button {
   .brain {
     flex-direction: column;
     align-items: flex-start;
+    margin-top: 16px;
   }
   .samples {
     grid-template-columns: minmax(0, 1fr);

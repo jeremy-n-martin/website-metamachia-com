@@ -24,8 +24,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap"
     />
-    <link rel="stylesheet" href="assets/site.css?v=0a96a366bd62" />
-    <script type="module" src="assets/js/main.js?v=18098f04da69"></script>
+    <link rel="stylesheet" href="assets/site.css?v=144cb579c362" />
+    <script type="module" src="assets/js/main.js?v=8f2118e70c77"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -41,8 +41,9 @@
           guerre sous vos yeux. Deviennent-ils meilleurs, ou tournent-ils en
           rond&nbsp;?
         </p>
-        <div class="now" aria-live="polite">
-          <p id="hint">
+        <p class="unseen" id="news" aria-live="polite"></p>
+        <div class="now">
+          <p id="hint" aria-live="polite">
             Laissez-leur quelques secondes pour former des empires.
           </p>
           <div id="trial" hidden>
@@ -57,7 +58,10 @@
               aria-hidden="true"
             ></canvas>
           </div>
-          <button id="wake" type="button">Réveiller un ancêtre</button>
+          <div class="acts">
+            <button id="wake" type="button">Réveiller un ancêtre</button>
+            <button id="toDuel" type="button" hidden>Retour au duel</button>
+          </div>
         </div>
       </div>
       <div class="bar">
@@ -226,30 +230,72 @@
             height="880"
             tabindex="0"
             role="application"
-            aria-label="Le cercle des coups. Cliquez une direction, ou utilisez les flèches puis Entrée."
+            aria-label="Le cercle des coups. Cliquez une direction, ou visez avec les flèches, comme sur un cadran d’horloge, puis Entrée."
           ></canvas>
+          <p class="unseen" id="aimText" aria-live="polite"></p>
         </div>
         <div class="text outcome">
           <p class="result" id="duelText" aria-live="polite">
             Choisissez votre premier coup sur le cercle.
           </p>
           <ol class="rounds" id="rounds" aria-label="Points par manche"></ol>
+          <div class="bets" id="bets" hidden>
+            <p id="betsText"></p>
+            <div class="strip" id="strip" aria-hidden="true"></div>
+          </div>
           <div class="buttons">
             <button id="rematch" type="button">Rejouer contre lui</button>
             <button id="other" type="button">Un autre adversaire</button>
           </div>
+        </div>
+        <div class="brain foe">
+          <canvas
+            id="brain"
+            width="208"
+            height="64"
+            role="img"
+            aria-label="Les 52 poids de votre adversaire"
+          ></canvas>
+          <p id="brainText">
+            Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
+          </p>
+        </div>
+        <div class="double" id="double" hidden>
           <div class="brain">
             <canvas
-              id="brain"
+              id="doubleBrain"
               width="208"
               height="64"
               role="img"
-              aria-label="Les 52 poids de votre adversaire"
+              aria-label="Les 52 poids de votre double"
             ></canvas>
-            <p id="brainText">
-              Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
+            <p id="doubleText"></p>
+          </div>
+          <div id="doubleActs" hidden>
+            <div class="buttons">
+              <button id="release" class="go" type="button">
+                Lâcher votre double dans le monde
+              </button>
+              <button id="mirror" type="button">L’affronter</button>
+            </div>
+            <form class="send" id="send">
+              <label for="signature">Votre prénom, si vous voulez</label>
+              <input
+                id="signature"
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+              />
+              <button type="submit" id="copy">Copier le lien</button>
+            </form>
+            <p class="note" id="copied" aria-live="polite">
+              Qui ouvre ce lien peut lâcher votre double chez lui, ou
+              l’affronter.
             </p>
           </div>
+          <button id="forget" class="plain" type="button">
+            Effacer ce qu’il a appris
+          </button>
         </div>
       </section>
 
