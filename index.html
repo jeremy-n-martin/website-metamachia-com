@@ -38,17 +38,19 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=b956165bafe0" />
-    <link rel="modulepreload" href="assets/js/charts.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/duel.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/fossils.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/lettering.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/palette.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/play.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/text.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/world-gpu.js?v=79a238098bf8" />
-    <link rel="modulepreload" href="assets/js/world.js?v=79a238098bf8" />
-    <script type="module" src="assets/js/main.js?v=79a238098bf8"></script>
+    <link rel="stylesheet" href="assets/site.css?v=2740a380cb19" />
+    <link rel="modulepreload" href="assets/js/charts.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/double.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/doubles.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/duel.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/fossils.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/lettering.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/palette.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/play.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/text.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/world-gpu.js?v=100abb4f8fe9" />
+    <link rel="modulepreload" href="assets/js/world.js?v=100abb4f8fe9" />
+    <script type="module" src="assets/js/main.js?v=100abb4f8fe9"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -57,7 +59,6 @@
         aria-label="Le monde : chaque carré est un réseau de neurones. Cliquez pour y réveiller un ancêtre."
         role="img"
       ></canvas>
-      <i class="mark" id="mark" hidden></i>
       <h1 class="unseen">Metamachia</h1>
       <div class="panel" id="panel">
         <p class="lead">
@@ -82,7 +83,10 @@
               aria-hidden="true"
             ></canvas>
           </div>
-          <button id="wake" type="button">Réveiller un ancêtre</button>
+          <div class="acts">
+            <button id="wake" type="button">Réveiller un ancêtre</button>
+            <button id="toDuel" type="button" hidden>Retour au duel</button>
+          </div>
         </div>
       </div>
       <p class="unseen" id="news" aria-live="polite"></p>
@@ -100,7 +104,7 @@
           aria-labelledby="strataLabel"
         ></div>
       </div>
-      <div class="side">
+      <div class="guide">
         <a class="verdict" id="verdict" href="#tournoi"
           ><span>Deviennent-ils meilleurs ? Verdict dans quelques secondes</span
           >&nbsp;↓</a
@@ -272,26 +276,19 @@
             chaque case a la couleur des coups qu’elle joue.
           </p>
         </div>
-        <div class="ring">
-          <canvas
-            id="ring"
-            width="880"
-            height="880"
-            tabindex="0"
-            role="application"
-            aria-label="Le cercle des coups. Cliquez une direction, ou utilisez les flèches puis Entrée."
-          ></canvas>
-        </div>
-        <div class="text outcome">
-          <p class="result" id="duelText" aria-live="polite">
-            Choisissez votre premier coup sur le cercle.
-          </p>
-          <ol class="rounds" id="rounds" aria-label="Points par manche"></ol>
-          <div class="buttons">
-            <button id="rematch" type="button">Rejouer contre lui</button>
-            <button id="other" type="button">Un autre adversaire</button>
+        <div class="side">
+          <div class="ring">
+            <canvas
+              id="ring"
+              width="880"
+              height="880"
+              tabindex="0"
+              role="application"
+              aria-label="Le cercle des coups. Glissez pour viser, relâchez pour jouer. Au clavier, visez avec les flèches, comme sur un cadran d’horloge, puis Entrée."
+            ></canvas>
+            <p class="unseen" id="aimText" aria-live="polite"></p>
           </div>
-          <div class="brain">
+          <div class="brain foe" id="foe" hidden>
             <canvas
               id="brain"
               width="208"
@@ -303,6 +300,61 @@
               Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
             </p>
           </div>
+        </div>
+        <div class="text outcome">
+          <p class="result" id="duelText" aria-live="polite">
+            Choisissez votre premier coup sur le cercle.
+          </p>
+          <ol class="rounds" id="rounds" aria-label="Points par manche"></ol>
+          <p class="note">
+            Au-dessus du trait, vous marquez. Une manche vaut 1&nbsp;point au
+            plus.
+          </p>
+          <div class="bets" id="bets" hidden>
+            <p id="betsText"></p>
+            <div class="strip" id="strip" aria-hidden="true"></div>
+          </div>
+          <div class="buttons">
+            <button id="rematch" type="button">Rejouer contre lui</button>
+            <button id="other" type="button">Un autre adversaire</button>
+          </div>
+        </div>
+        <div class="double" id="double" hidden>
+          <div class="brain">
+            <canvas
+              id="doubleBrain"
+              width="208"
+              height="64"
+              role="img"
+              aria-label="Les 52 poids de votre double"
+            ></canvas>
+            <p id="doubleText"></p>
+          </div>
+          <div id="doubleActs" hidden>
+            <div class="buttons">
+              <button id="release" class="go" type="button">
+                Lâcher votre double dans le monde
+              </button>
+              <button id="mirror" type="button">L’affronter</button>
+            </div>
+            <form class="send" id="send">
+              <label for="signature">Votre prénom, si vous voulez</label>
+              <input
+                id="signature"
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+              />
+              <button type="submit" id="copy">Copier le lien</button>
+            </form>
+            <p class="note" id="copied" aria-live="polite">
+              Qui ouvre ce lien peut lâcher votre double dans son monde, ou
+              l’affronter.
+            </p>
+          </div>
+          <button id="forget" class="plain" type="button">
+            Effacer ce qu’il a appris
+          </button>
         </div>
       </section>
 

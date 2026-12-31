@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=79a238098bf8";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=100abb4f8fe9";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,

@@ -1,6 +1,21 @@
 // Tout ce que le code écrit à l'écran, dans les deux langues de la page.
 // Le texte fixe est dans index.html et en/index.html.
 
+/** Le sort d'un double lâché dans le monde. */
+export type Fate = {
+  age: string;
+  one: boolean;
+  peak: string;
+  wins: string;
+  /** Il avait dépassé un dixième du monde ; il l'occupe encore. */
+  great: boolean;
+  empire: boolean;
+  dead: boolean;
+  over: boolean;
+};
+const ofName = (name: string) =>
+  /^[aeiouyàâäéèêëîïôöùûü]/i.test(name) ? `d’${name}` : `de ${name}`;
+
 const fr = {
   locale: "fr-FR",
   percent: (v: string) => `${v}\u00a0%`,
@@ -52,6 +67,79 @@ const fr = {
   tip: (a: string, wins: string, b: string) =>
     `La génération ${a} gagne ${wins} de ses duels contre la génération ${b}.`,
   from: (time: string) => `Il vient de la génération ${time}.`,
+  release: "Le lâcher",
+  releaseAgain: "Le relâcher",
+  toDuel: "Retour au duel",
+  challengeIt: "Le défier en duel",
+  you: "vous",
+  unnamed: "reçu",
+  mine: "votre double",
+  guest: (name: string) =>
+    name ? `le double ${ofName(name)}` : "le double reçu",
+  welcome: (name: string) =>
+    `${name ? `Voici le double ${ofName(name)}` : "On vous envoie un double"} : un réseau qui a appris à jouer comme ${name || "quelqu’un"}. Lâchez-le dans ce monde, ou affrontez-le.`,
+  choose: (who: string) => `Choisir ${who}`,
+  how: (who: string, places: number) =>
+    `Le bouton lâche ${who} en ${places} endroits. Un clic dans le monde le lâche là où vous visez.`,
+  arriving: "Votre double arrive dans le monde.",
+  itIs: (who: string) => `C’est ${who}.`,
+  /** Ce que devient un double lâché. `over` : l’observation est finie. */
+  story: (who: string, s: Fate) => {
+    const since = `${s.age} génération${s.one ? "" : "s"}`,
+      of = `de ${who}`.replace(/^de le /, "du ");
+    if (s.dead)
+      return s.great
+        ? `Éteint après ${since}. Il avait pris jusqu’à ${s.peak} du monde.`
+        : `Éteint après ${since}. Il gagnait ${s.wins} de ses duels contre le présent.`;
+    if (s.age === "0") return `du monde descend ${of}, à son arrivée.`;
+    if (!s.over) return `du monde descend ${of}, ${since} après son arrivée.`;
+    return s.empire
+      ? `du monde descend ${of}. Il s’est fait un empire.`
+      : `du monde descend encore ${of}. Il survit, sans conquérir.`;
+  },
+  decimal: ",",
+  colors: ["rouge", "jaune", "vert", "turquoise", "bleu", "rose"],
+  clock: (hour: number, half: boolean, color: string) =>
+    `${hour} h${half ? " 30" : ""}, ${color}`,
+  example: ["un coup ici", "bat tout", "ce côté"],
+  himHere: "lui",
+  youHere: "vous",
+  expected: "votre double vous attendait ici",
+  roundBar: (n: number, v: string) => `Manche ${n} : ${v}`,
+  won: (sum: string, max: number) =>
+    `Duel gagné, ${sum} sur ${max}. Dans le monde, vous prendriez l’avantage sur sa case.`,
+  lost: (sum: string, max: number) =>
+    `Duel perdu, ${sum} sur ${max}. Il n’a que 52 nombres pour jouer.`,
+  enters: (n: number, v: string) =>
+    `Manche ${n} : ${v}. Un second réseau, votre double, parie maintenant sur vos coups.`,
+  round: (n: number, who: number, v: string, sum: string, max: number) =>
+    `Manche ${n} : ${who > 0 ? "vous marquez" : who < 0 ? "il marque" : "égalité"} (${v}). Total ${sum} sur ${max}.`,
+  foreseen: " Votre double l’avait prévu.",
+  missed: " Votre double vous attendait ailleurs.",
+  first4: "Choisissez votre premier coup sur le cercle.",
+  learning: (left: number) =>
+    `Votre double : 52 nombres, réglés sur vos coups. Encore ${left} manche${left > 1 ? "s" : ""} et vous pourrez le lâcher dans le monde.`,
+  readyDouble: (places: number) =>
+    `Votre double est prêt. Lâché en ${places} endroits du monde, il jouera comme vous : il prendra du terrain, ou s’éteindra.`,
+  betting:
+    "Il a appris de vos quatre premiers coups. Avant chaque coup, il mise sur un quart du cercle.",
+  bets: (hits: number, all: number) =>
+    `Votre double a vu juste ${hits} fois sur ${all}. ` +
+    (all >= 4
+      ? `Au hasard, ce serait ${Math.round(all / 4)}.`
+      : "Au hasard, ce serait une fois sur quatre."),
+  escapes: "Vous lui échappez.",
+  unsure: "Rien ne prouve encore qu’il vous lise.",
+  readsHabit: "Il vous lit : vous revenez souvent dans la même direction.",
+  reads: (simple: number) =>
+    `Il vous lit. Miser toujours sur votre direction favorite n’aurait donné que ${simple}.`,
+  foe: (label: string) =>
+    `Votre adversaire en entier : 52 nombres. Plus un carré est foncé, plus ce nombre compte. ${label}`,
+  both: (you: string, it: string) => `Vous : ${you}. Lui : ${it}.`,
+  copied:
+    "Lien copié. Il contient les 52 nombres : rien n’est envoyé à un serveur.",
+  copyThis: "Copiez ce lien :",
+  forget: "Effacer tout ce que votre double a appris de vos duels ?",
 };
 
 export type Text = typeof fr;
@@ -107,6 +195,75 @@ const en: Text = {
   tip: (a, wins, b) =>
     `Generation ${a} wins ${wins} of its duels against generation ${b}.`,
   from: (time) => `It comes from generation ${time}.`,
+  release: "Release it",
+  releaseAgain: "Release it again",
+  toDuel: "Back to the duel",
+  challengeIt: "Challenge it",
+  you: "you",
+  unnamed: "guest",
+  mine: "your double",
+  guest: (name) => (name ? `${name}’s double` : "the double you received"),
+  welcome: (name) =>
+    `${name ? `Meet ${name}’s double` : "Someone sent you their double"}: a network that learned to play like ${name || "them"}. Release it into this world, or face it yourself.`,
+  choose: (who) => `Choose ${who}`,
+  how: (who, places) =>
+    `The button releases ${who} in ${places} places. A click on the world releases it where you aim.`,
+  arriving: "Your double is entering the world.",
+  itIs: (who) => `This is ${who}.`,
+  story: (who, s) => {
+    const since = `${s.age} generation${s.one ? "" : "s"}`;
+    if (s.dead)
+      return s.great
+        ? `Extinct after ${since}. It had taken up to ${s.peak} of the world.`
+        : `Extinct after ${since}. It was winning ${s.wins} of its duels against the present.`;
+    if (s.age === "0") return `of the world descends from ${who}, on arrival.`;
+    if (!s.over)
+      return `of the world descends from ${who}, ${since} after it arrived.`;
+    return s.empire
+      ? `of the world descends from ${who}. It built an empire.`
+      : `of the world still descends from ${who}. It survives without conquering.`;
+  },
+  decimal: ".",
+  colors: ["red", "yellow", "green", "teal", "blue", "pink"],
+  clock: (hour, half, color) => `${hour}${half ? ":30" : " o’clock"}, ${color}`,
+  example: ["a move here", "beats all", "this side"],
+  himHere: "it",
+  youHere: "you",
+  expected: "your double expected you here",
+  roundBar: (n, v) => `Round ${n}: ${v}`,
+  won: (sum, max) =>
+    `Duel won, ${sum} out of ${max}. In the world, you would have the edge on its square.`,
+  lost: (sum, max) =>
+    `Duel lost, ${sum} out of ${max}. It has only 52 numbers to play with.`,
+  enters: (n, v) =>
+    `Round ${n}: ${v}. A second network, your double, now bets on your moves.`,
+  round: (n, who, v, sum, max) =>
+    `Round ${n}: ${who > 0 ? "you score" : who < 0 ? "it scores" : "a draw"} (${v}). Total ${sum} out of ${max}.`,
+  foreseen: " Your double saw it coming.",
+  missed: " Your double expected you elsewhere.",
+  first4: "Choose your first move on the ring.",
+  learning: (left) =>
+    `Your double: 52 numbers, tuned to your moves. ${left} more round${left > 1 ? "s" : ""} and you can release it into the world.`,
+  readyDouble: (places) =>
+    `Your double is ready. Released in ${places} places, it will play like you: it will take ground, or die out.`,
+  betting:
+    "It learned from your first four moves. Before each move, it bets on a quarter of the ring.",
+  bets: (hits, all) =>
+    `Your double was right ${hits} time${hits === 1 ? "" : "s"} out of ${all}. ` +
+    (all >= 4
+      ? `Pure chance would give ${Math.round(all / 4)}.`
+      : "Pure chance would give one in four."),
+  escapes: "You are slipping past it.",
+  unsure: "Nothing proves yet that it can read you.",
+  readsHabit: "It can read you: you keep returning to the same direction.",
+  reads: (simple) =>
+    `It can read you. Always betting on your favourite direction would have given only ${simple}.`,
+  foe: (label) =>
+    `Your whole opponent: 52 numbers. The darker a square, the more that number counts. ${label}`,
+  both: (you, it) => `You: ${you}. It: ${it}.`,
+  copied: "Link copied. It holds the 52 numbers: nothing is sent to a server.",
+  copyThis: "Copy this link:",
+  forget: "Erase everything your double learned from your duels?",
 };
 
 export const t: Text =

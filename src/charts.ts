@@ -1,6 +1,6 @@
 // Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
 import { WEIGHTS } from "./duel.js";
-import { WHEEL, css, type Rgb } from "./palette.js";
+import { INK, css, type Rgb } from "./palette.js";
 
 const WIN: Rgb = [0.886, 0.239, 0.09],
   LOSE: Rgb = [0.196, 0.216, 0.839],
@@ -90,16 +90,14 @@ export function drawSpark(
   c.stroke();
 }
 
-/** Les poids d'un réseau : un carré par nombre, plus il est vif, plus il pèse. */
+/** Les poids d'un réseau : un carré par nombre, plus il est foncé, plus il pèse. */
 export function drawWeights(canvas: HTMLCanvasElement, g: Float32Array) {
   const c = canvas.getContext("2d")!,
     cell = canvas.height / 4;
   c.clearRect(0, 0, canvas.width, canvas.height);
   for (let k = 0; k < WEIGHTS; k++) {
-    c.fillStyle = css(
-      g[k] > 0 ? WHEEL[0] : WHEEL[4],
-      0.12 + 0.88 * Math.min(1, Math.abs(g[k]) / 1.6),
-    );
+    // Pas de couleur ici : dans le duel, une couleur est toujours une direction.
+    c.fillStyle = css(INK, 0.08 + 0.92 * Math.min(1, Math.abs(g[k]) / 1.6));
     c.fillRect((k >> 2) * cell, (k & 3) * cell, cell - 1, cell - 1);
   }
 }

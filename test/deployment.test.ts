@@ -30,7 +30,7 @@ test("tous les modules portent la même empreinte que la page", async () => {
 });
 
 test("chaque élément demandé par le code existe dans la page", async () => {
-  for (const name of ["main.ts", "play.ts"]) {
+  for (const name of ["main.ts", "play.ts", "doubles.ts"]) {
     const source = await readFile(join("src", name), "utf8");
     for (const [, id] of source.matchAll(/\$(?:<\w+>)?\("(\w+)"\)/g))
       assert.ok(html.includes(`id="${id}"`), `${name} : #${id}`);
