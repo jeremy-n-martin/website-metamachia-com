@@ -266,6 +266,19 @@ export function createGpuWorld(
   };
   init(seed, SPREAD);
 
+  /** Entre l'atlas, rangé en carrés de 4 × 4, et une liste de réseaux. */
+  const shuffle = (atlas: Float32Array, list: Float32Array, back: boolean) => {
+    for (let i = 0; i < w * h; i++)
+      for (let k = 0; k < SIDE * SIDE; k++) {
+        const x = (i % w) * SIDE + (k % SIDE),
+          y = Math.floor(i / w) * SIDE + Math.floor(k / SIDE),
+          at = (y * gw + x) * 4,
+          to = i * STRIDE + k * 4;
+        if (back) atlas.set(list.subarray(to, to + 4), at);
+        else list.set(atlas.subarray(at, at + 4), to);
+      }
+  };
+
   return {
     kind: "gpu",
     w,
@@ -295,6 +308,30 @@ export function createGpuWorld(
       });
       now = next;
       time++;
+    },
+    save() {
+      const atlas = new Float32Array(gw * gh * 4),
+        genomes = new Float32Array(w * h * STRIDE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fGenome[now]);
+      gl.readPixels(0, 0, gw, gh, gl.RGBA, gl.FLOAT, atlas);
+      shuffle(atlas, genomes, false);
+      return { w, h, time, genomes, states: this.states() };
+    },
+    load(saved) {
+      const atlas = new Float32Array(gw * gh * 4);
+      shuffle(atlas, saved.genomes, true);
+      time = saved.time;
+      const fill = (
+        t: WebGLTexture,
+        tw: number,
+        th: number,
+        d: Float32Array,
+      ) => {
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, tw, th, gl.RGBA, gl.FLOAT, d);
+      };
+      fill(genome[now], gw, gh, atlas);
+      fill(state[now], w, h, saved.states);
     },
     pick(cells) {
       const n = Math.min(64, cells.length);

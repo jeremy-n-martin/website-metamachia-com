@@ -1,6 +1,6 @@
 // Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
-import { WEIGHTS } from "./duel.js?v=18098f04da69";
-import { WHEEL, css } from "./palette.js?v=18098f04da69";
+import { WEIGHTS } from "./duel.js?v=79a238098bf8";
+import { WHEEL, css } from "./palette.js?v=79a238098bf8";
 const WIN = [0.886, 0.239, 0.09], LOSE = [0.196, 0.216, 0.839], EVEN = [0.839, 0.824, 0.878];
 /** Bilan à partir duquel la couleur est pleine : deux victoires sur trois. */
 const FULL = 1 / 3;
@@ -9,7 +9,9 @@ export function balance(v) {
     return css(EVEN.map((c, i) => c + (to[i] - c) * k));
 }
 /** Lignes : qui combat (le plus récent en haut). Colonnes : qui est affronté. */
-export function drawMatrix(canvas, m, labels) {
+export function drawMatrix(canvas, m, labels, 
+/** Rangs des époques nées sous de nouvelles lois. */
+cuts = []) {
     // Le texte garde la même taille à l'écran, quelle que soit celle du tableau.
     const px = canvas.width / (canvas.clientWidth || canvas.width), n = m.length, left = labels ? 44 * px : 0, bottom = labels ? 22 * px : 0, size = canvas.width - left;
     if (labels)
@@ -24,6 +26,11 @@ export function drawMatrix(canvas, m, labels) {
             c.fillStyle = balance(v);
             c.fillRect(left + j * cell, (n - 1 - i) * cell, cell - gap, cell - gap);
         }
+    c.fillStyle = "#150f1f";
+    for (const k of cuts) {
+        c.fillRect(left + k * cell - gap - px, 0, 2 * px + gap, size);
+        c.fillRect(left, (n - k) * cell - gap - px, size, 2 * px + gap);
+    }
     if (labels) {
         c.fillStyle = "#5d556b";
         c.font = `${12 * px}px Archivo, sans-serif`;

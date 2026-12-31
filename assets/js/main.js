@@ -1,40 +1,45 @@
-import { STRIDE } from "./duel.js?v=18098f04da69";
-import { champion, explain, match } from "./fossils.js?v=18098f04da69";
-import { carve } from "./lettering.js?v=18098f04da69";
-import { INK, cellColor } from "./palette.js?v=18098f04da69";
-import { drawMatrix, drawSpark } from "./charts.js?v=18098f04da69";
-import { createPlay } from "./play.js?v=18098f04da69";
-import { DEFAULTS, createCpuWorld } from "./world.js?v=18098f04da69";
-import { createGpuWorld } from "./world-gpu.js?v=18098f04da69";
+import { STRIDE } from "./duel.js?v=79a238098bf8";
+import { champion, explain, match } from "./fossils.js?v=79a238098bf8";
+import { carve } from "./lettering.js?v=79a238098bf8";
+import { INK, cellColor } from "./palette.js?v=79a238098bf8";
+import { drawMatrix, drawSpark } from "./charts.js?v=79a238098bf8";
+import { createPlay } from "./play.js?v=79a238098bf8";
+import { num, percent, t } from "./text.js?v=79a238098bf8";
+import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=79a238098bf8";
+import { createGpuWorld } from "./world-gpu.js?v=79a238098bf8";
 const $ = (id) => document.getElementById(id);
-const num = (n) => Math.round(n).toLocaleString("fr-FR");
-const percent = (v) => v > 0 && v < 0.01 ? "< 1 %" : `${Math.round(v * 100)} %`;
+const media = (query) => matchMedia(query).matches;
+const still = media("(prefers-reduced-motion: reduce)");
 const FIGHTERS = 64;
 const HALF = (FIGHTERS / 2) * STRIDE;
 const MAX_ERAS = 24;
 const FIRST_SPAN = 240;
 const TRIAL_LENGTH = 480;
 const TRIAL_EVERY = 8;
+/** En dessous, le verdict change d'avis à chaque époque. */
+const ENOUGH = 10;
 const stage = $("stage"), panel = $("panel"), tiles = $("tiles"), matrixCanvas = $("matrix");
 let canvas = $("world");
 const params = { ...DEFAULTS };
 let world, wall, living = [], cell = 4, eras = [], 
 /** Deux tournois séparés ; null tant que le duel n’a pas été joué. */
-results = [[], []], span = FIRST_SPAN, chosen = null, trial = null, nextTag = 1, running = true, fast = false, grid = null;
+results = [[], []], span = FIRST_SPAN, chosen = null, trial = null, nextTag = 1, running = true, fast = false, laws = 0, 
+/** Générations à faire naître d'un coup, sans les montrer. */
+hurry = 0, 
+/** Heure de la dernière image. */
+before = 0, opened = Infinity, grid = null;
 // ---------------------------------------------------------------- Le monde
-function build() {
-    const width = stage.clientWidth, height = stage.clientHeight -
-        document.querySelector(".bar").clientHeight;
+function build(keep = false) {
+    const width = stage.clientWidth, height = stage.clientHeight, saved = keep && world?.kind === "gpu" ? world.save() : null, oldWall = wall;
     // Un monde trop petit finit avalé par un seul empire : les cases y sont plus fines.
-    const narrow = width < 700;
+    const narrow = width < 700 || height < 420;
     cell = narrow ? 2 : 4;
     while ((width / cell) * (height / cell) > 90000)
         cell++;
     const w = Math.ceil(width / cell), h = Math.ceil(height / cell);
     wall = new Uint8Array(w * h);
-    const margin = Math.round((narrow ? 20 : 32) / cell);
-    carve(wall, w, h, narrow ? ["META", "MACHIA"] : ["METAMACHIA"], margin, margin, w - 2 * margin);
     const top = Math.floor(panel.offsetTop / cell), right = Math.min(w, Math.ceil(panel.offsetWidth / cell));
+    title(w, h, top, right, Math.round((width < 700 ? 20 : 32) / cell));
     for (let y = top; y < h; y++)
         wall.fill(255, y * w, y * w + right);
     living = [];
@@ -61,14 +66,34 @@ function build() {
     }
     world = made ?? slowWorld(seed);
     $("count").textContent = num(living.length);
-    restart();
+    if (saved && made) {
+        world.load(replant(saved, oldWall, w, h, wall));
+        paintMatrix();
+    }
+    else
+        restart();
+}
+/** Grave le titre au-dessus du panneau, ou à sa droite s'il n'y tient pas. */
+function title(w, h, top, right, margin) {
+    const width = w - 2 * margin, room = top - 2 * margin, tall = (lines, wide) => carve(new Uint8Array(w * h), w, h, lines, margin, margin, wide), one = ["METAMACHIA"], two = ["META", "MACHIA"];
+    if (right >= w) {
+        // Sur téléphone, deux lignes si le monde garde plus de la moitié de la place.
+        const lines = tall(two, width) < room * 0.5 ? two : one;
+        carve(wall, w, h, lines, margin, margin, width);
+        return;
+    }
+    const fit = Math.min(1, room / tall(one, width));
+    if (fit > 0.7)
+        carve(wall, w, h, one, margin, margin, width * fit);
+    else
+        carve(wall, w, h, one, right + margin, margin, w - right - 2 * margin);
 }
 function listen() {
     canvas.addEventListener("click", onWorldClick);
     // Un téléphone peut retirer la carte graphique à une page en veille.
     canvas.addEventListener("webglcontextlost", (e) => {
         if (e.target === canvas)
-            setTimeout(build, 500);
+            setTimeout(() => build(), 500);
     });
 }
 /** Secours sans WebGL 2 : un monde plus petit, étiré à l’écran. */
@@ -109,9 +134,10 @@ function restart() {
     chosen = null;
     trial = null;
     tiles.replaceChildren();
-    tell("Laissez-leur quelques secondes pour former des empires.");
+    laws = 0;
+    opened = before;
+    tell(t.rules);
     $("split").hidden = true;
-    $("result").textContent = "Le tournoi commence avec la quatrième époque.";
     paintMatrix();
     world.draw(0);
     keepEra();
@@ -125,7 +151,7 @@ const sample = () => world.pick(Array.from({ length: FIGHTERS }, () => cellAt(li
 function keepEra() {
     if (eras.length === MAX_ERAS)
         thin();
-    const time = world.time, tile = document.createElement("button"), picture = document.createElement("canvas"), era = { time, fighters: sample(), tile };
+    const time = world.time, tile = document.createElement("button"), picture = document.createElement("canvas"), era = { time, fighters: sample(), tile, laws };
     picture.width = picture.height = 22;
     // Au tout premier instant, personne n’a encore joué : on attend quelques coups.
     if (!time)
@@ -136,10 +162,15 @@ function keepEra() {
     picture.getContext("2d").drawImage(canvas, x, y, 22, 22, 0, 0, 22, 22);
     tile.type = "button";
     tile.append(picture, num(time));
-    tile.setAttribute("aria-label", `Choisir la génération ${num(time)}`);
+    tile.setAttribute("aria-label", t.eraLabel(num(time)));
     tile.addEventListener("click", () => choose(era));
+    if (eras.length && eras[eras.length - 1].laws !== laws)
+        tile.classList.add("changed");
+    // La frise ne suit les nouvelles époques que si l'on n'est pas en train de la lire.
+    const atEnd = tiles.scrollLeft + tiles.clientWidth >= tiles.scrollWidth - 12;
     tiles.append(tile);
-    tiles.scrollLeft = tiles.scrollWidth;
+    if (atEnd)
+        tiles.scrollLeft = tiles.scrollWidth;
     eras.push(era);
     for (const m of results) {
         m.forEach((row) => row.push(null));
@@ -147,15 +178,14 @@ function keepEra() {
     }
     if (eras.length <= 2)
         choose(era, true);
-    if (eras.length === 2)
-        tell(invitation());
 }
 /** Quand la frise est pleine, on garde une époque sur deux et on espace les suivantes. */
 function thin() {
     const keep = (_, i) => i % 2 === 0;
-    eras.filter((e, i) => !keep(e, i)).forEach((e) => e.tile.remove());
-    if (chosen && !eras.filter(keep).includes(chosen))
-        choose(eras[2]);
+    // L'époque choisie reste à portée de main, même si elle ne joue plus le tournoi.
+    eras
+        .filter((e, i) => !keep(e, i) && e !== chosen)
+        .forEach((e) => e.tile.remove());
     eras = eras.filter(keep);
     results = results.map((m) => m.filter(keep).map((row) => row.filter(keep)));
     span *= 2;
@@ -178,6 +208,8 @@ function openPlace(size) {
     return best;
 }
 function choose(era, silent = false) {
+    if (chosen && chosen !== era && !eras.includes(chosen))
+        chosen.tile.remove();
     chosen = era;
     for (const e of eras)
         e.tile.setAttribute("aria-pressed", String(e === era));
@@ -187,41 +219,94 @@ function choose(era, silent = false) {
         tell(invitation());
     }
 }
-const invitation = () => `Cliquez n’importe où dans le monde : vous y réveillerez le meilleur duelliste de la génération ${num(chosen.time)}.`;
+const invitation = () => t.invite(num(chosen.time), media("(pointer: coarse)"));
 // ------------------------------------------------------- Le réveil
+/** Pour les lecteurs d'écran : seulement ce qui commence et ce qui finit. */
+const announce = (message) => ($("news").textContent = message);
 function tell(message) {
     $("trial").hidden = true;
     $("hint").hidden = false;
     $("hint").textContent = message;
+    $("wake").textContent = t.wake;
 }
 function onWorldClick(e) {
-    const r = canvas.getBoundingClientRect();
-    wake((e.clientX - r.left) / cell, (e.clientY - r.top) / cell);
+    const r = canvas.getBoundingClientRect(), place = nearest((e.clientX - r.left) / cell, (e.clientY - r.top) / cell);
+    if (place)
+        wake(...place, false);
 }
-function wake(x, y) {
+/** La case libre la plus proche : les lettres et les murs ne se réveillent pas. */
+function nearest(x, y) {
+    let best = null, least = Infinity;
+    for (const i of living) {
+        const [cx, cy] = cellAt(i), d = (cx + 0.5 - x) ** 2 + (cy + 0.5 - y) ** 2;
+        if (d < least) {
+            least = d;
+            best = [cx + 0.5, cy + 0.5];
+        }
+    }
+    return least < 1 ? [x, y] : best;
+}
+const patch = () => Math.max(3, Math.sqrt(living.length) / 19);
+/** Parmi quelques endroits, celui où ce réseau bat le mieux ceux qui l'entourent. */
+function promising(genome) {
+    let best = [0, 0], most = -Infinity;
+    for (let k = 0; k < 16; k++) {
+        const [x, y] = openPlace(20).map((v) => v + 10), around = Array.from({ length: 16 }, (_, i) => {
+            const a = (i / 16) * 2 * Math.PI, d = patch() + 2;
+            return [
+                Math.floor(x + Math.cos(a) * d + world.w) % world.w,
+                Math.floor(y + Math.sin(a) * d + world.h) % world.h,
+            ];
+        }).filter(([cx, cy]) => !wall[cy * world.w + cx]);
+        if (around.length < 8)
+            continue;
+        const score = match(genome, world.pick(around), params.rounds);
+        if (score > most) {
+            most = score;
+            best = [x, y];
+        }
+    }
+    return most > -Infinity ? best : nearest(world.w / 2, world.h / 2);
+}
+function wake(x, y, aimed, ready) {
     if (!chosen)
         return;
-    if (wall[Math.floor(y) * world.w + Math.floor(x)])
-        return;
-    const { genome, wins } = champion(chosen.fighters, sample(), params.rounds);
-    const tag = nextTag++;
+    const { genome, wins } = ready ?? champ(), tag = nextTag++;
     if (nextTag > 2000)
         nextTag = 1;
-    world.drop(genome, x, y, Math.max(3, Math.sqrt(living.length) / 19), tag);
+    world.drop(genome, x, y, patch(), tag);
     trial = {
         tag,
         era: chosen.time,
         wins,
         born: world.time,
         shares: [],
+        copies: 0,
+        aimed,
+        at: before,
+        ended: 0,
         done: false,
     };
+    const mark = $("mark");
+    mark.style.left = `${x * cell}px`;
+    mark.style.top = `${y * cell}px`;
+    mark.style.setProperty("--size", `${2 * patch() * cell}px`);
+    mark.hidden = true;
+    void mark.offsetWidth; // relance l'animation
+    mark.hidden = false;
+    clearTimeout(unmark);
+    unmark = window.setTimeout(() => (mark.hidden = true), 1800);
     $("hint").hidden = true;
     $("trial").hidden = false;
+    $("wake").textContent = t.another;
+    hurry = 0;
     if (!running)
         setRunning(true);
     measure();
+    announce(`${$("share").textContent} ${$("shareText").textContent}`);
 }
+let unmark = 0;
+const champ = () => champion(chosen.fighters, sample(), sample(), params.rounds);
 /** La part du monde qui descend de l’ancêtre réveillé. */
 function measure() {
     if (!trial)
@@ -231,27 +316,34 @@ function measure() {
     for (const i of living)
         if (Math.round(s[i * 4 + 3]) === trial.tag)
             n++;
+    trial.copies ||= n;
     const share = n / living.length;
     trial.shares.push(share);
     $("share").textContent = percent(share);
     const age = world.time - trial.born, peak = Math.max(...trial.shares);
-    let text = `du monde descend de votre ancêtre, ${num(age)} générations après son réveil`;
+    let text = age < 90 ? t.sown(num(trial.copies), trial.aimed) : t.alive(num(age));
     if (n === 0) {
         trial.done = true;
         text =
             peak >= 0.05
-                ? `Éteint après ${num(age)} générations. Il a pourtant tenu jusqu’à ${percent(peak)} du monde.`
-                : `Éteint après ${num(age)} générations. Il gagnait pourtant ${percent(trial.wins)} de ses duels contre le présent.`;
+                ? t.fell(num(age), percent(peak))
+                : t.died(num(age), percent(trial.wins));
+        $("wake").textContent = t.again;
     }
     else if (age >= TRIAL_LENGTH) {
         trial.done = true;
         text =
-            share >= 0.1
-                ? `du monde lui appartient. Venu de la génération ${num(trial.era)}, il s’est refait un empire.`
-                : `du monde : il survit, sans conquérir. Il gagnait ${percent(trial.wins)} de ses duels au réveil.`;
+            share >= 0.1 ? t.empire(num(trial.era)) : t.survived(percent(trial.wins));
     }
     $("shareText").textContent = text;
     drawSpark($("spark"), trial.shares, TRIAL_LENGTH / TRIAL_EVERY);
+    if (!trial.done)
+        return;
+    trial.ended = before;
+    announce(`${percent(share)} ${text}`);
+    // Animations réduites : le monde ne bouge que le temps d'un réveil.
+    if (still)
+        setRunning(false);
 }
 // ------------------------------------------------------------ Le tournoi
 /** Joue une rencontre en attente. Une par image, pour ne pas ralentir le monde. */
@@ -277,25 +369,32 @@ const mean = (i, j) => {
 };
 function paintMatrix() {
     const n = eras.length, all = eras.map((_, i) => eras.map((_, j) => mean(i, j)));
-    grid = drawMatrix(matrixCanvas, all.length ? all : [[null]], eras.length ? eras.map((e) => num(e.time)) : [""]);
-    if (n < 4 || all.flat().includes(null))
+    grid = drawMatrix(matrixCanvas, all.length ? all : [[null]], eras.length ? eras.map((e) => num(e.time)) : [""], eras.flatMap((e, i) => (i && eras[i - 1].laws !== e.laws ? [i] : [])));
+    const waiting = n < ENOUGH || all.flat().includes(null);
+    if (waiting && !$("split").hidden)
         return;
-    const shares = explain(results[0], results[1]);
-    if (!shares)
+    const shares = !waiting && explain(results[0], results[1]);
+    if (!shares) {
+        $("result").textContent = t.waiting(ENOUGH - n, ENOUGH);
+        $("verdict").firstElementChild.textContent = t.teaser;
         return;
+    }
     $("split").hidden = false;
     for (const [id, v] of Object.entries(shares)) {
         $(`${id}Bar`).style.flexGrow = String(v);
         $(`${id}Out`).textContent = percent(v);
     }
-    const first = (all[n - 1][0] + 1) / 2, { progress, moods, cycles } = shares;
-    $("result").textContent =
-        `Aujourd’hui, ce monde gagne ${percent(first)} de ses duels contre son premier jour. ` +
-            (progress > 0.45
-                ? "Il progresse vraiment."
-                : cycles > moods
-                    ? "Il tourne surtout en rond."
-                    : "Il a surtout des hauts et des bas.");
+    const first = (all[n - 1][0] + 1) / 2, [[name, most], [, next]] = Object.entries(shares).sort((a, b) => b[1] - a[1]), 
+    // Deux parts trop proches : le hasard peut encore les échanger.
+    verdict = most - next > 0.1 ? name : "none";
+    $("result").textContent = [
+        t.verdict[verdict],
+        t.first(percent(first), Math.abs(first - 0.5) < 0.05),
+        eras[0].laws === eras[n - 1].laws ? "" : t.mixed,
+    ]
+        .filter(Boolean)
+        .join(" ");
+    $("verdict").firstElementChild.textContent = t.short[verdict];
     if ($("table").closest("details").open)
         paintTable();
 }
@@ -306,9 +405,10 @@ function paintTable() {
         c.textContent = text;
         row.append(c);
     };
-    th(head, "victoires %");
+    th(head, t.corner);
     eras.forEach((e) => th(head, num(e.time)));
-    eras.forEach((e, i) => {
+    // Le plus récent en haut, comme dans le dessin.
+    [...eras.entries()].reverse().forEach(([i, e]) => {
         const row = table.insertRow();
         th(row, num(e.time));
         eras.forEach((_, j) => {
@@ -328,7 +428,7 @@ matrixCanvas.addEventListener("pointermove", (e) => {
     tip.hidden = v === null || i === j;
     if (tip.hidden)
         return;
-    tip.textContent = `La génération ${num(eras[i].time)} gagne ${Math.round((v + 1) * 50)} % de ses duels contre la génération ${num(eras[j].time)}.`;
+    tip.textContent = t.tip(num(eras[i].time), percent((v + 1) / 2), num(eras[j].time));
     tip.style.left = `${Math.min(r.width - 220, Math.max(0, x + 16))}px`;
     tip.style.top = `${y + 18}px`;
 });
@@ -336,7 +436,7 @@ matrixCanvas.addEventListener("pointerleave", () => ($("tip").hidden = true));
 // --------------------------------------------------------- Les commandes
 function setRunning(on) {
     running = on;
-    $("pause").textContent = on ? "Pause" : "Reprendre";
+    $("pause").textContent = on ? t.pause : t.resume;
 }
 $("pause").addEventListener("click", () => setRunning(!running));
 $("speed").addEventListener("click", () => {
@@ -348,23 +448,36 @@ $("again").addEventListener("click", () => {
     setRunning(true);
     restart();
 });
+/** Les époques suivantes seront nées sous d'autres lois : la frise le marque. */
+function lawChanged() {
+    if (eras.length && eras[eras.length - 1].laws === laws)
+        laws++;
+    // Un ancien résultat ne dit rien du monde qui vient.
+    if (trial?.done && chosen) {
+        trial = null;
+        tell(invitation());
+    }
+}
 $("reach").addEventListener("input", (e) => {
     params.reach = Number(e.target.value);
     $("reachOut").textContent = String(params.reach);
+    lawChanged();
 });
 $("rate").addEventListener("input", (e) => {
     const k = 2 ** Number(e.target.value);
     params.rate = DEFAULTS.rate * k;
     $("rateOut").textContent = k < 1 ? `÷ ${1 / k}` : `× ${k}`;
+    lawChanged();
 });
 $("wake").addEventListener("click", () => {
-    // Au clavier ou sans viser : un endroit au hasard, loin des bords des murs.
-    const [x, y] = openPlace(20);
-    wake(x + 10, y + 10);
+    if (!chosen)
+        return;
+    const ready = champ();
+    wake(...promising(ready.genome), true, ready);
 });
 $("toTop").addEventListener("click", () => {
     $("laws").open = true;
-    scrollTo({ top: 0, behavior: "smooth" });
+    scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
 $("table").closest("details").addEventListener("toggle", paintTable);
 // Les histoires de l’ancien atelier restent dans le navigateur de leurs auteurs.
@@ -393,38 +506,60 @@ const play = createPlay(DEFAULTS.rounds, () => {
     const k = Math.floor(Math.random() * FIGHTERS) * STRIDE;
     return {
         genome: era.fighters.slice(k, k + STRIDE),
-        label: `Il vient de la génération ${num(era.time)}.`,
+        label: t.from(num(era.time)),
     };
 });
 let drawSamples = () => { };
-let before = 0, owed = 0, slow = 0;
+let owed = 0, slow = 0;
+function advance() {
+    world.step(params);
+    if (trial && !trial.done && (world.time - trial.born) % TRIAL_EVERY === 0)
+        measure();
+    if (world.time % span === 0) {
+        keepEra();
+        if (eras.length === 3)
+            play.ready();
+    }
+}
+/** Un réveil commence au ralenti : il faut voir l'ancêtre avant de le voir tomber. */
+function pace() {
+    if (!trial || trial.done)
+        return 1;
+    const age = (before - trial.at) / 1000;
+    return age < 0.7 ? 0 : Math.min(1, 0.12 + (age - 0.7) / 2.5);
+}
 function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(100, now - before));
     before = now;
     // Un appareil lent garde une page fluide : le monde y avance moins vite.
     slow = slow * 0.95 + (dt > 45 ? 0.05 : 0);
+    if (hurry > 0) {
+        for (let k = 0; k < 40 && hurry > 0; k++, hurry--)
+            advance();
+        playPending();
+        if (hurry > 0)
+            return;
+        setRunning(false);
+        tell(t.still);
+    }
+    if (now - opened > 9000 && eras.length > 1 && !trial && running) {
+        opened = Infinity;
+        tell(invitation());
+    }
     if (running && !(slow > 0.5 && Math.random() < 0.6)) {
         const most = world.kind === "cpu" ? 1 : fast ? 8 : 2;
-        owed = Math.min(most, owed + (dt / 1000) * (world.kind === "cpu" ? 12 : fast ? 480 : 60));
+        owed = Math.min(most, owed +
+            (dt / 1000) * pace() * (world.kind === "cpu" ? 12 : fast ? 480 : 60));
         while (owed >= 1) {
             owed--;
-            world.step(params);
-            if (trial && !trial.done && (world.time - trial.born) % TRIAL_EVERY === 0)
-                measure();
-            if (world.time % span === 0) {
-                keepEra();
-                if (eras.length === 3)
-                    play.ready();
-            }
+            advance();
         }
     }
     playPending();
     drawSamples(running ? 1 : 0);
-    // La lignée reste éclairée un moment après le verdict.
-    const lit = trial &&
-        world.time - trial.born < TRIAL_LENGTH * 1.4 &&
-        trial.shares.at(-1);
+    // La lignée reste éclairée un moment après le verdict, et son absence aussi.
+    const lit = trial && (!trial.done || now - trial.ended < 3000);
     world.draw(lit ? trial.tag : 0);
 }
 /** Trois petits mondes, identiques sauf la portée des attaques. */
@@ -464,17 +599,14 @@ function fit() {
     // La barre d’adresse des téléphones change la hauteur : on n’efface pas un monde pour ça.
     if (w === ow && Math.abs(h - oh) < 140)
         return;
+    const first = !size;
     size = `${w}x${h}`;
-    build();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    build(!first);
+    if (!still || !first)
         return;
-    // Animations réduites : un monde déjà formé, à l'arrêt. Réveiller un ancêtre le relance.
-    for (let k = 0; k < 2 * FIRST_SPAN; k++) {
-        world.step(params);
-        if (world.time % span === 0)
-            keepEra();
-    }
-    setRunning(false);
+    // Animations réduites : on montre un monde déjà formé, à l'arrêt.
+    hurry = world.kind === "gpu" ? (ENOUGH + 1) * span : 2 * span;
+    tell(t.forming);
 }
 let pending = 0;
 addEventListener("resize", () => {
@@ -483,8 +615,8 @@ addEventListener("resize", () => {
 });
 // Le panneau est un mur du monde : il faut sa vraie taille, donc sa vraie police.
 Promise.race([
-    document.fonts.ready,
-    new Promise((r) => setTimeout(r, 1500)),
+    document.fonts.load("600 20px Archivo"),
+    new Promise((r) => setTimeout(r, 1200)),
 ]).then(() => {
     models();
     play.redraw();

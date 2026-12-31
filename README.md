@@ -31,6 +31,8 @@ fichiers. `assets/js/` est versionné, car GitHub Pages publie `main` tel quel :
 | `src/world.ts` | Réglages, et le monde sur processeur (secours, `?cpu` pour l'essayer) |
 | `src/fossils.ts` | Tournoi entre époques et calcul des trois parts |
 | `src/lettering.ts` | Le titre, gravé comme un mur dans le monde |
+| `src/text.ts` | Tout ce que le code écrit à l'écran, en français et en anglais |
+| `scripts/share-image.mjs` | Refait l'image montrée quand on partage un lien |
 | `src/main.ts`, `src/play.ts`, `src/charts.ts` | La page, le duel jouable, les dessins |
 
 Le duel est écrit deux fois, en TypeScript et en GLSL. Modifier l'un oblige à

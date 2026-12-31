@@ -1,6 +1,6 @@
 // Les fossiles : des échantillons du monde, gardés intacts, et le tournoi qui les
 // oppose. C'est ce tournoi qui dit si le temps apporte du progrès.
-import { STRIDE, duel } from "./duel.js?v=18098f04da69";
+import { STRIDE, duel } from "./duel.js?v=79a238098bf8";
 /** Bilan de A contre B : (victoires - défaites) / duels, entre -1 et 1. */
 export function match(a, b, rounds) {
     const n = a.length / STRIDE, m = b.length / STRIDE;
@@ -47,23 +47,22 @@ export function explain(one, two) {
         ? { progress: progress / all, moods: moods / all, cycles: cycles / all }
         : null;
 }
-/** Le réseau de `past` qui marque le plus de points contre `present`. */
-export function champion(past, present, rounds) {
+/**
+ * Le réseau de `past` qui marque le plus de points contre `present`. Sa part de
+ * victoires se mesure ensuite sur `others` : ceux qui ont servi à le choisir le flattent.
+ */
+export function champion(past, present, others, rounds) {
     const n = past.length / STRIDE, m = present.length / STRIDE;
-    let best = -Infinity, at = 0, wins = 0;
+    let best = -Infinity, at = 0;
     for (let i = 0; i < n; i++) {
-        let s = 0, w = 0;
-        for (let j = 0; j < m; j++) {
-            const d = duel(past, i * STRIDE, present, j * STRIDE, rounds);
-            s += d;
-            if (d > 0)
-                w++;
-        }
+        let s = 0;
+        for (let j = 0; j < m; j++)
+            s += duel(past, i * STRIDE, present, j * STRIDE, rounds);
         if (s > best) {
             best = s;
             at = i;
-            wins = w / m;
         }
     }
-    return { genome: past.slice(at * STRIDE, (at + 1) * STRIDE), wins };
+    const genome = past.slice(at * STRIDE, (at + 1) * STRIDE);
+    return { genome, wins: (match(genome, others, rounds) + 1) / 2 };
 }

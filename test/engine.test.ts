@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
 import { champion, explain, match } from "../src/fossils.js";
-import { DEFAULTS, createCpuWorld } from "../src/world.js";
+import { DEFAULTS, createCpuWorld, replant } from "../src/world.js";
 
 const team = (n: number, seed: number) => {
   const r = makeRng(seed),
@@ -97,8 +97,22 @@ test("le champion est bien celui qui marque le plus", () => {
     past = new Float32Array(2 * STRIDE);
   past.set(fixed(Math.PI / 2), 0);
   past.set(fixed(-Math.PI / 2), STRIDE);
-  const best = champion(past, present, 8);
+  const best = champion(past, present, present, 8);
   assert.equal(best.wins, 1);
   assert.deepEqual(best.genome, fixed(-Math.PI / 2));
   assert.equal(match(best.genome, present, 8), 1);
+});
+
+test("un monde replanté dans un autre écran garde ses réseaux et son âge", () => {
+  const wall = new Uint8Array(12 * 10);
+  for (let x = 0; x < 12; x++) wall[x] = 255;
+  const old = createCpuWorld(12, 10, wall, 4);
+  for (let k = 0; k < 5; k++) old.step(DEFAULTS);
+  const next = createCpuWorld(17, 9, new Uint8Array(17 * 9), 5);
+  next.load(replant(old.save(), wall, 17, 9, new Uint8Array(17 * 9)));
+  assert.equal(next.time, 5);
+  assert.deepEqual(next.pick([[3, 4]]), old.pick([[3, 4]]));
+  assert.deepEqual(next.pick([[14, 4]]), old.pick([[2, 4]]));
+  next.step(DEFAULTS);
+  assert.equal(next.time, 6);
 });

@@ -75,30 +75,29 @@ export function explain(one: number[][], two: number[][]): Shares | null {
     : null;
 }
 
-/** Le réseau de `past` qui marque le plus de points contre `present`. */
+/**
+ * Le réseau de `past` qui marque le plus de points contre `present`. Sa part de
+ * victoires se mesure ensuite sur `others` : ceux qui ont servi à le choisir le flattent.
+ */
 export function champion(
   past: Float32Array,
   present: Float32Array,
+  others: Float32Array,
   rounds: number,
 ): { genome: Float32Array; wins: number } {
   const n = past.length / STRIDE,
     m = present.length / STRIDE;
   let best = -Infinity,
-    at = 0,
-    wins = 0;
+    at = 0;
   for (let i = 0; i < n; i++) {
-    let s = 0,
-      w = 0;
-    for (let j = 0; j < m; j++) {
-      const d = duel(past, i * STRIDE, present, j * STRIDE, rounds);
-      s += d;
-      if (d > 0) w++;
-    }
+    let s = 0;
+    for (let j = 0; j < m; j++)
+      s += duel(past, i * STRIDE, present, j * STRIDE, rounds);
     if (s > best) {
       best = s;
       at = i;
-      wins = w / m;
     }
   }
-  return { genome: past.slice(at * STRIDE, (at + 1) * STRIDE), wins };
+  const genome = past.slice(at * STRIDE, (at + 1) * STRIDE);
+  return { genome, wins: (match(genome, others, rounds) + 1) / 2 };
 }

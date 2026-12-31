@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=18098f04da69";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=79a238098bf8";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
@@ -8,6 +8,24 @@ export const DEFAULTS = {
     rate: 0.00007,
     strength: 0.6,
 };
+/** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
+export function replant(old, oldWall, w, h, wall) {
+    const genomes = new Float32Array(w * h * STRIDE), states = new Float32Array(w * h * 4);
+    const free = [];
+    for (let i = 0; i < oldWall.length; i++)
+        if (!oldWall[i])
+            free.push(i);
+    for (let i = 0; i < w * h; i++) {
+        let j = (Math.floor(i / w) % old.h) * old.w + ((i % w) % old.w);
+        // Sous un ancien mur, il n'y a personne : on prolonge un autre endroit.
+        if (oldWall[j])
+            j = free[(j * 7) % free.length];
+        genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
+        if (!wall[i])
+            states.set(old.states.subarray(j * 4, (j + 1) * 4), i * 4);
+    }
+    return { w, h, time: old.time, genomes, states };
+}
 const AROUND = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1];
 export function createCpuWorld(w, h, wall, seed, paint) {
     const n = w * h;
@@ -72,6 +90,12 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             [g, g2] = [g2, g];
             [s, s2] = [s2, s];
             time++;
+        },
+        save: () => ({ w, h, time, genomes: g.slice(), states: s.slice() }),
+        load(saved) {
+            g.set(saved.genomes);
+            s.set(saved.states);
+            time = saved.time;
         },
         pick(cells) {
             const out = new Float32Array(cells.length * STRIDE);

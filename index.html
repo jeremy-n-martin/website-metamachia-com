@@ -30,14 +30,25 @@
     <meta name="theme-color" content="#150f1f" />
     <link rel="canonical" href="https://metamachia.com/" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="apple-touch-icon" href="assets/icone.png" />
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap"
+      rel="preload"
+      href="assets/police/archivo.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=0a96a366bd62" />
-    <script type="module" src="assets/js/main.js?v=18098f04da69"></script>
+    <link rel="stylesheet" href="assets/site.css?v=b956165bafe0" />
+    <link rel="modulepreload" href="assets/js/charts.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/duel.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/fossils.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/lettering.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/palette.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/play.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/text.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/world-gpu.js?v=79a238098bf8" />
+    <link rel="modulepreload" href="assets/js/world.js?v=79a238098bf8" />
+    <script type="module" src="assets/js/main.js?v=79a238098bf8"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -46,6 +57,7 @@
         aria-label="Le monde : chaque carré est un réseau de neurones. Cliquez pour y réveiller un ancêtre."
         role="img"
       ></canvas>
+      <i class="mark" id="mark" hidden></i>
       <h1 class="unseen">Metamachia</h1>
       <div class="panel" id="panel">
         <p class="lead">
@@ -53,14 +65,15 @@
           guerre sous vos yeux. Deviennent-ils meilleurs, ou tournent-ils en
           rond&nbsp;?
         </p>
-        <div class="now" aria-live="polite">
+        <div class="now">
           <p id="hint">
-            Laissez-leur quelques secondes pour former des empires.
+            Chaque carré est un réseau de neurones. Sa couleur montre comment il
+            joue. Vaincu, il est remplacé par le meilleur de ses voisins.
           </p>
           <div id="trial" hidden>
             <p class="share">
               <strong id="share">0 %</strong>
-              <span id="shareText">du monde descend de votre ancêtre</span>
+              <span id="shareText"></span>
             </p>
             <canvas
               id="spark"
@@ -72,57 +85,69 @@
           <button id="wake" type="button">Réveiller un ancêtre</button>
         </div>
       </div>
-      <div class="bar">
-        <div class="strata">
-          <p class="caption" id="strataLabel">
-            Choisissez l’époque à réveiller, par génération.
-          </p>
-          <div
-            class="tiles"
-            id="tiles"
-            role="group"
-            aria-labelledby="strataLabel"
-          ></div>
-        </div>
-        <details class="laws" id="laws">
-          <summary>Changer les lois</summary>
-          <div class="controls">
-            <label>
-              <span>Portée des attaques <output id="reachOut">3</output></span>
-              <input
-                id="reach"
-                type="range"
-                min="1"
-                max="12"
-                step="1"
-                value="3"
-              />
-            </label>
-            <label>
-              <span>Mutations <output id="rateOut">× 1</output></span>
-              <input
-                id="rate"
-                type="range"
-                min="-3"
-                max="5"
-                step="1"
-                value="0"
-              />
-            </label>
-            <div class="buttons">
-              <button id="pause" type="button">Pause</button>
-              <button id="speed" type="button" aria-pressed="false">
-                Accélérer
-              </button>
-              <button id="again" type="button">Nouveau monde</button>
-            </div>
-          </div>
-        </details>
-      </div>
+      <p class="unseen" id="news" aria-live="polite"></p>
     </header>
 
+    <div class="bar">
+      <div class="strata">
+        <p class="caption" id="strataLabel">
+          Choisissez l’époque à réveiller, par génération.
+        </p>
+        <div
+          class="tiles"
+          id="tiles"
+          role="group"
+          aria-labelledby="strataLabel"
+        ></div>
+      </div>
+      <div class="side">
+        <a class="verdict" id="verdict" href="#tournoi"
+          ><span>Deviennent-ils meilleurs ? Verdict dans quelques secondes</span
+          >&nbsp;↓</a
+        >
+        <div class="tools">
+          <button id="pause" type="button">Pause</button>
+          <details class="laws" id="laws">
+            <summary>Changer les lois</summary>
+            <div class="controls">
+              <label>
+                <span
+                  >Portée des attaques <output id="reachOut">3</output></span
+                >
+                <input
+                  id="reach"
+                  type="range"
+                  min="1"
+                  max="12"
+                  step="1"
+                  value="3"
+                />
+              </label>
+              <label>
+                <span>Mutations <output id="rateOut">× 1</output></span>
+                <input
+                  id="rate"
+                  type="range"
+                  min="-3"
+                  max="5"
+                  step="1"
+                  value="0"
+                />
+              </label>
+              <div class="buttons">
+                <button id="speed" type="button" aria-pressed="false">
+                  Accélérer
+                </button>
+                <button id="again" type="button">Nouveau monde</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
     <main>
-      <section class="trialof">
+      <section class="trialof" id="tournoi">
         <div class="text">
           <h2>Le passé contre le présent</h2>
           <p>
@@ -131,9 +156,7 @@
             64&nbsp;réseaux intacts et fait jouer toutes les époques les unes
             contre les autres.
           </p>
-          <p class="result" id="result">
-            Le tournoi commence avec la quatrième époque.
-          </p>
+          <p class="result" id="result">Verdict à la 10e époque.</p>
           <div class="split" id="split" hidden>
             <div class="split-bar" aria-hidden="true">
               <i id="progressBar" class="progress"></i
@@ -189,6 +212,24 @@
               <figcaption>Un manège parfait</figcaption>
             </figure>
           </div>
+          <details class="method">
+            <summary>Comment c’est mesuré</summary>
+            <p>
+              À chaque époque, 64&nbsp;réseaux tirés au hasard sont mis de côté,
+              en deux équipes de 32. Chaque équipe joue son propre tournoi. On
+              ne garde que ce que les deux tournois ont en commun, pour que la
+              chance du tirage ne passe pas pour un manège.
+            </p>
+            <p>
+              L’ancêtre réveillé est celui des&nbsp;64 qui bat le mieux le monde
+              actuel. Sa part de victoires est mesurée contre d’autres réseaux
+              que ceux qui ont servi à le choisir.
+            </p>
+            <p>
+              À la 24e&nbsp;époque, le site en garde une sur deux et espace les
+              suivantes. Un trait dans le tableau marque un changement de lois.
+            </p>
+          </details>
         </div>
         <figure class="matrix">
           <p class="axis-y">Génération qui combat</p>
@@ -331,7 +372,8 @@
               aria-label="Un monde presque uni"
             ></canvas>
             <figcaption>
-              <strong>Portée 12.</strong> Un seul empire prend presque tout.
+              <strong>Portée 12.</strong> Dans un monde aussi petit, un seul
+              empire prend presque tout.
             </figcaption>
           </figure>
         </div>
@@ -399,7 +441,8 @@
                   >Local dispersal promotes biodiversity in a real-life game of
                   rock–paper–scissors</a
                 ><span
-                  >Kerr et al., 2002. Le même jeu, joué par des bactéries.</span
+                  >Kerr et al., 2002. Un jeu du même genre, joué par des
+                  bactéries.</span
                 >
               </li>
               <li>

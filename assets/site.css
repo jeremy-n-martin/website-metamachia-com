@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url(police/archivo.woff2) format("woff2");
+}
 :root {
   --ink: #150f1f;
   --paper: #eceaf2;
@@ -54,7 +61,8 @@ canvas {
   outline: 3px solid var(--lose);
   outline-offset: 3px;
 }
-.stage :focus-visible {
+.stage :focus-visible,
+.bar :focus-visible {
   outline-color: #fff;
 }
 button {
@@ -66,17 +74,20 @@ button {
   padding: 0.45rem 0.95rem;
   cursor: pointer;
 }
-button:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+@media (hover: hover) {
+  button:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
 }
 
 /* Le monde */
 .stage {
   position: relative;
-  height: 100svh;
-  min-height: 560px;
+  /* La frise et le début de la suite dépassent toujours en bas de l'écran. */
+  height: calc(100svh - 124px - 52px);
+  min-height: 330px;
   overflow: hidden;
   background: var(--ink);
   color: #f4f1fa;
@@ -92,7 +103,7 @@ button:hover {
 .panel {
   position: absolute;
   left: 0;
-  bottom: 124px;
+  bottom: 0;
   width: 440px;
   padding: 26px 28px 8px 32px;
   background: var(--ink);
@@ -105,7 +116,7 @@ button:hover {
 }
 .now {
   margin-top: 14px;
-  height: 182px;
+  height: 172px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -140,13 +151,15 @@ button:hover {
   height: 40px;
   margin-top: 6px;
 }
-.stage button {
+.bar button {
   color: #f4f1fa;
 }
-.stage button:hover {
-  background: #f4f1fa;
-  border-color: #f4f1fa;
-  color: var(--ink);
+@media (hover: hover) {
+  .bar button:hover {
+    background: #f4f1fa;
+    border-color: #f4f1fa;
+    color: var(--ink);
+  }
 }
 #wake {
   background: var(--go);
@@ -155,16 +168,47 @@ button:hover {
   margin-top: auto;
   margin-bottom: 6px;
 }
-#wake:hover {
-  background: #fff;
-  border-color: #fff;
+@media (hover: hover) {
+  #wake:hover {
+    background: #fff;
+    border-color: #fff;
+    color: var(--ink);
+  }
+}
+/* L'endroit d'un réveil : un anneau se referme sur lui. */
+.mark {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  outline: 3px solid var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  animation: close-in 1.8s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes close-in {
+  from {
+    transform: scale(5);
+    opacity: 0;
+  }
+  35%,
+  75% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
 }
 .bar {
-  position: absolute;
-  inset: auto 0 0;
+  position: relative;
   height: 124px;
   padding: 10px 32px 16px;
   background: var(--ink);
+  color: #f4f1fa;
   display: flex;
   gap: 40px;
   align-items: flex-start;
@@ -196,9 +240,15 @@ button:hover {
   color: #c9c1d8;
   line-height: 1.5;
 }
-.tiles button:hover {
+.bar .tiles button:hover {
   background: none;
   color: #fff;
+}
+/* Entre deux époques, les lois ont changé. */
+.tiles .changed {
+  margin-left: 5px;
+  padding-left: 8px;
+  border-left: 3px solid var(--go);
 }
 .tiles canvas {
   width: 44px;
@@ -212,20 +262,40 @@ button:hover {
 .tiles button[aria-pressed="true"] canvas {
   outline: 3px solid #fff;
 }
+.side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+.verdict {
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 0.9rem;
+}
+#pause {
+  min-width: 7.2em;
+  padding: 0.3rem 0.8rem;
+}
 .laws {
   position: relative;
-  flex: 0 0 auto;
 }
 .laws summary {
   cursor: pointer;
-  font-size: 0.9rem;
   font-weight: 650;
-  padding: 4px 0;
+  padding: 6px 0;
 }
 .controls {
   position: absolute;
   right: -12px;
-  bottom: calc(100% + 10px);
+  z-index: 3;
+  bottom: calc(100% + 60px);
   width: 330px;
   padding: 20px;
   background: var(--ink);
@@ -419,6 +489,18 @@ figcaption {
   height: 12px;
   background: linear-gradient(90deg, var(--lose), #d6d2e0, var(--win));
 }
+.method {
+  max-width: 34rem;
+  margin-top: 30px;
+  font-size: 0.94rem;
+}
+.method summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.method p {
+  margin: 0.8em 0 0;
+}
 .numbers {
   grid-column: 2;
   margin-top: 14px;
@@ -609,27 +691,51 @@ footer button {
   }
   .panel {
     width: 100%;
-    padding: 20px 20px 4px;
-    bottom: 150px;
+    padding: 14px 20px 6px;
+  }
+  .stage {
+    height: calc(100svh - 52px);
+    min-height: 480px;
   }
   .lead {
     font-size: 1.12rem;
   }
   .now {
-    height: 176px;
-    margin-top: 10px;
+    height: 150px;
+    margin-top: 8px;
+    gap: 6px;
+  }
+  #hint {
+    font-size: 0.94rem;
+  }
+  .share {
+    min-height: 58px;
+  }
+  .share strong {
+    font-size: 2rem;
+  }
+  #spark {
+    height: 28px;
   }
   .bar {
-    height: 150px;
-    padding: 6px 20px 12px;
+    height: auto;
+    padding: 12px 20px 20px;
     flex-direction: column;
-    gap: 4px;
+    gap: 16px;
+  }
+  .side {
+    width: 100%;
+    align-items: flex-start;
+  }
+  .tools {
+    flex-wrap: wrap;
+    width: 100%;
   }
   .strata {
     width: 100%;
     flex: none;
   }
-  .laws {
+  .laws[open] {
     width: 100%;
   }
   .brain {
@@ -640,17 +746,75 @@ footer button {
     grid-template-columns: minmax(0, 1fr);
   }
   .controls {
-    right: -20px;
-    left: -20px;
+    position: static;
     width: auto;
-    bottom: calc(100% + 100px);
+    padding: 12px 0 0;
   }
   footer {
     width: calc(100% - 40px);
     margin-top: 76px;
   }
 }
+/* Écrans bas : ordinateur portable avec les barres du navigateur, téléphone couché. */
+@media (max-height: 760px) and (min-width: 861px) {
+  .panel {
+    width: 400px;
+    padding: 16px 24px 4px 32px;
+  }
+  .lead {
+    font-size: 1.18rem;
+  }
+  .now {
+    height: 158px;
+    margin-top: 10px;
+  }
+  #hint {
+    font-size: 0.94rem;
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .stage {
+    height: calc(100svh - 40px);
+    min-height: 300px;
+  }
+  .panel {
+    width: 330px;
+    top: 0;
+    padding: 14px 18px 4px 20px;
+  }
+  .lead {
+    font-size: 1.05rem;
+  }
+}
+/* Au doigt, rien de plus petit que 44 px. */
+@media (pointer: coarse) {
+  button,
+  summary {
+    min-height: 44px;
+  }
+  .laws summary,
+  .numbers summary,
+  .method summary,
+  footer a,
+  .verdict,
+  .refs a {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  footer a,
+  .verdict {
+    display: inline-block;
+  }
+  input[type="range"] {
+    height: 44px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mark {
+    animation: none;
+    opacity: 1;
+    transform: scale(1.25);
+  }
   * {
     transition: none !important;
   }

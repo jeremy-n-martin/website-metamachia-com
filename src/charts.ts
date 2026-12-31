@@ -21,6 +21,8 @@ export function drawMatrix(
   canvas: HTMLCanvasElement,
   m: (number | null)[][],
   labels?: string[],
+  /** Rangs des époques nées sous de nouvelles lois. */
+  cuts: number[] = [],
 ): Grid {
   // Le texte garde la même taille à l'écran, quelle que soit celle du tableau.
   const px = canvas.width / (canvas.clientWidth || canvas.width),
@@ -40,6 +42,11 @@ export function drawMatrix(
       c.fillStyle = balance(v);
       c.fillRect(left + j * cell, (n - 1 - i) * cell, cell - gap, cell - gap);
     }
+  c.fillStyle = "#150f1f";
+  for (const k of cuts) {
+    c.fillRect(left + k * cell - gap - px, 0, 2 * px + gap, size);
+    c.fillRect(left, (n - k) * cell - gap - px, size, 2 * px + gap);
+  }
   if (labels) {
     c.fillStyle = "#5d556b";
     c.font = `${12 * px}px Archivo, sans-serif`;

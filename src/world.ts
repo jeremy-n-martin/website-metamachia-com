@@ -33,6 +33,16 @@ export const DEFAULTS: Params = {
   strength: 0.6,
 };
 
+/** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
+export type Saved = {
+  w: number;
+  h: number;
+  time: number;
+  /** STRIDE nombres par case. */
+  genomes: Float32Array;
+  states: Float32Array;
+};
+
 export interface World {
   kind: "gpu" | "cpu";
   w: number;
@@ -41,6 +51,9 @@ export interface World {
   readonly time: number;
   reset(seed: number, spread?: number): void;
   step(p: Params): void;
+  save(): Saved;
+  /** Reprend un monde de mêmes dimensions, voir `replant`. */
+  load(saved: Saved): void;
   /** Copie les réseaux de ces cases (64 au plus). */
   pick(cells: [number, number][]): Float32Array;
   /** Sème un disque de réseaux, marqués d'une lignée. */
@@ -56,6 +69,28 @@ export interface World {
   /** Affiche le monde, en mettant en avant une lignée (0 : aucune). */
   draw(tag: number): void;
   dispose(): void;
+}
+
+/** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
+export function replant(
+  old: Saved,
+  oldWall: Uint8Array,
+  w: number,
+  h: number,
+  wall: Uint8Array,
+): Saved {
+  const genomes = new Float32Array(w * h * STRIDE),
+    states = new Float32Array(w * h * 4);
+  const free: number[] = [];
+  for (let i = 0; i < oldWall.length; i++) if (!oldWall[i]) free.push(i);
+  for (let i = 0; i < w * h; i++) {
+    let j = (Math.floor(i / w) % old.h) * old.w + ((i % w) % old.w);
+    // Sous un ancien mur, il n'y a personne : on prolonge un autre endroit.
+    if (oldWall[j]) j = free[(j * 7) % free.length];
+    genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
+    if (!wall[i]) states.set(old.states.subarray(j * 4, (j + 1) * 4), i * 4);
+  }
+  return { w, h, time: old.time, genomes, states };
 }
 
 const AROUND = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1];
@@ -134,6 +169,12 @@ export function createCpuWorld(
       [g, g2] = [g2, g];
       [s, s2] = [s2, s];
       time++;
+    },
+    save: () => ({ w, h, time, genomes: g.slice(), states: s.slice() }),
+    load(saved) {
+      g.set(saved.genomes);
+      s.set(saved.states);
+      time = saved.time;
     },
     pick(cells) {
       const out = new Float32Array(cells.length * STRIDE);

@@ -1,7 +1,7 @@
 // Le duel jouable : le visiteur prend la place d’un réseau.
-import { open, points, think } from "./duel.js?v=18098f04da69";
-import { drawWeights } from "./charts.js?v=18098f04da69";
-import { css, wheel } from "./palette.js?v=18098f04da69";
+import { open, points, think } from "./duel.js?v=79a238098bf8";
+import { drawWeights } from "./charts.js?v=79a238098bf8";
+import { css, wheel } from "./palette.js?v=79a238098bf8";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 export function createPlay(rounds, opponent) {
