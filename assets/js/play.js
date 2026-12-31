@@ -1,17 +1,30 @@
 // Le duel jouable : le visiteur prend la place d’un réseau, et un second réseau
 // apprend à jouer comme lui. Voir double.ts pour l’apprentissage.
-import { open, points, think } from "./duel.js?v=8f2118e70c77";
-import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=8f2118e70c77";
-import { drawWeights } from "./charts.js?v=8f2118e70c77";
-import { css, wheel } from "./palette.js?v=8f2118e70c77";
+import { open, points, think } from "./duel.js?v=a08893c1a459";
+import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=a08893c1a459";
+import { drawWeights } from "./charts.js?v=a08893c1a459";
+import { css, wheel } from "./palette.js?v=a08893c1a459";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 const INK = "#150f1f", PAPER = "#eceaf2";
 /** Manches jouées avant que le double commence à parier : le temps d’apprendre le duel. */
 const QUIET = 4;
 /** Paris affichés dans la frise. */
-const STRIP = 32;
+const STRIP = 24;
+/** Le coup montré en exemple : vers le haut, il bat la moitié droite. */
+const EXAMPLE = -TURN / 4;
 const MEMORY = "metamachia.double.v1";
+const COLORS = ["rouge", "jaune", "vert", "turquoise", "bleu", "rose"];
+/** Les points, toujours du côté du visiteur : + il mène, − il est mené. */
+function fmt(v) {
+    const text = Math.abs(v).toFixed(1).replace(".", ",");
+    return text === "0,0" ? "0" : (v > 0 ? "+" : "−") + text;
+}
+/** Une direction, dite comme sur un cadran, à la demi-heure près : « 4 h 30, vert ». */
+function name(angle) {
+    const turn = (((angle / TURN) % 1) + 1) % 1, half = (Math.round(turn * 24) + 6) % 24;
+    return `${Math.floor(half / 2) || 12} h${half % 2 ? " 30" : ""}, ${COLORS[Math.round(turn * 6) % 6]}`;
+}
 const remember = (games) => {
     try {
         if (games.length)
@@ -52,8 +65,10 @@ export function createPlay(rounds, opponent, world) {
             c.arc(m, m, inner, a + TURN / 180 + 0.01, a, true);
             c.fill();
         }
-        const mine = Math.atan2(me[1], me[0]), angle = aim ?? (last ? mine : null);
-        if (angle !== null) {
+        const mine = Math.atan2(me[1], me[0]), 
+        // Avant le premier coup, un exemple montre ce qu’un coup bat.
+        example = !last && aim === null, angle = aim ?? (last ? mine : EXAMPLE);
+        {
             // Le demi-tour battu par ce coup : plus c’est plein, plus il rapporte.
             const shade = c.createConicGradient(angle, m, m);
             for (let k = 0; k <= 12; k++)
@@ -72,6 +87,15 @@ export function createPlay(rounds, opponent, world) {
             hand(mine, 8, "vous");
         if (aim !== null)
             hand(aim, 0, "");
+        if (example) {
+            hand(EXAMPLE, 0, "");
+            c.font = `650 ${15 * px}px Archivo, sans-serif`;
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            c.fillStyle = INK;
+            const a = EXAMPLE + TURN / 4, x = m + Math.cos(a) * inner * 0.52, y = m + Math.sin(a) * inner * 0.52;
+            ["Un coup ici", "bat tout ce côté"].forEach((line, i) => c.fillText(line, x, y + (i - 0.5) * 20 * px));
+        }
         c.fillStyle = INK;
         c.beginPath();
         c.arc(m, m, 7 * px, 0, TURN);
@@ -86,7 +110,7 @@ export function createPlay(rounds, opponent, world) {
             c.stroke();
             if (opened < 1)
                 return;
-            const words = "il vous attendait ici", low = Math.sin(at) > 0, side = low ? -1 : 1;
+            const words = "votre double vous attendait ici", low = Math.sin(at) > 0, side = low ? -1 : 1;
             c.font = `650 ${15 * px}px Archivo, sans-serif`;
             c.textAlign = "center";
             c.textBaseline = "middle";
@@ -105,7 +129,7 @@ export function createPlay(rounds, opponent, world) {
             });
         }
         /** Une aiguille. Sans épaisseur, c’est la visée : un trait creux. */
-        function hand(a, width, name) {
+        function hand(a, width, label) {
             const x = Math.cos(a), y = Math.sin(a), end = inner - 7 * px;
             c.lineCap = "butt";
             c.strokeStyle = INK;
@@ -124,7 +148,7 @@ export function createPlay(rounds, opponent, world) {
             c.beginPath();
             c.arc(m + x * (inner + 19 * px), m + y * (inner + 19 * px), 13 * px, 0, TURN);
             c.stroke();
-            if (!name)
+            if (!label)
                 return;
             c.font = `700 ${16 * px}px Archivo, sans-serif`;
             c.textAlign = "center";
@@ -133,9 +157,9 @@ export function createPlay(rounds, opponent, world) {
             c.lineWidth = 5 * px;
             c.lineJoin = "round";
             c.strokeStyle = PAPER;
-            c.strokeText(name, tx, ty);
+            c.strokeText(label, tx, ty);
             c.fillStyle = INK;
-            c.fillText(name, tx, ty);
+            c.fillText(label, tx, ty);
         }
     }
     /** Le pari s’ouvre depuis son centre, en un cinquième de seconde. */
@@ -162,30 +186,26 @@ export function createPlay(rounds, opponent, world) {
                 bar.className = v > 0 ? "win" : "lose";
                 bar.style.height = `${Math.max(3, Math.abs(v) * 50)}%`;
                 li.append(bar);
-                li.ariaLabel = `Manche ${k + 1} : ${v.toFixed(2)}`;
+                li.ariaLabel = `Manche ${k + 1} : ${fmt(v)}`;
             }
             return li;
         }));
         const sum = played.reduce((a, b) => a + b, 0);
-        const fmt = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") +
-            Math.abs(v).toFixed(1).replace(".", ",");
         const n = played.length, bet = n ? now.bet[n - 1] : null;
         if (over())
             text.textContent =
                 sum > 0
-                    ? `Vous gagnez le duel, ${fmt(sum)}. Dans le monde, vous prendriez l’avantage sur sa case.`
-                    : `Il gagne le duel, ${fmt(-sum)}. Il n’a que 52 nombres pour le faire.`;
+                    ? `Duel gagné, ${fmt(sum)} sur ${rounds}. Dans le monde, vous prendriez l’avantage sur sa case.`
+                    : `Duel perdu, ${fmt(sum)} sur ${rounds}. Il n’a que 52 nombres pour jouer.`;
         else if (n) {
             const v = played[n - 1];
             text.textContent =
-                `Manche ${n} : ${v > 0.05 ? "vous marquez" : v < -0.05 ? "il marque" : "égalité"} (${fmt(v)}). Total ${fmt(sum)}. ` +
+                `Manche ${n} : ${v > 0.05 ? "vous marquez" : v < -0.05 ? "il marque" : "égalité"} (${fmt(v)}). Total ${fmt(sum)} sur ${rounds}. ` +
                     (bet !== null
                         ? right(bet, now.you[n - 1])
                             ? "Votre double l’avait prévu."
                             : "Votre double vous attendait ailleurs."
-                        : seen() === QUIET
-                            ? "Un second réseau vous observait. Il parie maintenant sur votre prochain coup."
-                            : "");
+                        : "");
         }
         else
             text.textContent = "Choisissez votre premier coup sur le cercle.";
@@ -195,7 +215,8 @@ export function createPlay(rounds, opponent, world) {
     function showDouble() {
         const total = seen(), t = tally(games);
         $("double").hidden = total < QUIET;
-        $("bets").hidden = !t.bets;
+        $("strip").replaceChildren();
+        $("betsText").textContent = "";
         if (total < QUIET)
             return;
         drawWeights($("doubleBrain"), double);
@@ -204,17 +225,25 @@ export function createPlay(rounds, opponent, world) {
         $("doubleText").textContent =
             left > 0
                 ? `Votre double : 52 nombres, réglés sur vos coups. Encore ${left} manche${left > 1 ? "s" : ""} et vous pourrez le lâcher dans le monde.`
-                : "Votre double est prêt. Lâché dans le monde, il jouera comme vous : il prendra du terrain, ou s’éteindra.";
-        if (!t.bets)
+                : "Votre double est prêt. Lâché en 12 endroits du monde, il jouera comme vous : il prendra du terrain, ou s’éteindra.";
+        if (!t.bets) {
+            const news = "Un second réseau vous observait. Avant chaque coup, il parie maintenant sur l’endroit où vous jouerez.";
+            $("betsText").textContent = $("aimText").textContent = news;
             return;
+        }
         $("betsText").textContent =
-            `Votre double a vu juste ${t.hits} fois sur ${t.bets}. Au hasard, ce serait ${Math.round(t.bets / 4)}.` +
+            `Votre double a vu juste ${t.hits} fois sur ${t.bets}. ` +
+                (t.bets >= 4
+                    ? `Au hasard, ce serait ${Math.round(t.bets / 4)}.`
+                    : "Au hasard, ce serait une fois sur quatre.") +
                 (over() && t.bets >= 8 ? ` ${judge(t)}` : "");
         const done = games.flatMap((g) => g.you.flatMap((a, k) => (g.bet[k] === null ? [] : [[a, g.bet[k]]])));
         $("strip").replaceChildren(...done.slice(-STRIP).map(([move, b]) => {
             const i = document.createElement("i");
-            if (right(b, move))
+            if (right(b, move)) {
+                i.className = "hit";
                 i.style.background = css(wheel(move));
+            }
             return i;
         }));
     }
@@ -234,9 +263,10 @@ export function createPlay(rounds, opponent, world) {
     }
     function challenge(next, label) {
         genome = next.slice();
+        $("foe").hidden = false;
         drawWeights($("brain"), genome);
         $("brainText").textContent =
-            `Votre adversaire en entier : 52 nombres. ${label}`;
+            `Votre adversaire en entier : 52 nombres. Plus un carré est foncé, plus ce nombre compte. ${label}`;
         restart();
     }
     function other() {
@@ -287,40 +317,68 @@ export function createPlay(rounds, opponent, world) {
         });
         ring.focus({ preventScroll: true });
     }
+    /** La direction visée, ou null trop près du centre pour en désigner une. */
     const at = (e) => {
-        const r = ring.getBoundingClientRect();
-        return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+        const r = ring.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+        return Math.hypot(x, y) < r.width * 0.07 ? null : Math.atan2(y, x);
     };
+    // On vise en glissant et on joue en relâchant. À la souris, survoler suffit pour viser.
+    let pressed = false, settled = null;
+    ring.addEventListener("pointerdown", (e) => {
+        if (e.button || over())
+            return;
+        pressed = true;
+        ring.setPointerCapture(e.pointerId);
+        aim = at(e);
+        draw();
+    });
     ring.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse" || over())
+        if (over() || (!pressed && e.pointerType !== "mouse"))
             return;
         // Juste après un coup, un frisson de la souris ne cache pas le résultat.
-        const a = at(e);
-        if (aim === null && played.length && right(a, now.you.at(-1))) {
-            const d = Math.abs(a - now.you.at(-1)) % TURN;
-            if (Math.min(d, TURN - d) < 0.12)
+        if (!pressed && settled) {
+            if (Math.hypot(e.x - settled.x, e.y - settled.y) < 24)
                 return;
+            settled = null;
         }
-        aim = a;
+        aim = at(e);
         draw();
     });
-    ring.addEventListener("pointerleave", () => {
+    ring.addEventListener("pointerup", (e) => {
+        if (!pressed)
+            return;
+        pressed = false;
+        settled = e;
+        const a = at(e);
         aim = null;
-        draw();
+        if (a === null)
+            draw();
+        else
+            play(a);
     });
-    ring.addEventListener("click", (e) => play(at(e)));
+    for (const type of ["pointerleave", "pointercancel"])
+        ring.addEventListener(type, () => {
+            if (pressed && type === "pointerleave")
+                return;
+            pressed = false;
+            aim = null;
+            draw();
+        });
     ring.addEventListener("keydown", (e) => {
         const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (step && !over()) {
             aim = (aim ?? Math.atan2(me[1], me[0])) + (step * TURN) / 24;
             draw();
-            // Le cercle est lu comme un cadran : 24 pas, donc des demi-heures.
-            const half = (((Math.round((aim / TURN) * 24) + 6) % 24) + 24) % 24;
-            $("aimText").textContent =
-                `${Math.floor(half / 2) || 12} h${half % 2 ? " 30" : ""}`;
+            $("aimText").textContent = name(aim);
         }
-        else if (e.key === "Enter" || e.key === " ")
-            play(aim ?? 0);
+        else if (e.key === "Enter" || e.key === " ") {
+            if (over())
+                return;
+            play(aim ?? Math.atan2(me[1], me[0]));
+            const k = now.you.length - 1;
+            $("aimText").textContent =
+                `Vous : ${name(now.you[k])}. Lui : ${name(now.it[k])}.`;
+        }
         else
             return;
         e.preventDefault();

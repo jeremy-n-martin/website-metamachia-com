@@ -24,8 +24,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap"
     />
-    <link rel="stylesheet" href="assets/site.css?v=144cb579c362" />
-    <script type="module" src="assets/js/main.js?v=8f2118e70c77"></script>
+    <link rel="stylesheet" href="assets/site.css?v=f3b72aeed6b7" />
+    <script type="module" src="assets/js/main.js?v=a08893c1a459"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -223,44 +223,50 @@
             chaque case a la couleur des coups qu’elle joue.
           </p>
         </div>
-        <div class="ring">
-          <canvas
-            id="ring"
-            width="880"
-            height="880"
-            tabindex="0"
-            role="application"
-            aria-label="Le cercle des coups. Cliquez une direction, ou visez avec les flèches, comme sur un cadran d’horloge, puis Entrée."
-          ></canvas>
-          <p class="unseen" id="aimText" aria-live="polite"></p>
+        <div class="side">
+          <div class="ring">
+            <canvas
+              id="ring"
+              width="880"
+              height="880"
+              tabindex="0"
+              role="application"
+              aria-label="Le cercle des coups. Glissez pour viser, relâchez pour jouer. Au clavier, visez avec les flèches, comme sur un cadran d’horloge, puis Entrée."
+            ></canvas>
+            <p class="unseen" id="aimText" aria-live="polite"></p>
+          </div>
+          <div class="brain foe" id="foe" hidden>
+            <canvas
+              id="brain"
+              width="208"
+              height="64"
+              role="img"
+              aria-label="Les 52 poids de votre adversaire"
+            ></canvas>
+            <p id="brainText">
+              Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
+            </p>
+          </div>
         </div>
         <div class="text outcome">
           <p class="result" id="duelText" aria-live="polite">
             Choisissez votre premier coup sur le cercle.
           </p>
           <ol class="rounds" id="rounds" aria-label="Points par manche"></ol>
-          <div class="bets" id="bets" hidden>
-            <p id="betsText"></p>
-            <div class="strip" id="strip" aria-hidden="true"></div>
-          </div>
+          <p class="note">
+            Au-dessus du trait, vous marquez. En dessous, il marque. Une manche
+            vaut 1&nbsp;point au plus.
+          </p>
           <div class="buttons">
             <button id="rematch" type="button">Rejouer contre lui</button>
             <button id="other" type="button">Un autre adversaire</button>
           </div>
         </div>
-        <div class="brain foe">
-          <canvas
-            id="brain"
-            width="208"
-            height="64"
-            role="img"
-            aria-label="Les 52 poids de votre adversaire"
-          ></canvas>
-          <p id="brainText">
-            Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
-          </p>
-        </div>
         <div class="double" id="double" hidden>
+          <div class="bets">
+            <p id="betsText"></p>
+            <div class="strip" id="strip" aria-hidden="true"></div>
+          </div>
           <div class="brain">
             <canvas
               id="doubleBrain"
@@ -289,7 +295,7 @@
               <button type="submit" id="copy">Copier le lien</button>
             </form>
             <p class="note" id="copied" aria-live="polite">
-              Qui ouvre ce lien peut lâcher votre double chez lui, ou
+              Qui ouvre ce lien peut lâcher votre double dans son monde, ou
               l’affronter.
             </p>
           </div>

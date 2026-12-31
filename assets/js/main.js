@@ -1,12 +1,12 @@
-import { STRIDE } from "./duel.js?v=8f2118e70c77";
-import { champion, explain, match } from "./fossils.js?v=8f2118e70c77";
-import { carve } from "./lettering.js?v=8f2118e70c77";
-import { INK, cellColor, css, wheel } from "./palette.js?v=8f2118e70c77";
-import { drawMatrix, drawSpark } from "./charts.js?v=8f2118e70c77";
-import { decode } from "./double.js?v=8f2118e70c77";
-import { createPlay } from "./play.js?v=8f2118e70c77";
-import { DEFAULTS, createCpuWorld } from "./world.js?v=8f2118e70c77";
-import { createGpuWorld } from "./world-gpu.js?v=8f2118e70c77";
+import { STRIDE } from "./duel.js?v=a08893c1a459";
+import { champion, explain, match } from "./fossils.js?v=a08893c1a459";
+import { carve } from "./lettering.js?v=a08893c1a459";
+import { INK, cellColor } from "./palette.js?v=a08893c1a459";
+import { drawMatrix, drawSpark } from "./charts.js?v=a08893c1a459";
+import { PLACES, createDoubles, story } from "./doubles.js?v=a08893c1a459";
+import { createPlay } from "./play.js?v=a08893c1a459";
+import { DEFAULTS, createCpuWorld } from "./world.js?v=a08893c1a459";
+import { createGpuWorld } from "./world-gpu.js?v=a08893c1a459";
 const $ = (id) => document.getElementById(id);
 const num = (n) => Math.round(n).toLocaleString("fr-FR");
 const percent = (v) => v > 0 && v < 0.01 ? "< 1 %" : `${Math.round(v * 100)} %`;
@@ -16,16 +16,14 @@ const MAX_ERAS = 24;
 const FIRST_SPAN = 240;
 const TRIAL_LENGTH = 480;
 const TRIAL_EVERY = 8;
-/** Beaucoup de lignées s’éteignent en moins de vingt générations : on les suit au ralenti. */
+/** Beaucoup de lignées s’éteignent très vite : on suit les premières générations au ralenti. */
 const TRIAL_START = 64;
 const stage = $("stage"), panel = $("panel"), tiles = $("tiles"), matrixCanvas = $("matrix");
 let canvas = $("world");
 const params = { ...DEFAULTS };
 let world, wall, living = [], cell = 4, eras = [], 
 /** Deux tournois séparés ; null tant que le duel n’a pas été joué. */
-results = [[], []], span = FIRST_SPAN, chosen = null, 
-/** Celui du visiteur, et celui reçu par un lien. */
-doubles = {}, trial = null, nextTag = 1, running = true, fast = false, grid = null;
+results = [[], []], span = FIRST_SPAN, chosen = null, trial = null, nextTag = 1, running = true, fast = false, grid = null;
 // ---------------------------------------------------------------- Le monde
 function build() {
     const width = stage.clientWidth, height = stage.clientHeight -
@@ -111,10 +109,9 @@ function restart() {
     eras = [];
     results = [[], []];
     span = world.kind === "gpu" ? FIRST_SPAN : FIRST_SPAN / 4;
-    if (chosen && "time" in chosen)
-        chosen = null;
+    chosen = null;
     trial = null;
-    tiles.replaceChildren(...Object.values(doubles).map((d) => d.tile));
+    tiles.replaceChildren(...doubles.tiles());
     tell("Laissez-leur quelques secondes pour former des empires.");
     $("split").hidden = true;
     $("result").textContent = "Le tournoi commence avec la quatrième époque.";
@@ -151,7 +148,9 @@ function keepEra() {
         m.forEach((row) => row.push(null));
         m.push(eras.map((_, i) => (i === eras.length - 1 ? 0 : null)));
     }
-    if (eras.length <= 2 && !(chosen && "who" in chosen))
+    if (doubles.chosen())
+        return;
+    if (eras.length <= 2)
         choose(era, true);
     if (eras.length === 2 && !trial)
         tell(invitation());
@@ -160,7 +159,7 @@ function keepEra() {
 function thin() {
     const keep = (_, i) => i % 2 === 0;
     eras.filter((e, i) => !keep(e, i)).forEach((e) => e.tile.remove());
-    if (chosen && "time" in chosen && !eras.filter(keep).includes(chosen))
+    if (chosen && !eras.filter(keep).includes(chosen) && !doubles.chosen())
         choose(eras[2]);
     eras = eras.filter(keep);
     results = results.map((m) => m.filter(keep).map((row) => row.filter(keep)));
@@ -183,53 +182,19 @@ function openPlace(size) {
     }
     return best;
 }
-function choose(pick, silent = false) {
-    chosen = pick;
-    for (const e of [...eras, ...Object.values(doubles)])
-        e.tile.setAttribute("aria-pressed", String(e === pick));
-    pick.tile.setAttribute("aria-pressed", "true");
-    const isDouble = "who" in pick;
-    $("wake").textContent = isDouble ? "Le lâcher ici" : "Réveiller un ancêtre";
-    $("toDuel").hidden = !isDouble;
-    $("toDuel").textContent =
-        pick === doubles.guest ? "Le défier en duel" : "Retour au duel";
+function choose(era, silent = false) {
+    doubles.leave();
+    chosen = era;
+    for (const e of eras)
+        e.tile.setAttribute("aria-pressed", String(e === era));
+    era.tile.setAttribute("aria-pressed", "true");
     if (!silent && (!trial || trial.done)) {
         trial = null;
         tell(invitation());
     }
 }
-const invitation = () => `Cliquez n’importe où dans le monde : vous y ` +
-    ("who" in chosen
-        ? `lâcherez ${chosen.who}.`
-        : `réveillerez le meilleur duelliste de la génération ${num(chosen.time)}.`);
-/** Range un double à gauche des époques. Il a la couleur de son premier coup. */
-function keepDouble(owner, genome, who = "", label = "") {
-    const old = doubles[owner];
-    old?.tile.remove();
-    delete doubles[owner];
-    if (!genome) {
-        if (chosen === old && eras.length)
-            choose(eras[0]);
-        return;
-    }
-    const tile = document.createElement("button"), picture = document.createElement("canvas"), c = picture.getContext("2d"), double = { genome, who, tile };
-    picture.width = picture.height = 22;
-    c.fillStyle = css(wheel(Math.atan2(genome[49], genome[48])));
-    c.fillRect(0, 0, 22, 22);
-    tile.type = "button";
-    tile.className = "someone";
-    tile.append(picture, label);
-    tile.setAttribute("aria-label", `Choisir ${who}`);
-    tile.setAttribute("aria-pressed", "false");
-    tile.addEventListener("click", () => choose(double));
-    tiles.prepend(tile);
-    doubles[owner] = double;
-    if (chosen === old && old)
-        choose(double, true);
-}
+const invitation = () => `Cliquez n’importe où dans le monde : vous y réveillerez le meilleur duelliste de la génération ${num(chosen.time)}.`;
 // ------------------------------------------------------- Le réveil
-/** « de votre ancêtre », « du double de Léa ». */
-const of = (who) => `de ${who}`.replace(/^de le /, "du ");
 function tell(message) {
     $("trial").hidden = true;
     $("hint").hidden = false;
@@ -237,22 +202,27 @@ function tell(message) {
 }
 function onWorldClick(e) {
     const r = canvas.getBoundingClientRect();
-    wake((e.clientX - r.left) / cell, (e.clientY - r.top) / cell);
+    wake([[(e.clientX - r.left) / cell, (e.clientY - r.top) / cell]]);
 }
-function wake(x, y) {
-    if (!chosen)
+/** Réveille le meilleur de l’époque choisie, ou lâche le double choisi. */
+function wake(places) {
+    const double = doubles.chosen(), fighters = double?.genome ?? chosen?.fighters;
+    if (!fighters)
         return;
-    if (wall[Math.floor(y) * world.w + Math.floor(x)])
+    places = places.filter(([x, y]) => !wall[Math.floor(y) * world.w + Math.floor(x)]);
+    if (!places.length)
         return;
-    const isDouble = "who" in chosen, who = isDouble ? chosen.who : "votre ancêtre", { genome, wins } = champion("who" in chosen ? chosen.genome : chosen.fighters, sample(), params.rounds);
+    const { genome, wins } = champion(fighters, sample(), params.rounds);
     const tag = nextTag++;
     if (nextTag > 2000)
         nextTag = 1;
-    world.drop(genome, x, y, Math.max(3, Math.sqrt(living.length) / 19), tag);
+    const radius = Math.max(3, Math.sqrt(living.length) / 19);
+    for (const [x, y] of places)
+        world.drop(genome, x, y, places.length > 1 ? radius * 0.6 : radius, tag);
     trial = {
         tag,
-        who,
-        era: "time" in chosen ? chosen.time : null,
+        who: double?.who ?? null,
+        era: chosen?.time ?? 0,
         wins,
         born: world.time,
         shares: [],
@@ -261,14 +231,16 @@ function wake(x, y) {
     };
     $("hint").hidden = true;
     $("trial").hidden = false;
-    $("news").textContent = isDouble
-        ? `Dans le monde : ${who}, sur un petit disque.`
-        : "Votre ancêtre est réveillé.";
+    $("news").textContent = double
+        ? "Le double est dans le monde."
+        : "L’ancêtre est réveillé.";
+    if (double)
+        $("wake").textContent = "Le relâcher";
     if (!running)
         setRunning(true);
     measure();
 }
-/** La part du monde qui descend du réseau réveillé ou lâché. */
+/** La part du monde qui descend de l’ancêtre réveillé. */
 function measure() {
     if (!trial)
         return;
@@ -282,24 +254,29 @@ function measure() {
     const age = world.time - trial.born, peak = (trial.peak = Math.max(trial.peak, share));
     if (age % TRIAL_EVERY === 0 || !n)
         trial.shares.push(share);
-    const since = `${num(age)} générations`, record = `Il gagnait ${trial.wins > 0.5 ? "pourtant " : ""}${percent(trial.wins)} de ses duels contre le présent.`;
-    let text = `du monde descend ${of(trial.who)}, ${since} après son ${trial.era === null ? "arrivée" : "réveil"}`;
+    let text = `du monde descend de votre ancêtre, ${num(age)} générations après son réveil`;
     if (n === 0) {
         trial.done = true;
         text =
             peak >= 0.05
-                ? `Éteint après ${since}. Il a pourtant tenu jusqu’à ${percent(peak)} du monde.`
-                : `Éteint après ${since}. ${record}`;
+                ? `Éteint après ${num(age)} générations. Il a pourtant tenu jusqu’à ${percent(peak)} du monde.`
+                : `Éteint après ${num(age)} générations. Il gagnait pourtant ${percent(trial.wins)} de ses duels contre le présent.`;
     }
     else if (age >= TRIAL_LENGTH) {
         trial.done = true;
         text =
-            share < 0.1
-                ? `du monde : il survit, sans conquérir. Il gagnait ${percent(trial.wins)} de ses duels ${trial.era === null ? "à son arrivée" : "au réveil"}.`
-                : trial.era === null
-                    ? `du monde descend ${of(trial.who)}. Il s’est fait un empire.`
-                    : `du monde lui appartient. Venu de la génération ${num(trial.era)}, il s’est refait un empire.`;
+            share >= 0.1
+                ? `du monde lui appartient. Venu de la génération ${num(trial.era)}, il s’est refait un empire.`
+                : `du monde : il survit, sans conquérir. Il gagnait ${percent(trial.wins)} de ses duels au réveil.`;
     }
+    if (trial.who)
+        text = story(trial.who, {
+            age,
+            share,
+            peak,
+            wins: trial.wins,
+            over: trial.done,
+        });
     if (trial.done)
         $("news").textContent = `${percent(share)} : ${text}`;
     $("shareText").textContent = text;
@@ -410,14 +387,12 @@ $("rate").addEventListener("input", (e) => {
     $("rateOut").textContent = k < 1 ? `÷ ${1 / k}` : `× ${k}`;
 });
 $("wake").addEventListener("click", () => {
-    // Au clavier ou sans viser : un endroit au hasard, loin des bords des murs.
-    const [x, y] = openPlace(20);
-    wake(x + 10, y + 10);
-});
-$("toDuel").addEventListener("click", () => {
-    if (chosen && chosen === doubles.guest)
-        play.challenge(chosen.genome, `C’est ${chosen.who}.`);
-    play.look();
+    // Au clavier ou sans viser : au hasard, loin des bords des murs.
+    const count = doubles.chosen() ? PLACES : 1, room = count > 1 ? 8 : 20;
+    wake(Array.from({ length: count }, () => {
+        const [x, y] = openPlace(room);
+        return [x + room / 2, y + room / 2];
+    }));
 });
 $("toTop").addEventListener("click", () => {
     $("laws").open = true;
@@ -443,8 +418,20 @@ catch {
     // Stockage refusé par le navigateur : il n’y a rien à récupérer.
 }
 // ------------------------------------------------------------- La boucle
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const play = createPlay(DEFAULTS.rounds, () => {
+const doubles = createDoubles({
+    tiles,
+    picked(message) {
+        trial = null;
+        for (const e of eras)
+            e.tile.setAttribute("aria-pressed", "false");
+        tell(message);
+    },
+    dropped: () => eras.length && choose(eras[0]),
+    wake: () => $("wake").click(),
+    challenge: (genome, label) => play.challenge(genome, label),
+    look: () => play.look(),
+});
+const ancestor = () => {
     const era = eras[Math.floor(Math.random() * eras.length)];
     if (!era)
         return null;
@@ -453,37 +440,8 @@ const play = createPlay(DEFAULTS.rounds, () => {
         genome: era.fighters.slice(k, k + STRIDE),
         label: `Il vient de la génération ${num(era.time)}.`,
     };
-}, {
-    learned: (genome) => keepDouble("mine", genome, "votre double", "vous"),
-    release() {
-        if (!doubles.mine)
-            return;
-        trial = null;
-        choose(doubles.mine);
-        $("wake").focus({ preventScroll: true });
-        const far = scrollY > 0 && !calm.matches;
-        scrollTo({ top: 0, behavior: far ? "smooth" : "auto" });
-        // Le lâcher attend la fin du défilement, pour être vu.
-        setTimeout(() => $("wake").click(), far ? 1000 : 0);
-    },
-});
-/** Un lien partagé porte un double après son # : il accueille le visiteur. */
-function welcome() {
-    const guest = decode(location.hash);
-    if (!guest)
-        return;
-    const name = guest.name, from = /^[aeiouyàâäéèêëîïôöùûü]/i.test(name) ? `d’${name}` : `de ${name}`;
-    keepDouble("guest", guest.genome, name ? `le double ${from}` : "le double reçu", name || "reçu");
-    trial = null;
-    choose(doubles.guest, true);
-    tell((name ? `Voici le double ${from}` : "On vous envoie un double") +
-        ` : un réseau qui a appris à jouer comme ${name || "quelqu’un"}. Lâchez-le dans ce monde, ou affrontez-le.`);
-}
-addEventListener("hashchange", () => {
-    welcome();
-    if (doubles.guest && decode(location.hash))
-        scrollTo({ top: 0 });
-});
+};
+const play = createPlay(DEFAULTS.rounds, ancestor, doubles);
 let drawSamples = () => { };
 let before = 0, owed = 0, slow = 0;
 function frame(now) {
@@ -494,8 +452,10 @@ function frame(now) {
     slow = slow * 0.95 + (dt > 45 ? 0.05 : 0);
     if (running && !(slow > 0.5 && Math.random() < 0.6)) {
         const most = world.kind === "cpu" ? 1 : fast ? 8 : 2;
-        const age = trial && !trial.done ? world.time - trial.born : Infinity, pace = world.kind === "cpu" ? 12 : fast ? 480 : 60;
-        owed = Math.min(most, owed + (dt / 1000) * (fast ? pace : Math.min(pace, 5 + age / 2)));
+        const age = trial && !trial.done && !fast ? world.time - trial.born : 1000;
+        owed = Math.min(most, owed +
+            (dt / 1000) *
+                Math.min(5 + age / 2, world.kind === "cpu" ? 12 : fast ? 480 : 60));
         while (owed >= 1) {
             owed--;
             world.step(params);
@@ -558,7 +518,7 @@ function fit() {
         return;
     size = `${w}x${h}`;
     build();
-    if (!calm.matches)
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
         return;
     // Animations réduites : un monde déjà formé, à l'arrêt. Réveiller un ancêtre le relance.
     for (let k = 0; k < 2 * FIRST_SPAN; k++) {
@@ -581,7 +541,7 @@ Promise.race([
     models();
     play.redraw();
     fit();
-    welcome();
+    doubles.welcome();
     if (world.kind === "gpu")
         drawSamples = samples();
     else
