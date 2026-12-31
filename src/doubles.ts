@@ -31,7 +31,8 @@ export function createDoubles(host: {
   look(): void;
 }) {
   const all: { mine?: Double; guest?: Double } = {};
-  let chosen: Double | null = null;
+  let chosen: Double | null = null,
+    leaving = 0;
 
   const mark = () =>
     Object.values(all).forEach((d) =>
@@ -65,6 +66,7 @@ export function createDoubles(host: {
     tile.setAttribute("aria-label", t.choose(d.who));
     tile.addEventListener("click", () => pick(d, t.how(d.who, PLACES)));
     if (old) old.tile.replaceWith(tile);
+    else if (owner === "mine" && all.guest) all.guest.tile.after(tile);
     else host.tiles.prepend(tile);
     all[owner] = d;
     if (old && chosen === old) chosen = d;
@@ -83,6 +85,8 @@ export function createDoubles(host: {
     const guest = decode(location.hash);
     if (!guest) return false;
     const { genome, name } = guest;
+    // Il suit le visiteur dans l'autre langue.
+    $<HTMLAnchorElement>("lang").hash = location.hash;
     pick(
       keep("guest", { genome, who: t.guest(name) }, name || t.unnamed),
       t.welcome(name),
@@ -102,7 +106,7 @@ export function createDoubles(host: {
       $("wake").textContent = t.wake;
       $("toDuel").hidden = true;
     },
-    tiles: () => Object.values(all).map((d) => d.tile),
+    tiles: () => [all.guest, all.mine].flatMap((d) => (d ? [d.tile] : [])),
     welcome,
     /** Le double du visiteur a changé, ou n’existe plus. */
     learned(genome: Float32Array | null) {
@@ -121,7 +125,9 @@ export function createDoubles(host: {
       const far =
         scrollY > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
       scrollTo({ top: 0, behavior: far ? "smooth" : "auto" });
-      setTimeout(host.wake, far ? 1000 : 0);
+      // Un double clic ne le lâche qu'une fois.
+      clearTimeout(leaving);
+      leaving = window.setTimeout(host.wake, far ? 1000 : 0);
     },
   };
 }

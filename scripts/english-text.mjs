@@ -113,8 +113,10 @@ export const EN = {
   "Copier, c’est parfois se tromper": "Copies sometimes go wrong",
   "De rares poids changent au passage. Rien d’autre n’invente de nouvelles stratégies.":
     "A few weights change along the way. Nothing else invents new strategies.",
-  "Les spirales, les empires et les enclaves ne sont écrits nulle part. Voici le même monde trois fois. Une seule loi change\u00a0: jusqu’où l’on peut attaquer.":
-    "The spirals, the empires and the enclaves are written nowhere. Here is the same world three times. Only one law changes: how far you can attack.",
+  "Les spirales, les empires et les enclaves ne sont écrits nulle part.":
+    "The spirals, the empires and the enclaves are written nowhere.",
+  "Voici le même monde trois fois. Une seule loi change\u00a0: jusqu’où l’on peut attaquer.":
+    "Here is the same world three times. Only one law changes: how far you can attack.",
   "Un monde en labyrinthes": "A world of mazes",
   "Portée 1.": "Range 1.",
   "Des labyrinthes.": "Mazes.",

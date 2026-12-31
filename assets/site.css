@@ -61,6 +61,9 @@ canvas {
   outline: 3px solid var(--lose);
   outline-offset: 3px;
 }
+#tournoi:focus {
+  outline: none;
+}
 .stage :focus-visible,
 .bar :focus-visible {
   outline-color: #fff;
@@ -146,8 +149,21 @@ button {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Un long prénom prend sa place sur la courbe, jamais sur les boutons. */
+#trial:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+.share,
+.acts {
+  flex-shrink: 0;
+}
 #spark {
   width: 100%;
+  min-height: 0;
+  flex-shrink: 1;
   height: 40px;
   margin-top: 6px;
 }
@@ -271,6 +287,9 @@ button {
   width: 50px;
   padding-right: 6px;
   background: var(--ink);
+}
+.tiles .someone + .someone {
+  left: 54px;
 }
 .someone span {
   display: block;
@@ -865,6 +884,12 @@ footer button {
     margin-top: 76px;
   }
 }
+@media (max-width: 340px) {
+  .acts button {
+    padding-inline: 0.5rem;
+    font-size: 0.88rem;
+  }
+}
 /* Écrans bas : ordinateur portable avec les barres du navigateur, téléphone couché. */
 @media (max-height: 760px) and (min-width: 861px) {
   .panel {
@@ -877,6 +902,10 @@ footer button {
   .now {
     height: 158px;
     margin-top: 10px;
+  }
+  #spark {
+    height: 24px;
+    margin-top: 2px;
   }
   #hint {
     font-size: 0.94rem;
@@ -891,6 +920,14 @@ footer button {
     width: 330px;
     top: 0;
     padding: 14px 18px 4px 20px;
+  }
+  /* Le panneau occupe déjà toute la hauteur : le texte peut s'étendre. */
+  .now {
+    height: auto;
+  }
+  .acts button {
+    padding-inline: 0.7rem;
+    white-space: nowrap;
   }
   .lead {
     font-size: 1.05rem;

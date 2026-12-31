@@ -269,10 +269,11 @@ const VERSION = "1";
 export const cleanName = (s: string) =>
   s
     .normalize("NFC")
-    .replace(/[^\p{L} '’-]/gu, "")
+    .replace(/[^\p{L}\p{M} '’-]/gu, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 20)
+    // Par caractère entier : une moitié de caractère ne tient pas dans une adresse.
+    .replace(/^(.{20}).*$/u, "$1")
     .trim();
 
 /** Les 52 poids sur un octet chacun, après le # d'une adresse : 72 caractères. */

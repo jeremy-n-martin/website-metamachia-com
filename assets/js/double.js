@@ -4,7 +4,7 @@
 // Les poids sont calculés directement, sans descente de gradient. Sur des joueurs
 // simulés, corriger ensuite les 52 poids par gradient faisait moins bien tant qu'il
 // y avait moins de cent manches : trop de poids, trop peu d'exemples.
-import { LIMIT, STRIDE, WEIGHTS, open, think } from "./duel.js?v=54b7525a0570";
+import { LIMIT, STRIDE, WEIGHTS, open, think } from "./duel.js?v=e2a1d29a32e9";
 const TURN = 2 * Math.PI;
 /** Un pari porte sur un quart de cercle : au hasard, il est juste une fois sur quatre. */
 export const BET = TURN / 4;
@@ -213,10 +213,11 @@ const VERSION = "1";
 /** Un nom vient d'un lien écrit par n'importe qui : des lettres, et rien d'autre. */
 export const cleanName = (s) => s
     .normalize("NFC")
-    .replace(/[^\p{L} '’-]/gu, "")
+    .replace(/[^\p{L}\p{M} '’-]/gu, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 20)
+    // Par caractère entier : une moitié de caractère ne tient pas dans une adresse.
+    .replace(/^(.{20}).*$/u, "$1")
     .trim();
 /** Les 52 poids sur un octet chacun, après le # d'une adresse : 72 caractères. */
 export function encode(g, name = "") {

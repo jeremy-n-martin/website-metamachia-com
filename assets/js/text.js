@@ -22,8 +22,11 @@ const fr = {
     survived: (wins) => `du monde : il survit, sans conquérir. Il gagnait ${wins} de ses duels au réveil.`,
     pause: "Pause",
     resume: "Reprendre",
-    waiting: (n, all) => `Verdict à la ${all}e époque. ${n ? `Encore ${n}` : "Encore une"}.`,
+    waiting: (n, all) => n > 0
+        ? `Verdict à la ${all}e époque. Encore ${n > 1 ? n : "une"}.`
+        : "Le tournoi se joue.",
     teaser: "Deviennent-ils meilleurs ? Verdict dans quelques secondes",
+    halted: "Deviennent-ils meilleurs ? Relancez le monde pour le savoir",
     verdict: {
         progress: "Il progresse.",
         cycles: "Il tourne en rond.",
@@ -79,6 +82,7 @@ const fr = {
     roundBar: (n, v) => `Manche ${n} : ${v}`,
     won: (sum, max) => `Duel gagné, ${sum} sur ${max}. Dans le monde, vous prendriez l’avantage sur sa case.`,
     lost: (sum, max) => `Duel perdu, ${sum} sur ${max}. Il n’a que 52 nombres pour jouer.`,
+    even: (sum, max) => `Duel nul, ${sum} sur ${max}.`,
     enters: (n, v) => `Manche ${n} : ${v}. Un second réseau, votre double, parie maintenant sur vos coups.`,
     round: (n, who, v, sum, max) => `Manche ${n} : ${who > 0 ? "vous marquez" : who < 0 ? "il marque" : "égalité"} (${v}). Total ${sum} sur ${max}.`,
     foreseen: " Votre double l’avait prévu.",
@@ -122,8 +126,11 @@ const en = {
     survived: (wins) => `of the world: it survives without conquering. It won ${wins} of its duels on waking.`,
     pause: "Pause",
     resume: "Resume",
-    waiting: (n, all) => `Verdict at era ${all}. ${n ? `${n} to go` : "One to go"}.`,
+    waiting: (n, all) => n > 0
+        ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go.`
+        : "The tournament is being played.",
     teaser: "Are they getting better? Verdict in a few seconds",
+    halted: "Are they getting better? Resume the world to find out",
     verdict: {
         progress: "It is making progress.",
         cycles: "It is going round in circles.",
@@ -178,6 +185,7 @@ const en = {
     roundBar: (n, v) => `Round ${n}: ${v}`,
     won: (sum, max) => `Duel won, ${sum} out of ${max}. In the world, you would have the edge on its square.`,
     lost: (sum, max) => `Duel lost, ${sum} out of ${max}. It has only 52 numbers to play with.`,
+    even: (sum, max) => `Drawn duel, ${sum} out of ${max}.`,
     enters: (n, v) => `Round ${n}: ${v}. A second network, your double, now bets on your moves.`,
     round: (n, who, v, sum, max) => `Round ${n}: ${who > 0 ? "you score" : who < 0 ? "it scores" : "a draw"} (${v}). Total ${sum} out of ${max}.`,
     foreseen: " Your double saw it coming.",

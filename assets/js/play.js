@@ -1,11 +1,11 @@
 // Le duel jouable : le visiteur prend la place d’un réseau, et un second réseau
 // apprend à jouer comme lui. Voir double.ts pour l’apprentissage.
-import { open, points, think } from "./duel.js?v=54b7525a0570";
-import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=54b7525a0570";
-import { drawWeights } from "./charts.js?v=54b7525a0570";
-import { PLACES } from "./doubles.js?v=54b7525a0570";
-import { css, wheel } from "./palette.js?v=54b7525a0570";
-import { t } from "./text.js?v=54b7525a0570";
+import { open, points, think } from "./duel.js?v=e2a1d29a32e9";
+import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=e2a1d29a32e9";
+import { drawWeights } from "./charts.js?v=e2a1d29a32e9";
+import { PLACES } from "./doubles.js?v=e2a1d29a32e9";
+import { css, wheel } from "./palette.js?v=e2a1d29a32e9";
+import { t } from "./text.js?v=e2a1d29a32e9";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 const INK = "#150f1f", PAPER = "#eceaf2";
@@ -196,8 +196,10 @@ export function createPlay(rounds, opponent, world) {
         }));
         const sum = played.reduce((a, b) => a + b, 0);
         const n = played.length, bet = n ? now.bet[n - 1] : null;
-        if (over())
-            text.textContent = (sum > 0 ? t.won : t.lost)(fmt(sum), rounds);
+        if (over()) {
+            const end = Math.abs(sum) < 0.05 ? t.even : sum > 0 ? t.won : t.lost;
+            text.textContent = end(fmt(sum), rounds);
+        }
         else if (n) {
             const v = played[n - 1], who = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
             text.textContent =
@@ -360,17 +362,21 @@ export function createPlay(rounds, opponent, world) {
             aim = null;
             draw();
         });
+    /** Au clavier, on part de ce que montre le cercle : la visée, le dernier coup, l'exemple. */
+    const from = () => aim ?? (played.length ? Math.atan2(me[1], me[0]) : EXAMPLE);
     ring.addEventListener("keydown", (e) => {
         const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (step && !over()) {
-            aim = (aim ?? Math.atan2(me[1], me[0])) + (step * TURN) / 24;
+            aim = from() + (step * TURN) / 24;
             draw();
             $("aimText").textContent = name(aim);
         }
         else if (e.key === "Enter" || e.key === " ") {
-            if (over())
+            e.preventDefault();
+            // Une touche gardée enfoncée ne joue pas tout le duel.
+            if (over() || e.repeat)
                 return;
-            play(aim ?? Math.atan2(me[1], me[0]));
+            play(from());
             const k = now.you.length - 1;
             $("aimText").textContent = t.both(name(now.you[k]), name(now.it[k]));
         }
@@ -407,6 +413,7 @@ export function createPlay(rounds, opponent, world) {
         remember(games);
         world.learned(null);
         restart();
+        ring.focus({ preventScroll: true });
     });
     show();
     if (seen() >= READY)

@@ -1,9 +1,14 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 // A shared content fingerprint prevents mixed versions of the browser's modules.
 const root = "assets/js";
+// Un module supprimé de src/ ne laisse pas sa version compilée derrière lui.
+const sources = await readdir("src", { recursive: true });
+for (const n of await readdir(root, { recursive: true }))
+  if (n.endsWith(".js") && !sources.includes(n.replace(/\.js$/, ".ts")))
+    await rm(join(root, n));
 const names = (await readdir(root, { recursive: true }))
   .filter((n) => n.endsWith(".js"))
   .map((n) => n.replaceAll("\\", "/"))

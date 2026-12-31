@@ -163,6 +163,12 @@ test("un lien abîmé ou hostile est ignoré", () => {
     "b onclickxLéab httpa",
   );
   assert.equal(cleanName("  \u202e<>\u0000 "), "");
+  assert.equal(cleanName("हिन्दी"), "हिन्दी");
+  assert.equal(cleanName("𠮷".repeat(30)), "𠮷".repeat(20));
+  assert.equal(
+    decode("#" + encode(network(makeRng(4)), "𠮷".repeat(30)))!.name,
+    "𠮷".repeat(20),
+  );
   assert.equal(decode("#" + good + "&nom=%E0%A4%A")!.name, "A");
 });
 

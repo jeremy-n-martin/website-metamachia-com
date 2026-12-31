@@ -17,4 +17,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Verify committed browser build
-        run: git diff --exit-code -- assets/js index.html en
+        run: |
+          git status --porcelain -- assets/js index.html en
+          test -z "$(git status --porcelain -- assets/js index.html en)"

@@ -1,13 +1,13 @@
-import { STRIDE } from "./duel.js?v=54b7525a0570";
-import { champion, explain, match } from "./fossils.js?v=54b7525a0570";
-import { carve } from "./lettering.js?v=54b7525a0570";
-import { INK, cellColor } from "./palette.js?v=54b7525a0570";
-import { drawMatrix, drawSpark } from "./charts.js?v=54b7525a0570";
-import { PLACES, createDoubles } from "./doubles.js?v=54b7525a0570";
-import { createPlay } from "./play.js?v=54b7525a0570";
-import { num, percent, t } from "./text.js?v=54b7525a0570";
-import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=54b7525a0570";
-import { createGpuWorld } from "./world-gpu.js?v=54b7525a0570";
+import { STRIDE } from "./duel.js?v=e2a1d29a32e9";
+import { champion, explain, match } from "./fossils.js?v=e2a1d29a32e9";
+import { carve } from "./lettering.js?v=e2a1d29a32e9";
+import { INK, cellColor } from "./palette.js?v=e2a1d29a32e9";
+import { drawMatrix, drawSpark } from "./charts.js?v=e2a1d29a32e9";
+import { PLACES, createDoubles } from "./doubles.js?v=e2a1d29a32e9";
+import { createPlay } from "./play.js?v=e2a1d29a32e9";
+import { num, percent, t } from "./text.js?v=e2a1d29a32e9";
+import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=e2a1d29a32e9";
+import { createGpuWorld } from "./world-gpu.js?v=e2a1d29a32e9";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -28,10 +28,12 @@ results = [[], []], span = FIRST_SPAN, chosen = null, trial = null, nextTag = 1,
 /** Générations à faire naître d'un coup, sans les montrer. */
 hurry = 0, 
 /** Heure de la dernière image. */
-before = 0, opened = Infinity, grid = null;
+before = 0, 
+/** L'époque choisie l'a été par le visiteur, pas par le site. */
+handpicked = false, opened = Infinity, grid = null;
 // ---------------------------------------------------------------- Le monde
 function build(keep = false) {
-    const width = stage.clientWidth, height = stage.clientHeight, saved = keep && world?.kind === "gpu" ? world.save() : null, oldWall = wall;
+    const width = stage.clientWidth, height = stage.clientHeight, saved = keep && world ? world.save() : null, oldWall = wall, kind = world?.kind;
     // Un monde trop petit finit avalé par un seul empire : les cases y sont plus fines.
     const narrow = width < 700 || height < 420;
     cell = narrow ? 2 : 4;
@@ -67,8 +69,8 @@ function build(keep = false) {
     }
     world = made ?? slowWorld(seed);
     $("count").textContent = num(living.length);
-    if (saved && made) {
-        world.load(replant(saved, oldWall, w, h, wall));
+    if (saved && world.kind === kind) {
+        world.load(replant(saved, oldWall, world.w, world.h, wall));
         paintMatrix();
     }
     else
@@ -133,15 +135,22 @@ function restart() {
     results = [[], []];
     span = world.kind === "gpu" ? FIRST_SPAN : FIRST_SPAN / 4;
     chosen = null;
+    handpicked = false;
     trial = null;
     tiles.replaceChildren(...doubles.tiles());
     laws = 0;
     opened = before;
     tell(t.rules);
     $("split").hidden = true;
+    setRunning(true);
     paintMatrix();
     world.draw(0);
     keepEra();
+    if (!still)
+        return;
+    // Animations réduites : on montre un monde déjà formé, à l'arrêt.
+    hurry = world.kind === "gpu" ? (ENOUGH + 1) * span : 2 * span;
+    tell(t.forming);
 }
 const cellAt = (i) => [
     i % world.w,
@@ -177,7 +186,7 @@ function keepEra() {
         m.forEach((row) => row.push(null));
         m.push(eras.map((_, i) => (i === eras.length - 1 ? 0 : null)));
     }
-    if (eras.length <= 2 && !doubles.chosen())
+    if (eras.length <= 2 && !handpicked && !doubles.chosen())
         choose(era, true);
 }
 /** Quand la frise est pleine, on garde une époque sur deux et on espace les suivantes. */
@@ -190,6 +199,7 @@ function thin() {
     eras = eras.filter(keep);
     results = results.map((m) => m.filter(keep).map((row) => row.filter(keep)));
     span *= 2;
+    eras.forEach((e, i) => e.tile.classList.toggle("changed", i > 0 && eras[i - 1].laws !== e.laws));
 }
 /** Un carré sans mur, pour l’image d’une époque. */
 function openPlace(size) {
@@ -213,6 +223,7 @@ function choose(era, silent = false) {
     if (chosen && chosen !== era && !eras.includes(chosen))
         chosen.tile.remove();
     chosen = era;
+    handpicked = !silent;
     for (const e of eras)
         e.tile.setAttribute("aria-pressed", String(e === era));
     era.tile.setAttribute("aria-pressed", "true");
@@ -400,13 +411,15 @@ const mean = (i, j) => {
 function paintMatrix() {
     const n = eras.length, all = eras.map((_, i) => eras.map((_, j) => mean(i, j)));
     grid = drawMatrix(matrixCanvas, all.length ? all : [[null]], eras.length ? eras.map((e) => num(e.time)) : [""], eras.flatMap((e, i) => (i && eras[i - 1].laws !== e.laws ? [i] : [])));
+    if ($("table").closest("details").open)
+        paintTable();
     const waiting = n < ENOUGH || all.flat().includes(null);
     if (waiting && !$("split").hidden)
         return;
     const shares = !waiting && explain(results[0], results[1]);
     if (!shares) {
         $("result").textContent = t.waiting(ENOUGH - n, ENOUGH);
-        $("verdict").firstElementChild.textContent = t.teaser;
+        tease();
         return;
     }
     $("split").hidden = false;
@@ -425,8 +438,11 @@ function paintMatrix() {
         .filter(Boolean)
         .join(" ");
     $("verdict").firstElementChild.textContent = t.short[verdict];
-    if ($("table").closest("details").open)
-        paintTable();
+}
+/** Sans verdict, le lien dit quand il viendra : un monde arrêté n'en donnera pas. */
+function tease() {
+    if ($("split").hidden)
+        $("verdict").firstElementChild.textContent = running ? t.teaser : t.halted;
 }
 function paintTable() {
     const table = document.createElement("table"), head = table.insertRow();
@@ -467,6 +483,7 @@ matrixCanvas.addEventListener("pointerleave", () => ($("tip").hidden = true));
 function setRunning(on) {
     running = on;
     $("pause").textContent = on ? t.pause : t.resume;
+    tease();
 }
 $("pause").addEventListener("click", () => setRunning(!running));
 $("speed").addEventListener("click", () => {
@@ -475,7 +492,6 @@ $("speed").addEventListener("click", () => {
 });
 $("again").addEventListener("click", () => {
     world.reset((Math.random() * 2 ** 32) >>> 0);
-    setRunning(true);
     restart();
 });
 /** Les époques suivantes seront nées sous d'autres lois : la frise le marque. */
@@ -511,12 +527,17 @@ $("wake").addEventListener("click", () => {
         return [x + 4, y + 4];
     }), false, ready);
 });
-// Le double reçu par un lien suit le visiteur dans l'autre langue.
-$("lang").addEventListener("click", (e) => {
-    e.currentTarget.hash = location.hash;
+// Sans toucher à l'adresse : elle porte peut-être un double, que « Retour » relancerait.
+$("verdict").addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+        return;
+    e.preventDefault();
+    $("tournoi").scrollIntoView({ behavior: still ? "auto" : "smooth" });
+    $("tournoi").focus({ preventScroll: true });
 });
 $("toTop").addEventListener("click", () => {
     $("laws").open = true;
+    $("reach").focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
 $("table").closest("details").addEventListener("toggle", paintTable);
@@ -543,6 +564,7 @@ const doubles = createDoubles({
     tiles,
     picked(message) {
         trial = null;
+        chosen?.tile.setAttribute("aria-pressed", "false");
         for (const e of eras)
             e.tile.setAttribute("aria-pressed", "false");
         tell(message);
@@ -600,7 +622,11 @@ function frame(now) {
         if (hurry > 0)
             return;
         setRunning(false);
-        tell(t.still);
+        // Un double reçu ou une époque choisie pendant ce temps gardent leur message.
+        if ($("hint").textContent === t.forming) {
+            const double = doubles.chosen();
+            tell(double ? t.how(double.who, PLACES) : t.still);
+        }
     }
     if (now - opened > 9000 &&
         eras.length > 1 &&
@@ -627,21 +653,39 @@ function frame(now) {
 }
 /** Trois petits mondes, identiques sauf la portée des attaques. */
 function samples() {
-    const side = 128, shown = new Set();
-    const made = [...document.querySelectorAll(".sample")].map((c) => {
-        c.width = c.height = side;
-        const w = createGpuWorld(c, side, side, new Uint8Array(side * side), 7);
-        return { c, w, p: { ...DEFAULTS, reach: Number(c.dataset.reach) } };
-    });
-    if (made.some((m) => !m.w)) {
-        $("samples").hidden = true;
-        return () => { };
-    }
-    const watch = new IntersectionObserver((list) => list.forEach((e) => shown[e.isIntersecting ? "add" : "delete"](e.target)));
-    made.forEach((m) => watch.observe(m.c));
+    const side = 128, shown = new Set(), watch = new IntersectionObserver((list) => list.forEach((e) => shown[e.isIntersecting ? "add" : "delete"](e.target))), made = [...document.querySelectorAll(".sample")].map((c) => ({
+        c,
+        w: null,
+        p: { ...DEFAULTS, reach: Number(c.dataset.reach) },
+    }));
+    const start = (m) => {
+        try {
+            m.c.width = m.c.height = side;
+            m.w = createGpuWorld(m.c, side, side, new Uint8Array(side * side), 7);
+        }
+        catch (error) {
+            console.warn("Petit monde impossible.", error);
+        }
+        if (!m.w)
+            return hideSamples();
+        watch.observe(m.c);
+        // La carte graphique peut être retirée : le petit monde renaît sur une toile neuve.
+        m.c.addEventListener("webglcontextlost", () => {
+            m.w = null;
+            watch.unobserve(m.c);
+            shown.delete(m.c);
+            setTimeout(() => {
+                const fresh = m.c.cloneNode();
+                m.c.replaceWith(fresh);
+                m.c = fresh;
+                start(m);
+            }, 500);
+        });
+    };
+    made.forEach(start);
     return (steps) => {
         for (const { c, w, p } of made) {
-            if (!shown.has(c))
+            if (!w || !shown.has(c))
                 continue;
             // Les formes prennent un instant à naître : on les rattrape hors champ.
             const n = w.time < 400 ? 12 : steps;
@@ -651,6 +695,9 @@ function samples() {
         }
     };
 }
+function hideSamples() {
+    $("samples").hidden = $("samplesIntro").hidden = true;
+}
 function models() {
     const n = 12, make = (f) => Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => f(i - j)));
     drawMatrix($("modelUp"), make((d) => Math.sign(d) * Math.min(0.34, Math.abs(d) * 0.08 + 0.08)));
@@ -659,17 +706,13 @@ function models() {
 let size = "";
 function fit() {
     const w = stage.clientWidth, h = stage.clientHeight, [ow, oh] = size.split("x").map(Number);
-    // La barre d’adresse des téléphones change la hauteur : on n’efface pas un monde pour ça.
-    if (w === ow && Math.abs(h - oh) < 140)
+    // La barre d’adresse des téléphones change la hauteur : on ne refait pas un monde pour ça.
+    const slack = media("(pointer: coarse)") ? 140 : 1;
+    if (w === ow && Math.abs(h - oh) < slack)
         return;
     const first = !size;
     size = `${w}x${h}`;
     build(!first);
-    if (!still || !first)
-        return;
-    // Animations réduites : on montre un monde déjà formé, à l'arrêt.
-    hurry = world.kind === "gpu" ? (ENOUGH + 1) * span : 2 * span;
-    tell(t.forming);
 }
 let pending = 0;
 addEventListener("resize", () => {
@@ -688,6 +731,6 @@ Promise.race([
     if (world.kind === "gpu")
         drawSamples = samples();
     else
-        $("samples").hidden = true;
+        hideSamples();
     requestAnimationFrame(frame);
 });

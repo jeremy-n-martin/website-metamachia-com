@@ -1,8 +1,8 @@
 // Les doubles dans le monde : celui du visiteur, et celui reçu par un lien.
 // main.ts ne connaît que l’objet rendu par createDoubles.
-import { decode } from "./double.js?v=54b7525a0570";
-import { css, wheel } from "./palette.js?v=54b7525a0570";
-import { t } from "./text.js?v=54b7525a0570";
+import { decode } from "./double.js?v=e2a1d29a32e9";
+import { css, wheel } from "./palette.js?v=e2a1d29a32e9";
+import { t } from "./text.js?v=e2a1d29a32e9";
 const $ = (id) => document.getElementById(id);
 /**
  * Un double est semé en plusieurs endroits, pour rencontrer d’autres voisins que ceux
@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 export const PLACES = 12;
 export function createDoubles(host) {
     const all = {};
-    let chosen = null;
+    let chosen = null, leaving = 0;
     const mark = () => Object.values(all).forEach((d) => d.tile.setAttribute("aria-pressed", String(d === chosen)));
     function pick(d, message) {
         chosen = d;
@@ -36,6 +36,8 @@ export function createDoubles(host) {
         tile.addEventListener("click", () => pick(d, t.how(d.who, PLACES)));
         if (old)
             old.tile.replaceWith(tile);
+        else if (owner === "mine" && all.guest)
+            all.guest.tile.after(tile);
         else
             host.tiles.prepend(tile);
         all[owner] = d;
@@ -55,6 +57,8 @@ export function createDoubles(host) {
         if (!guest)
             return false;
         const { genome, name } = guest;
+        // Il suit le visiteur dans l'autre langue.
+        $("lang").hash = location.hash;
         pick(keep("guest", { genome, who: t.guest(name) }, name || t.unnamed), t.welcome(name));
         return true;
     }
@@ -71,7 +75,7 @@ export function createDoubles(host) {
             $("wake").textContent = t.wake;
             $("toDuel").hidden = true;
         },
-        tiles: () => Object.values(all).map((d) => d.tile),
+        tiles: () => [all.guest, all.mine].flatMap((d) => (d ? [d.tile] : [])),
         welcome,
         /** Le double du visiteur a changé, ou n’existe plus. */
         learned(genome) {
@@ -93,7 +97,9 @@ export function createDoubles(host) {
             $("wake").focus({ preventScroll: true });
             const far = scrollY > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
             scrollTo({ top: 0, behavior: far ? "smooth" : "auto" });
-            setTimeout(host.wake, far ? 1000 : 0);
+            // Un double clic ne le lâche qu'une fois.
+            clearTimeout(leaving);
+            leaving = window.setTimeout(host.wake, far ? 1000 : 0);
         },
     };
 }

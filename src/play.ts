@@ -266,8 +266,10 @@ export function createPlay(
     const sum = played.reduce((a, b) => a + b, 0);
     const n = played.length,
       bet = n ? now.bet[n - 1] : null;
-    if (over()) text.textContent = (sum > 0 ? t.won : t.lost)(fmt(sum), rounds);
-    else if (n) {
+    if (over()) {
+      const end = Math.abs(sum) < 0.05 ? t.even : sum > 0 ? t.won : t.lost;
+      text.textContent = end(fmt(sum), rounds);
+    } else if (n) {
       const v = played[n - 1],
         who = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
       text.textContent =
@@ -431,17 +433,22 @@ export function createPlay(
       aim = null;
       draw();
     });
+  /** Au clavier, on part de ce que montre le cercle : la visée, le dernier coup, l'exemple. */
+  const from = () =>
+    aim ?? (played.length ? Math.atan2(me[1], me[0]) : EXAMPLE);
   ring.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
       e.key
     ];
     if (step && !over()) {
-      aim = (aim ?? Math.atan2(me[1], me[0])) + (step * TURN) / 24;
+      aim = from() + (step * TURN) / 24;
       draw();
       $("aimText").textContent = name(aim);
     } else if (e.key === "Enter" || e.key === " ") {
-      if (over()) return;
-      play(aim ?? Math.atan2(me[1], me[0]));
+      e.preventDefault();
+      // Une touche gardée enfoncée ne joue pas tout le duel.
+      if (over() || e.repeat) return;
+      play(from());
       const k = now.you.length - 1;
       $("aimText").textContent = t.both(name(now.you[k]), name(now.it[k]));
     } else return;
@@ -475,6 +482,7 @@ export function createPlay(
     remember(games);
     world.learned(null);
     restart();
+    ring.focus({ preventScroll: true });
   });
   show();
   if (seen() >= READY) world.learned(double);

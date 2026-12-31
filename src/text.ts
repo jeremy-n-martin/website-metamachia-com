@@ -46,8 +46,11 @@ const fr = {
   pause: "Pause",
   resume: "Reprendre",
   waiting: (n: number, all: number) =>
-    `Verdict à la ${all}e époque. ${n ? `Encore ${n}` : "Encore une"}.`,
+    n > 0
+      ? `Verdict à la ${all}e époque. Encore ${n > 1 ? n : "une"}.`
+      : "Le tournoi se joue.",
   teaser: "Deviennent-ils meilleurs ? Verdict dans quelques secondes",
+  halted: "Deviennent-ils meilleurs ? Relancez le monde pour le savoir",
   verdict: {
     progress: "Il progresse.",
     cycles: "Il tourne en rond.",
@@ -110,6 +113,7 @@ const fr = {
     `Duel gagné, ${sum} sur ${max}. Dans le monde, vous prendriez l’avantage sur sa case.`,
   lost: (sum: string, max: number) =>
     `Duel perdu, ${sum} sur ${max}. Il n’a que 52 nombres pour jouer.`,
+  even: (sum: string, max: number) => `Duel nul, ${sum} sur ${max}.`,
   enters: (n: number, v: string) =>
     `Manche ${n} : ${v}. Un second réseau, votre double, parie maintenant sur vos coups.`,
   round: (n: number, who: number, v: string, sum: string, max: number) =>
@@ -174,8 +178,11 @@ const en: Text = {
   pause: "Pause",
   resume: "Resume",
   waiting: (n, all) =>
-    `Verdict at era ${all}. ${n ? `${n} to go` : "One to go"}.`,
+    n > 0
+      ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go.`
+      : "The tournament is being played.",
   teaser: "Are they getting better? Verdict in a few seconds",
+  halted: "Are they getting better? Resume the world to find out",
   verdict: {
     progress: "It is making progress.",
     cycles: "It is going round in circles.",
@@ -235,6 +242,7 @@ const en: Text = {
     `Duel won, ${sum} out of ${max}. In the world, you would have the edge on its square.`,
   lost: (sum, max) =>
     `Duel lost, ${sum} out of ${max}. It has only 52 numbers to play with.`,
+  even: (sum, max) => `Drawn duel, ${sum} out of ${max}.`,
   enters: (n, v) =>
     `Round ${n}: ${v}. A second network, your double, now bets on your moves.`,
   round: (n, who, v, sum, max) =>
