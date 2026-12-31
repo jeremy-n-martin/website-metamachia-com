@@ -155,9 +155,10 @@ pub fn run(job: &Job, dir: &str) {
 }
 
 /// Le réveil d'un ancêtre, comme sur le site : le meilleur de 64 fossiles contre 64
-/// vivantes est semé dans un disque, puis suivi pendant 480 générations.
-pub fn wake(job: &Job, dir: &str) {
-    let base = format!("{dir}/{}-{}.reveil", job.name, job.seed);
+/// vivantes est semé dans un disque, puis suivi pendant 480 générations. Avec `parasites`,
+/// ce sont autant d'attaquantes, optimisées contre 128 vivantes, qui sont semées à la place.
+pub fn wake(job: &Job, dir: &str, parasites: usize) {
+    let base = format!("{dir}/{}-{}.{}", job.name, job.seed, if parasites > 0 { "parasite" } else { "reveil" });
     if std::path::Path::new(&base).exists() {
         return;
     }
@@ -179,12 +180,18 @@ pub fn wake(job: &Job, dir: &str) {
     }
     let mut rows = vec![];
     // Chaque époque, puis en témoin un habitant du présent tiré au hasard.
-    for e in 0..=job.eras {
+    let rounds = if parasites > 0 { parasites } else { job.eras + 1 };
+    for e in 0..rounds {
         let mut w2 = w.clone();
         w2.r = Rng::new(job.seed.wrapping_mul(1000) + e as u64);
         let ids: Vec<u32> = (0..64).map(|_| w.cells[eye.below(w.cells.len())]).collect();
         let present = w.nets(&ids);
-        let pool: &[Net] = if e < job.eras { &eras[e] } else { &present[..1] };
+        let made;
+        let pool: &[Net] = if parasites > 0 {
+            let ids: Vec<u32> = (0..128).map(|_| w.cells[eye.below(w.cells.len())]).collect();
+            made = [attack(&w.nets(&ids), &mut eye, 200, None).0];
+            &made
+        } else if e < job.eras { &eras[e] } else { &present[..1] };
         let mut best = (0, f64::MIN, 0.0);
         for (k, n) in pool.iter().enumerate() {
             let v = versus(std::slice::from_ref(n), &present);

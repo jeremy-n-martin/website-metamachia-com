@@ -1,0 +1,7 @@
+# Exploration, décidée après le plan : la taille du monde (le site : 65 000 à 90 000 cases,
+# et trois petits mondes de 128 x 128 pour montrer la portée).
+dossier=E nom=c64 cote=64 graine=7001 mondes=16 portee=1,3,4,12
+dossier=E nom=c128 cote=128 graine=7001 mondes=16 portee=1,3,4,12
+dossier=E nom=c384 cote=384 graine=7001 mondes=6 portee=3,12
+# Exploration : une attaquante optimisée sur place, semée comme un ancêtre réveillé.
+dossier=F mode=parasite graine=8001 mondes=8 invitee=aucune,passe,vivante q=0,0.25

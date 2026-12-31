@@ -1,5 +1,5 @@
---- a/src/world.ts	2026-12-31 22:18:52.504624500 +0100
-+++ b/src/world.ts	2026-12-31 22:18:54.324241700 +0100
+--- a/src/world.ts	2026-12-31 23:20:40.768359900 +0100
++++ b/src/world.ts	2026-12-31 23:20:40.769359900 +0100
 @@ -23,6 +23,8 @@
    rate: number;
    /** Amplitude de ces changements. */
@@ -16,9 +16,9 @@
 +  league: 0,
  };
  
- export interface World {
-@@ -43,6 +46,8 @@
-   step(p: Params): void;
+ /** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
+@@ -56,6 +59,8 @@
+   load(saved: Saved): void;
    /** Copie les réseaux de ces cases (64 au plus). */
    pick(cells: [number, number][]): Float32Array;
 +  /** Fossiles de la ligue, toutes époques à la suite. Remplace les précédents. */
@@ -26,7 +26,7 @@
    /** Sème un disque de réseaux, marqués d'une lignée. */
    drop(
      genomes: Float32Array,
-@@ -73,11 +78,13 @@
+@@ -110,11 +115,13 @@
      s = new Float32Array(n * 4),
      s2 = new Float32Array(n * 4),
      r = makeRng(seed),
@@ -41,7 +41,7 @@
      s.fill(0);
      for (let i = 0; i < n; i++)
        for (let k = 0; k < WEIGHTS; k++) g[i * STRIDE + k] = gauss(r) * spread;
-@@ -100,8 +107,14 @@
+@@ -137,8 +144,14 @@
            best = 0,
            push = 0;
          for (let c = 0; c < RIVALS; c++) {
@@ -58,7 +58,7 @@
              y = Math.floor(i / w) + AROUND[c * 2 + 1] * far,
              j = (((y % h) + h) % h) * w + (((x % w) + w) % w);
            if (wall[j]) continue;
-@@ -143,6 +156,9 @@
+@@ -186,6 +199,9 @@
        });
        return out;
      },
@@ -68,8 +68,8 @@
      drop(genomes, x, y, radius, tag) {
        const count = genomes.length / STRIDE;
        for (let i = 0; i < n; i++) {
---- a/src/world-gpu.ts	2026-12-31 22:18:56.615931700 +0100
-+++ b/src/world-gpu.ts	2026-12-31 22:20:22.573417400 +0100
+--- a/src/world-gpu.ts	2026-12-31 23:20:40.791877700 +0100
++++ b/src/world-gpu.ts	2026-12-31 23:20:40.792876000 +0100
 @@ -17,7 +17,7 @@
  
  const FIGHT = `${HEAD}
@@ -102,16 +102,16 @@
    }
    if(best > 0. && push > uMargin*float(${RIVALS})){ oSource = src; oState = next; }
    else oState = vec4(mix(old.xy, mine, .2), old.z*.93, old.w);
-@@ -252,6 +256,8 @@
-   const fFight = state.map((t) => target(source, t));
-   const pickT = texture(TEXELS, 64, gl.RGBA32F);
-   const fPick = target(pickT);
+@@ -285,6 +289,8 @@
+       done(cells);
+     }
+   };
 +  let past = texture(TEXELS, 1, gl.RGBA32F),
 +    pastCount = 0;
    let now = 0,
      time = 0,
      salt = seed >>> 0;
-@@ -259,6 +265,7 @@
+@@ -292,6 +298,7 @@
    const init = (s: number, spread = SPREAD) => {
      salt = s >>> 0;
      time = 0;
@@ -119,7 +119,7 @@
      run(pSeed, fGenome[now], gw, gh, { uSeed: [salt, 12345], uInit: spread });
      gl.bindFramebuffer(gl.FRAMEBUFFER, fState[now]);
      gl.clearColor(0, 0, 0, 0);
-@@ -285,6 +292,9 @@
+@@ -331,6 +338,9 @@
          uReach: p.reach,
          uMargin: p.margin,
          uRounds: p.rounds,
@@ -129,7 +129,7 @@
        });
        run(pCopy, fGenome[next], gw, gh, {
          uGenome: genome[now],
-@@ -308,6 +318,22 @@
+@@ -378,6 +388,22 @@
          out.set(raw.subarray(i * TEXELS * 4, (i + 1) * TEXELS * 4), i * STRIDE);
        return out;
      },

@@ -115,7 +115,7 @@ extern "system" {
 
 /// Une ligne `dossier=… [cle=valeur…]` décrit des mondes ; invitee, q, portee, mutation
 /// acceptent des listes « a,b,c » : toutes les combinaisons sont faites.
-fn jobs_of(args: &[String]) -> Vec<(Job, String, bool)> {
+fn jobs_of(args: &[String]) -> Vec<(Job, String, Option<usize>)> {
     let get = |k: &str, d: &str| -> String {
         args.iter().find_map(|a| a.strip_prefix(&format!("{k}=")).map(String::from)).unwrap_or(d.into())
     };
@@ -162,18 +162,22 @@ fn jobs_of(args: &[String]) -> Vec<(Job, String, bool)> {
             }
         }
     }
-    let wake = get("mode", "monde") == "reveil";
+    let wake = match get("mode", "monde").as_str() {
+        "reveil" => Some(0),
+        "parasite" => Some(6),
+        _ => None,
+    };
     jobs.into_iter().map(|j| (j, dir.clone(), wake)).collect()
 }
 
 /// `study run dossier=…` pour une ligne ; `study lot <fichier>` pour une ligne par lot. Tout passe
 /// dans une seule file, pour qu'aucun fil n'attende la fin d'un lot.
-fn run_all(jobs: Vec<(Job, String, bool)>) {
+fn run_all(jobs: Vec<(Job, String, Option<usize>)>) {
     let t = std::time::Instant::now();
     let done = std::sync::atomic::AtomicUsize::new(0);
     parallel(jobs.len(), THREADS, |i| {
         let (job, dir, wakes) = &jobs[i];
-        if *wakes { wake(job, dir) } else { run(job, dir) }
+        match wakes { Some(n) => wake(job, dir, *n), None => run(job, dir) }
         let d = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         if d % 10 == 0 || d == jobs.len() {
             println!("{dir} {d}/{} en {:.0} s, {:.0} s de processeur", jobs.len(), t.elapsed().as_secs_f64(), cpu());
@@ -336,23 +340,29 @@ fn jury_cmd(dir: &str, jury: &str, out: &str) {
     std::fs::write(out, text).unwrap();
 }
 
-/// `study bruit <dossier> <sortie>` : le site ne garde que 64 combattants par époque. On rejoue
-/// son calcul quatre fois par monde, avec quatre jeux disjoints de 64, pour voir ce qu'il vaut.
+/// `study bruit <dossier> <sortie>` : le site ne garde que 64 combattants par époque et rend un
+/// premier verdict à la dixième. On rejoue son calcul à 10 et à 24 époques, quatre fois par
+/// monde avec quatre jeux disjoints de 64, puis une fois avec les 256 réunis.
 fn noise_cmd(dir: &str, out: &str) {
     let list = worlds(dir);
     let rows: Vec<std::sync::Mutex<String>> = (0..list.len()).map(|_| Default::default()).collect();
     parallel(list.len(), THREADS, |i| {
         let eras = load(&format!("{dir}/{}.bin", list[i])).eras;
-        let all: Vec<String> = (0..4)
-            .map(|g| {
-                let team = |h: usize| -> Vec<&[Net]> { eras.iter().map(|e| &e[g * 64 + h * 32..][..32]).collect() };
-                let (a, b) = (tournament(&team(0)), tournament(&team(1)));
-                let s = shares(energies(&a, &b)).unwrap_or([0.0; 3]);
-                let n = eras.len() - 1;
-                format!("[{:.4},{:.4},{:.4},{:.4}]", s[0], s[1], s[2], (a[n][0] + b[n][0]) / 2.0)
-            })
-            .collect();
-        *rows[i].lock().unwrap() = format!("{{\"monde\":\"{}\",\"tirages\":[{}]}}\n", list[i], all.join(","));
+        // Des équipes : deux tranches [début, taille) de l'échantillon de chaque époque.
+        let teams = |k: usize| if k < 4 { ([k * 64, k * 64 + 32], 32) } else { ([0, 128], 128) };
+        let cut = |m: &Mat, n: usize| -> Mat { m[..n].iter().map(|r| r[..n].to_vec()).collect() };
+        let mut all = [vec![], vec![]];
+        for k in 0..5 {
+            let (at, size) = teams(k);
+            let team = |h: usize| -> Vec<&[Net]> { eras.iter().map(|e| &e[at[h]..][..size]).collect() };
+            let (a, b) = (tournament(&team(0)), tournament(&team(1)));
+            for (t, n) in [10, eras.len()].into_iter().enumerate() {
+                let s = shares(energies(&cut(&a, n), &cut(&b, n))).unwrap_or([0.0; 3]);
+                all[t].push(format!("[{:.4},{:.4},{:.4},{:.4}]", s[0], s[1], s[2], (a[n - 1][0] + b[n - 1][0]) / 2.0));
+            }
+        }
+        *rows[i].lock().unwrap() =
+            format!("{{\"monde\":\"{}\",\"dix\":[{}],\"toutes\":[{}]}}\n", list[i], all[0].join(","), all[1].join(","));
     });
     std::fs::write(out, rows.into_iter().map(|m| m.into_inner().unwrap()).collect::<String>()).unwrap();
 }

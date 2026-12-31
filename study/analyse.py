@@ -276,23 +276,41 @@ def reveil():
     save("reveil", out)
 
 
+def called(parts):
+    """Le verdict du site : la plus grande part, si elle dépasse la suivante de 10 points."""
+    o = np.argsort(parts)[::-1]
+    return ("progres", "hauts_bas", "manege")[o[0]] if parts[o[0]] - parts[o[1]] > 10 else "aucun"
+
+
 def site():
-    """Ce que valent les pourcentages affichés, avec 64 combattants par époque."""
+    """Ce que valent les verdicts affichés, avec 64 combattants par époque."""
     d = collections.defaultdict(list)
     for l in open(f"{DATA}/A-bruit.jsonl"):
         r = json.loads(l)
-        d[r["monde"].rsplit("-", 1)[0]].append(np.array(r["tirages"]) * [100, 100, 100, 50] + [0, 0, 0, 50])
+        d[r["monde"].rsplit("-", 1)[0]].append([np.array(r[k]) * [100, 100, 100, 50] + [0, 0, 0, 50] for k in ("dix", "toutes")])
     out = {}
     for c, ws in d.items():
-        w = np.array(ws)
-        within = np.sqrt(w.var(1, ddof=1).mean(0))
-        out[c] = dict(
-            mondes=len(ws), moyenne=[round(float(x), 1) for x in w.mean((0, 1))],
-            ecart_type_du_tirage=[round(float(x), 1) for x in within],
-            ecart_type_total=[round(float(x), 1) for x in w.reshape(-1, 4).std(0, ddof=1)],
-            quantiles_10_90=[[round(float(x), 1) for x in np.percentile(w.reshape(-1, 4)[:, k], [10, 90])] for k in range(4)],
-            progresse_vraiment=round(float((w[:, :, 0] > 45).mean() * 100), 1),
-        )
+        w = np.array(ws)  # monde × (10, 24 époques) × (4 tirages de 64, puis les 256) × (parts, premier jour)
+        names = ["progres", "hauts_bas", "manege", "aucun"]
+        v = np.array([[[called(x[:3]) for x in n] for n in m] for m in w])
+        res = {}
+        for t, when in enumerate(("dix_epoques", "vingt_quatre_epoques")):
+            small, big = v[:, t, :4], v[:, t, 4]
+            pairs = [(m[i], m[j]) for m in small for i in range(4) for j in range(i)]
+            res[when] = dict(
+                verdicts={n: round(float((small == n).mean() * 100), 1) for n in names},
+                verdicts_256={n: round(float((big == n).mean() * 100), 1) for n in names},
+                # Même monde, mêmes époques, 64 autres habitants : le site dit-il la même chose ?
+                accord_entre_tirages=interval([np.mean([m[i] == m[j] for i in range(4) for j in range(i)]) * 100 for m in small]),
+                contredit=interval([np.mean([m[i] != m[j] and "aucun" not in (m[i], m[j]) for i in range(4) for j in range(i)]) * 100 for m in small]),
+                accord_avec_256=interval([(m == b).mean() * 100 for m, b in zip(small, big)]),
+                accord_avec_la_fin=interval([(m == b).mean() * 100 for m, b in zip(small, v[:, 1, 4])]),
+                accord_par_chance=round(float(sum((small == n).mean() ** 2 for n in names) * 100), 1),
+                parts_moyennes=[round(float(x), 1) for x in w[:, t, :4].mean((0, 1))[:3]],
+                ecart_type_du_tirage=[round(float(x), 1) for x in np.sqrt(w[:, t, :4].var(1, ddof=1).mean(0))],
+                quantiles_10_90=[[round(float(x), 1) for x in np.percentile(w[:, t, :4, k], [10, 90])] for k in range(4)],
+            )
+        out[c] = dict(mondes=len(ws), **res)
     save("site", out)
 
 
