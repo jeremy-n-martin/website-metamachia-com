@@ -1,8 +1,8 @@
 // Les doubles dans le monde : celui du visiteur, et celui reçu par un lien.
 // main.ts ne connaît que l’objet rendu par createDoubles.
-import { decode } from "./double.js?v=e2a1d29a32e9";
-import { css, wheel } from "./palette.js?v=e2a1d29a32e9";
-import { t } from "./text.js?v=e2a1d29a32e9";
+import { decode } from "./double.js?v=f366de5388db";
+import { css, wheel } from "./palette.js?v=f366de5388db";
+import { t } from "./text.js?v=f366de5388db";
 const $ = (id) => document.getElementById(id);
 /**
  * Un double est semé en plusieurs endroits, pour rencontrer d’autres voisins que ceux

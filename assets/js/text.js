@@ -23,9 +23,15 @@ const fr = {
     pause: "Pause",
     resume: "Reprendre",
     waiting: (n, all) => n > 0
-        ? `Verdict à la ${all}e époque. Encore ${n > 1 ? n : "une"}.`
+        ? `Verdict à la ${all}e époque. Encore ${n > 1 ? n : "une"}. Plus tôt, il changerait d’avis au hasard.`
         : "Le tournoi se joue.",
-    teaser: "Deviennent-ils meilleurs ? Verdict dans quelques secondes",
+    teaser: (seconds) => `Deviennent-ils meilleurs ? Verdict dans ${seconds > 75
+        ? "une minute et demie"
+        : seconds > 50
+            ? "une minute"
+            : seconds > 15
+                ? `${Math.round(seconds / 10) * 10} secondes`
+                : "quelques secondes"}`,
     halted: "Deviennent-ils meilleurs ? Relancez le monde pour le savoir",
     verdict: {
         progress: "Il progresse.",
@@ -127,9 +133,15 @@ const en = {
     pause: "Pause",
     resume: "Resume",
     waiting: (n, all) => n > 0
-        ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go.`
+        ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go. Any sooner, chance would change its mind.`
         : "The tournament is being played.",
-    teaser: "Are they getting better? Verdict in a few seconds",
+    teaser: (seconds) => `Are they getting better? Verdict in ${seconds > 75
+        ? "a minute and a half"
+        : seconds > 50
+            ? "a minute"
+            : seconds > 15
+                ? `${Math.round(seconds / 10) * 10} seconds`
+                : "a few seconds"}`,
     halted: "Are they getting better? Resume the world to find out",
     verdict: {
         progress: "It is making progress.",

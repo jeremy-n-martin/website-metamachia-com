@@ -52,8 +52,11 @@ const MAX_ERAS = 24;
 const FIRST_SPAN = 240;
 const TRIAL_LENGTH = 480;
 const TRIAL_EVERY = 8;
-/** En dessous, le verdict change d'avis à chaque époque. */
-const ENOUGH = 10;
+/**
+ * Le verdict attend une frise pleine. À dix époques, il ne ressemble à celui de la fin
+ * qu'une fois sur cinq, voir study/RAPPORT.md.
+ */
+const ENOUGH = MAX_ERAS;
 
 const stage = $("stage"),
   panel = $("panel"),
@@ -221,7 +224,7 @@ function restart() {
   keepEra();
   if (!still) return;
   // Animations réduites : on montre un monde déjà formé, à l'arrêt.
-  hurry = world.kind === "gpu" ? (ENOUGH + 1) * span : 2 * span;
+  hurry = world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
   tell(t.forming);
 }
 
@@ -270,6 +273,8 @@ function keepEra() {
 
 /** Quand la frise est pleine, on garde une époque sur deux et on espace les suivantes. */
 function thin() {
+  // Le verdict porte sur la frise pleine : ses dernières rencontres se jouent d'abord.
+  while (playPending());
   const keep = (_: unknown, i: number) => i % 2 === 0;
   // L'époque choisie reste à portée de main, même si elle ne joue plus le tournoi.
   eras
@@ -494,7 +499,7 @@ function report(trial: Trial, age: number, n: number) {
 // ------------------------------------------------------------ Le tournoi
 
 /** Joue une rencontre en attente. Une par image, pour ne pas ralentir le monde. */
-function playPending() {
+function playPending(): boolean {
   for (let i = eras.length - 1; i > 0; i--)
     for (let j = 0; j < i; j++) {
       if (results[0][i][j] !== null) continue;
@@ -506,8 +511,9 @@ function playPending() {
         m[j][i] = -v;
       });
       if (j === i - 1) paintMatrix();
-      return;
+      return true;
     }
+  return false;
 }
 
 const mean = (i: number, j: number) => {
@@ -558,8 +564,11 @@ function paintMatrix() {
 
 /** Sans verdict, le lien dit quand il viendra : un monde arrêté n'en donnera pas. */
 function tease() {
-  if ($("split").hidden)
-    $("verdict").firstElementChild!.textContent = running ? t.teaser : t.halted;
+  if (!$("split").hidden) return;
+  const left = Math.max(0, ENOUGH - eras.length) * span;
+  $("verdict").firstElementChild!.textContent = running
+    ? t.teaser(left / speed())
+    : t.halted;
 }
 
 function paintTable() {
@@ -618,6 +627,7 @@ $("pause").addEventListener("click", () => setRunning(!running));
 $("speed").addEventListener("click", () => {
   fast = !fast;
   $("speed").setAttribute("aria-pressed", String(fast));
+  tease();
 });
 $("again").addEventListener("click", () => {
   world.reset((Math.random() * 2 ** 32) >>> 0);
@@ -719,6 +729,9 @@ const ancestor = () => {
 };
 const play = createPlay(DEFAULTS.rounds, ancestor, doubles);
 
+/** Générations par seconde, quand l'appareil suit. */
+const speed = () => (world.kind === "cpu" ? 12 : fast ? 480 : 60);
+
 let drawSamples: (steps: number) => void = () => {};
 let owed = 0,
   slow = 0;
@@ -771,11 +784,7 @@ function frame(now: number) {
   }
   if (running && !(slow > 0.5 && Math.random() < 0.6)) {
     const most = world.kind === "cpu" ? 1 : fast ? 8 : 2;
-    owed = Math.min(
-      most,
-      owed +
-        (dt / 1000) * pace() * (world.kind === "cpu" ? 12 : fast ? 480 : 60),
-    );
+    owed = Math.min(most, owed + (dt / 1000) * pace() * speed());
     while (owed >= 1) {
       owed--;
       advance();

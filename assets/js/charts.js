@@ -1,6 +1,6 @@
 // Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
-import { WEIGHTS } from "./duel.js?v=e2a1d29a32e9";
-import { INK, css } from "./palette.js?v=e2a1d29a32e9";
+import { WEIGHTS } from "./duel.js?v=f366de5388db";
+import { INK, css } from "./palette.js?v=f366de5388db";
 const WIN = [0.886, 0.239, 0.09], LOSE = [0.196, 0.216, 0.839], EVEN = [0.839, 0.824, 0.878];
 /** Bilan à partir duquel la couleur est pleine : deux victoires sur trois. */
 const FULL = 1 / 3;

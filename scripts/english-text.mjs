@@ -32,8 +32,8 @@ export const EN = {
   "Retour au duel": "Back to the duel",
   "Choisissez l’époque à réveiller, par génération.":
     "Choose the era to wake, by generation.",
-  "Deviennent-ils meilleurs ? Verdict dans quelques secondes":
-    "Are they getting better? Verdict in a few seconds",
+  "Deviennent-ils meilleurs ? Verdict dans une minute et demie":
+    "Are they getting better? Verdict in a minute and a half",
   English: "Français",
   "Changer les lois": "Change the laws",
   "Portée des attaques": "Attack range",
@@ -42,7 +42,7 @@ export const EN = {
   "Le passé contre le présent": "The past against the present",
   "Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres. Alors, toutes les quelques secondes, ce site met de côté 64\u00a0réseaux intacts et fait jouer toutes les époques les unes contre les autres.":
     "Beating your neighbour does not prove you are better than your ancestors. So every few seconds this site sets 64\u00a0networks aside, untouched, and plays every era against every other.",
-  "Verdict à la 10e époque.": "Verdict at era 10.",
+  "Verdict à la 24e époque.": "Verdict at era 24.",
   Progrès: "Progress",
   "Le récent bat l’ancien.": "The recent beats the old.",
   "Hauts et bas": "Ups and downs",
@@ -62,8 +62,8 @@ export const EN = {
     "At each era, 64\u00a0networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that the luck of the draw does not pass for circles.",
   "L’ancêtre réveillé est celui des\u00a064 qui bat le mieux le monde actuel. Sa part de victoires est mesurée contre d’autres réseaux que ceux qui ont servi à le choisir.":
     "The ancestor that wakes is the one of the\u00a064 that best beats the current world. Its share of wins is measured against other networks than those used to choose it.",
-  "À la 24e\u00a0époque, le site en garde une sur deux et espace les suivantes. Un trait dans le tableau marque un changement de lois.":
-    "At era\u00a024, the site keeps one in two and spaces out the next ones. A line across the table marks a change of laws.",
+  "Le verdict attend la 24e\u00a0époque. Il reste provisoire\u00a0: sur un même monde, deux tirages de 64\u00a0réseaux donnent alors la même réponse environ deux fois sur trois. Ensuite, le site garde une époque sur deux et espace les suivantes. Un trait dans le tableau marque un changement de lois.":
+    "The verdict waits for era\u00a024. It remains provisional: in the same world, two draws of 64\u00a0networks then give the same answer about two times out of three. After that, the site keeps every other era and spaces out the next ones. A line across the table marks a change of laws.",
   "Génération qui combat": "Generation fighting",
   "Tableau des époques. Les mêmes chiffres sont dans la table ci-dessous.":
     "Table of eras. The same figures are in the table below.",
