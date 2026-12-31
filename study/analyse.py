@@ -204,6 +204,61 @@ def matrices(folder, conds):
     return dict(generations=[i * r["span"] for i in range(r["eras"])], tableaux=out)
 
 
+def split(m):
+    """Les trois tableaux orthogonaux de `split` dans src/fossils.ts."""
+    n = len(m)
+    level, t = m.mean(1), np.arange(n) - (n - 1) / 2
+    slope = (level * t).sum() / (t * t).sum()
+    rest = level - slope * t
+    return slope, slope * (t[:, None] - t), rest[:, None] - rest, m - level[:, None] + level
+
+
+def energies(a, b):
+    a, b = split(a), split(b)
+    return dict(e_progres=float((a[1] * b[1]).mean() * np.sign(a[0] + b[0])), e_hauts_bas=float((a[2] * b[2]).mean()), e_manege=float((a[3] * b[3]).mean()))
+
+
+def courbes(folder="A"):
+    """Exploré après le plan : où est le progrès, et contre qui ?"""
+    out = {}
+    for c, seeds in worlds(folder).items():
+        ms = [((tri(r["m1"], r["eras"]), tri(r["m2"], r["eras"]))) for r in seeds.values()]
+        w = np.array([win((a + b) / 2) for a, b in ms])
+        n = w.shape[1]
+        curve = lambda f: [[round(x, 2) for x in interval(f(k))] for k in range(1, n)]
+        out[c] = dict(
+            contre_premier_jour=curve(lambda k: w[:, k, 0]),
+            # Avance sur l'époque d'il y a k époques, sans compter le premier jour.
+            selon_anciennete=[[round(x, 2) for x in interval(np.mean([w[:, i, i - k] for i in range(k + 1, n)], 0))] for k in range(1, n - 1)],
+            parts_sans_premier_jour=pooled_shares([energies(a[1:, 1:], b[1:, 1:]) for a, b in ms]),
+            parts_dix_epoques=pooled_shares([energies(a[:10, :10], b[:10, :10]) for a, b in ms]),
+            parts_dix_epoques_sans_premier_jour=pooled_shares([energies(a[1:11, 1:11], b[1:11, 1:11]) for a, b in ms]),
+        )
+    return out
+
+
+def repliques():
+    """L'avance sur le passé, par ancienneté en générations : série A, jury, mondes longs."""
+    def lead(folder, cond, lags):
+        out = {}
+        for s, r in worlds(folder)[cond].items():
+            w = win((tri(r["m1"], r["eras"]) + tri(r["m2"], r["eras"])) / 2)
+            out[s] = np.mean([np.mean([w[i, i - k] for i in range(k + 1, len(w))]) for k in lags])
+        return out
+    names = dict(site="aucune-q0-p3-m1", ligue="passe-q0.25-p3-m1", lointaines="vivante-q0.25-p3-m1")
+    short = [(1, 2, 3), (11, 12, 13), (17, 18, 19, 20, 21)]
+    rows = []
+    # Dans C, une époque dure 960 générations au lieu de 240.
+    for folder, span, bands in (("A", 240, short), ("jury", 240, short), ("C", 960, [(1,), (3,), (4, 5), tuple(range(10, 15)), tuple(range(17, 22))])):
+        for lags in bands:
+            v = {k: lead(folder, c, lags) for k, c in names.items()}
+            gap = lambda a, b: [round(x, 2) for x in interval([v[a][s] - v[b][s] for s in sorted(v[a])])]
+            rows.append(dict(serie=folder, mondes=len(v["site"]), generations=[lags[0] * span, lags[-1] * span],
+                             **{k: [round(z, 2) for z in interval(list(x.values()))] for k, x in v.items()},
+                             ligue_moins_site=gap("ligue", "site"), ligue_moins_lointaines=gap("ligue", "lointaines")))
+    return rows
+
+
 def ligue():
     t = measures("A")
     q = lambda n: f"passe-q{n}-p3-m1"
@@ -219,6 +274,9 @@ def ligue():
         repere=[json.loads(l) for l in open(f"{DATA}/repere.jsonl")],
     ))
     save("epoques", matrices("A", order[:3]))
+    save("courbes", dict(generations_par_epoque=240, conditions=courbes(),
+         # Les mêmes écarts dans des mondes qui n'ont pas servi à les remarquer.
+         repliques=repliques()))
 
 
 def lois():
@@ -273,7 +331,48 @@ def reveil():
             correlation=interval(corr), correlation_rangs=interval(spear),
             points=[[int(e), round(v * 100, 1), round(p * 100, 2), round(f * 100, 2)] for x in anc for e, _, v, _, p, f, _ in x],
         )
-    save("reveil", out)
+    # Exploré après le plan : une attaquante optimisée sur place, semée de la même façon.
+    p = collections.defaultdict(list)
+    for f in sorted(glob.glob(f"{DATA}/F/*.parasite")):
+        r = json.load(open(f))
+        p[r["cond"]].append(np.array(r["reveils"]))
+    save("reveil", dict(ancetres=out, attaquantes={c: dict(
+        mondes=len(ws),
+        victoires=interval([x[:, 2].mean() * 100 for x in ws]),
+        part_finale=interval([x[:, 5].mean() * 100 for x in ws]),
+        pic=interval([x[:, 4].mean() * 100 for x in ws]),
+        eteints=interval([(x[:, 5] == 0).mean() * 100 for x in ws]),
+        points=[[round(float(v), 1) for v in (y[2] * 100, y[4] * 100, y[5] * 100, y[6])] for x in ws for y in x],
+    ) for c, ws in p.items()}))
+
+
+def verification():
+    v = json.load(open(f"{DATA}/verif2.json"))
+    v["mondes_rapides"] = [json.loads(l) for f in ("fidele-200", "fidele-ligue-800") for l in open(f"{DATA}/{f}.jsonl")]
+    v["pas_a_pas"] = [json.loads(l) for l in open(f"{DATA}/pas.jsonl")]
+    conv = {}
+    for c in ("aucune", "passe", "vivante"):
+        pair = [[json.load(open(f))["score"], json.load(open(f.replace("Aconv", "A")))["score"]] for f in sorted(glob.glob(f"{DATA}/Aconv/{c}*.attaque"))]
+        conv[c] = dict(mondes=len(pair), generations_400=round(float(np.mean([p[1] for p in pair])), 3), generations_1600=round(float(np.mean([p[0] for p in pair])), 3))
+    v["attaquante_quatre_fois_plus_longue"] = conv
+    save("verification", v)
+
+
+def taille():
+    """Exploré après le plan : que devient la carte quand le monde rapetisse ?"""
+    out = []
+    for c, seeds in {**worlds("E"), **{"c256-" + c: s for c, s in worlds("B").items() if c.endswith("-m1")}}.items():
+        rows = list(seeds.values())
+        size, _, _, p, _ = c.split("-")
+        pick = lambda k, e: [r[k][e] * 100 for r in rows]
+        out.append(dict(
+            cote=int(size[1:]), portee=int(p[1:]), mondes=len(rows),
+            # Part de la plus grande lignée, et des duels presque nuls, à trois moments.
+            plus_grande={str(g): interval(pick("top", g // 240)) for g in (480, 1920, 5520)},
+            semblables={str(g): interval(pick("same", g // 240)) for g in (480, 1920, 5520)},
+            un_seul_empire={str(g): round(float(np.mean([r["same"][g // 240] > 0.9 for r in rows])) * 100) for g in (480, 1920, 5520)},
+        ))
+    save("taille", sorted(out, key=lambda r: (r["cote"], r["portee"])))
 
 
 def called(parts):
@@ -315,7 +414,7 @@ def site():
 
 
 if __name__ == "__main__" and len(sys.argv) == 2:
-    for f in (ligue, lois, long, reveil, site):
+    for f in (ligue, lois, long, reveil, site, taille, verification):
         try:
             f()
         except (FileNotFoundError, KeyError, IndexError, ValueError) as e:

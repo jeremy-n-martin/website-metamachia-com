@@ -185,9 +185,9 @@ fn run_all(jobs: Vec<(Job, String, Option<usize>)>) {
     });
 }
 
-/// `study fidele <mondes>` : mêmes lois, deux programmes et deux hasards différents.
+/// `study fidele <mondes> [première graine] [réglage]` : mêmes lois, deux programmes et deux hasards différents.
 /// Le monde de référence (double précision, tanh exacte) contre le monde rapide.
-fn faithful(count: usize) {
+fn faithful(count: usize, first: usize, only: &str) {
     let (side, steps) = (48usize, 480usize);
     let configs = [
         ("defaut", 3usize, 1.0, 0.0),
@@ -209,12 +209,12 @@ fn faithful(count: usize) {
             versus(&some, &random).0,
         ]
     };
-    for (name, reach, k, q) in configs {
+    for (name, reach, k, q) in configs.into_iter().filter(|c| c.0.starts_with(only)) {
         let p = Params { reach, rate: DEFAULTS.rate * k, q, ..DEFAULTS };
         let got: Vec<std::sync::Mutex<[[f64; 4]; 2]>> = (0..count).map(|_| Default::default()).collect();
         parallel(count, THREADS, |i| {
-            let mut a = RefWorld::new(side, side, vec![false; side * side], 1000 + i as u32);
-            let mut b = World::new(side, side, 1000 + i as u64, if q > 0.0 { Guest::Past } else { Guest::None });
+            let mut a = RefWorld::new(side, side, vec![false; side * side], (first + i) as u32);
+            let mut b = World::new(side, side, (first + i) as u64, if q > 0.0 { Guest::Past } else { Guest::None });
             for t in 0..steps {
                 if q > 0.0 && t % 60 == 0 {
                     for _ in 0..64 {
@@ -242,6 +242,65 @@ fn faithful(count: usize) {
             let (a, b) = (ms(0), ms(1));
             println!("{{\"reglage\":\"{name}\",\"mesure\":\"{label}\",\"mondes\":{count},\"reference\":[{:.5},{:.5}],\"rapide\":[{:.5},{:.5}],\"z\":{:.2}}}", a.0, a.1, b.0, b.1, (b.0 - a.0) / (a.1 * a.1 + b.1 * b.1).sqrt());
         }
+    }
+}
+
+/// `study pas` : un pas du monde rapide contre le même pas écrit naïvement, depuis le même état
+/// et avec les mêmes tirages, duels en double précision. Chaque case doit faire le même choix.
+fn step_check() {
+    for (guest, q) in [(Guest::None, 0.0), (Guest::Past, 0.25), (Guest::Past, 0.5), (Guest::Alive, 0.25), (Guest::Empty, 0.25)] {
+        let (w, h) = (64usize, 48usize);
+        let p = Params { q, rate: DEFAULTS.rate * 8.0, ..DEFAULTS };
+        let still = Params { rate: 0.0, ..p };
+        let mut a = World::new(w, h, 77, guest);
+        let (mut seen, mut wrong, mut taken, mut guests) = (0, 0, 0, 0);
+        for t in 0..600 {
+            if t % 60 == 0 {
+                let ids: Vec<u32> = (0..KEPT).map(|_| a.cells[a.r.below(w * h)]).collect();
+                a.archive.extend(ids);
+                a.open = a.archive.len();
+            }
+            if t % 5 == 0 {
+                let mut fast = a.clone();
+                fast.step(&still);
+                let mut r = a.r.clone();
+                for i in 0..w * h {
+                    let me = &a.pool.nets[a.cells[i] as usize].0;
+                    let far = [r.u64(), r.u64()];
+                    let luck = if q > 0.0 { [r.u64(), r.u64()] } else { [u64::MAX; 2] };
+                    let (mut push, mut best, mut from) = (0.0, 0.0, a.cells[i]);
+                    for c in 0..8 {
+                        let bits = |v: [u64; 2]| ((v[c / 4] >> (16 * (c % 4))) & 0xffff) as f64 / 65536.0;
+                        if bits(luck) < q {
+                            guests += 1;
+                            let id = match guest {
+                                Guest::Alive => a.cells[r.below(w * h)],
+                                Guest::Empty => continue,
+                                _ => a.archive[r.below(a.archive.len())],
+                            };
+                            push += duel_ref(&a.pool.nets[id as usize].0, me, 8);
+                            continue;
+                        }
+                        let f = 1 + (bits(far) * p.reach as f64) as i32;
+                        let x = ((i % w) as i32 + AROUND[c].0 * f).rem_euclid(w as i32) as usize;
+                        let y = ((i / w) as i32 + AROUND[c].1 * f).rem_euclid(h as i32) as usize;
+                        let id = a.cells[y * w + x];
+                        let v = duel_ref(&a.pool.nets[id as usize].0, me, 8);
+                        push += v;
+                        if v > best {
+                            best = v;
+                            from = id;
+                        }
+                    }
+                    let next = if push > p.margin * 8.0 { from } else { a.cells[i] };
+                    seen += 1;
+                    taken += (next != a.cells[i]) as usize;
+                    wrong += (fast.pool.nets[fast.cells[i] as usize].0 != a.pool.nets[next as usize].0) as usize;
+                }
+            }
+            a.step(&p);
+        }
+        println!("{{\"invitee\":\"{guest:?}\",\"q\":{q},\"cases\":{seen},\"conquises\":{taken},\"invitees_par_defi\":{:.4},\"choix_differents\":{wrong}}}", guests as f64 / (seen * 8) as f64);
     }
 }
 
@@ -385,7 +444,8 @@ fn main() {
     match a.get(1).map(|s| s.as_str()) {
         Some("check") => check(&a[2]),
         Some("bench") => bench(),
-        Some("fidele") => faithful(int(2, 24)),
+        Some("pas") => step_check(),
+        Some("fidele") => faithful(int(2, 24), int(3, 1000), &std::env::args().nth(4).unwrap_or_default()),
         Some("run") => run_all(jobs_of(&a[2..])),
         Some("lot") => run_all(
             std::fs::read_to_string(&a[2])
@@ -399,6 +459,6 @@ fn main() {
         Some("jury") => jury_cmd(&a[2], &a[3], &a[4]),
         Some("bruit") => noise_cmd(&a[2], &a[3]),
         Some("repere") => landmark(int(2, 400)),
-        _ => eprintln!("commandes : check, bench, fidele, run, lot, attaque, jury, bruit, repere"),
+        _ => eprintln!("commandes : check, bench, pas, fidele, run, lot, attaque, jury, bruit, repere"),
     }
 }
