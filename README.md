@@ -1,84 +1,68 @@
-# Metamachia · la frise narrative
+# Metamachia
 
-Un éditeur en français pour composer une histoire sur une grande frise verticale.
-Site : **https://metamachia.com**. Pas de compte, pas de paiement, pas d’appel IA.
+**https://metamachia.com** : un monde de réseaux de neurones en guerre, dans le
+navigateur. Deviennent-ils meilleurs, ou tournent-ils en rond ?
 
-## Composer
+Chaque case de la grille est un réseau de 52 poids. Les cases se battent en duel
+avec leurs voisines, les gagnantes se copient, les copies ont parfois une erreur.
+Le site garde des fossiles de chaque époque, les fait jouer les unes contre les
+autres, et laisse le visiteur réveiller un ancêtre dans le monde présent.
 
-La frise s’ouvre directement : plus de bibliothèque ni d’assistant de création de
-livre. Chaque boucle possède quatre blocs colorés : **Mise en place → Déclenchement
-→ Bascule → Retombée**. Imbriquez une boucle dans n’importe quel bloc, jusqu’à sept
-niveaux. Supprimez une boucle avec confirmation ; annuler/rétablir reste disponible.
+Aucun serveur, aucun compte, aucun appel à une IA distante.
 
-À gauche, créez des personnages avec leur désir, puis glissez-les dans les blocs
-(ou utilisez les cases à cocher de l’inspecteur). Les relations, groupes et factions
-se définissent à l’état zéro. Dans un bloc, déclarez un changement de relation,
-une entrée/sortie du récit ou une appartenance à un groupe.
+## Développer
 
-**Lire** anime un curseur du haut vers le bas ; le sens inverse et le curseur manuel
-permettent de revoir les états antérieurs. La chronologie est demandée au premier
-accès : T = 0 est le début du roman, en haut de la frise. Chaque passage a une durée.
-Ses effets s’appliquent à sa fin, avant ses sous-boucles. Le texte libre ne modifie
-pas les faits à votre insu. Les titres verticaux des boucles parentes restent visibles.
-
-Le dictionnaire propose douze directions par étape, soit 48 amorces personnalisables.
-Il n’y a plus de découpage imposé en pages ou cases : tous les blocs sont exportables
-en Markdown. Les inventaires et propriétés suivent les changements déclarés : gain,
-perte, don, nouvelle valeur ou retrait. Chaque liste possède une saisie libre visible.
-Un transfert impossible est signalé sans créer de stock négatif.
-Le préremplissage ne remplace jamais un texte déjà écrit.
-
-**Réglages** : titre, genre, tonalité, public, intention centrale, chronologie,
-import JSON et exemple de mariage/naissance. **Repères de cohérence** aide à préciser
-désirs, intervenants et changements ; ce n’est pas une analyse littéraire automatique.
-
-## Données et limites
-
-- Sauvegarde locale, export JSON et import validé ; aucune synchronisation distante.
-- Les anciennes histoires ne sont ni migrées arbitrairement ni effacées. Leur
-  archive reste exportable depuis les réglages. La nouvelle frise utilise une clé
-  locale distincte. Fermer une session efface l’historique annuler/rétablir, pas la frise.
-- 400 blocs, 200 personnages, 100 groupes, 7 niveaux. Les archives malformées et
-  références manquantes sont refusées. Conflit entre onglets : sauvegarde bloquée,
-  exportez votre travail avant de recharger.
-- Adaptation en quatre temps inspirée de la VNG de Neil Cohn, pas sa grammaire
-  exhaustive. Cette interface suit un seul temps chronologique : elle ne gère pas
-  encore un second ordre de flash-backs ni des vues séparées lecteur/personnage.
-- Le moteur MNS précédent reste disponible en CLI avec ses tests (canon ouvert,
-  plans/brouillons, croyances, révélations, informations temporaires). La frise
-  utilise son propre modèle explicite ; ne pas confondre les deux compilations.
-
-Voir [le modèle de la frise et la conception Jev](docs/timeline.md).
-
-## Développement
-
-Node.js 22 ou ultérieur, TypeScript, aucun framework d’interface.
+Node.js 22 ou plus. TypeScript, aucune bibliothèque dans la page.
 
 ```sh
 npm ci
 npm test
-npm run dev
+npm run dev      # http://127.0.0.1:8787, à ne pas exposer : il sert tout le dépôt
 ```
 
-Le serveur de développement écoute seulement `http://127.0.0.1:8787`.
-Ne pas l’exposer publiquement : il sert les fichiers du dépôt.
+`npm run build` compile `src/` vers `assets/js/` et ajoute une empreinte aux
+fichiers. `assets/js/` est versionné, car GitHub Pages publie `main` tel quel :
+**tout ce qui est poussé sur `main` est en ligne.**
 
-`npm run build` compile le moteur et l’interface puis empreinte les modules et
-la feuille de style. Les fichiers `assets/mns` sont versionnés pour GitHub Pages.
-Les tests vérifient les empreintes/imports pour prévenir les mélanges de versions.
+| Fichier | Rôle |
+| --- | --- |
+| `src/duel.ts` | Le réseau et le duel, version de référence |
+| `src/world-gpu.ts` | Le monde en WebGL 2, même calcul en GLSL |
+| `src/world.ts` | Réglages, et le monde sur processeur (secours, `?cpu` pour l'essayer) |
+| `src/fossils.ts` | Tournoi entre époques et calcul des trois parts |
+| `src/lettering.ts` | Le titre, gravé comme un mur dans le monde |
+| `src/main.ts`, `src/play.ts`, `src/charts.ts` | La page, le duel jouable, les dessins |
 
-Structure :
+Le duel est écrit deux fois, en TypeScript et en GLSL. Modifier l'un oblige à
+modifier l'autre.
 
-- `src/timeline.ts` : composition récursive, dictionnaire, état, export, validation.
-- `web/app.ts` : éditeur de frise, lecture, formulaires et sauvegarde locale.
-- `assets/workshop.css` : mise en page responsive.
-- `src/compiler.ts`, `src/cli.ts`, `story/` : ancien prototype MNS local conservé.
-- `test/` : tests de continuité, sauvegarde, composition et déploiement.
+## Les règles du monde
 
-## Jev
+- **Duel** : huit manches. Chaque réseau choisit une direction sur un cercle. Le
+  score est le sinus de l'angle entre les deux coups : un pierre-feuille-ciseaux
+  continu, sans meilleur coup. Un réseau voit le dernier coup de l'autre, le sien,
+  et une mémoire privée de deux nombres.
+- **Conquête** : une case affronte huit rivales. Si leur avance moyenne dépasse un
+  seuil, la meilleure s'y copie. Sans cette règle collective, le monde n'est que du bruit.
+- **Mutation** : à chaque copie, chaque poids a une très faible chance de changer.
 
-Non connecté. Usage recommandé : comparer en un appel groupé les directions d’un
-bloc à partir des objectifs et relations utiles. Le code compose les canevas ;
-Jev classe des candidats structurés, sans générer un roman. Pas d’appel à la frappe.
-Une clé partagée doit rester derrière un service avec quota global et protection
-anti-abus, jamais dans le JavaScript, un fichier public ou localStorage.
+Réglages retenus (`DEFAULTS`) après comparaison de dizaines de combinaisons. La
+portée des attaques décide de presque tout : labyrinthes à 1, spirales vers 3 ou 4,
+et à 12 un seul empire prend presque tout un petit monde. C'est aussi pourquoi les
+cases sont plus fines sur téléphone.
+
+## Ce que mesure le tableau
+
+Les écarts entre époques sont coupés en trois parts orthogonales : le niveau qui
+monte avec le temps (progrès), les écarts de niveau sans direction (hauts et bas),
+les cycles (manège). Voir `explain` dans `src/fossils.ts`. Deux tournois séparés
+sont croisés pour que le hasard du tirage ne passe pas pour des cycles.
+
+Sur six mondes de 24 époques aux réglages par défaut, les cycles pesaient de 36 à
+58 % et le progrès de 0 à 30 %. C'est une expérience miniature, pas une preuve.
+
+## L'ancien site
+
+Le créateur d'histoire (« La frise narrative ») est conservé sous l'étiquette git
+`atelier-recit`. Ses histoires vivent dans le navigateur de leurs auteurs : le pied
+de page propose de les récupérer quand il en trouve.

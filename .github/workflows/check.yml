@@ -1,4 +1,4 @@
-name: Verify workshop
+name: Verify site
 on:
   push:
     branches: [main]
@@ -17,4 +17,4 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Verify committed browser build
-        run: git diff --exit-code -- assets/mns index.html
+        run: git diff --exit-code -- assets/js index.html

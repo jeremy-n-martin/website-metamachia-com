@@ -1,14 +1,13 @@
 {
-  "name": "metamachia-mns",
-  "version": "0.1.0",
+  "name": "metamachia",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && node scripts/stamp-browser.mjs",
-    "test": "npm run build && node --test dist/test/*.test.js",
-    "compile": "npm run build && node dist/src/cli.js compile",
+    "build": "tsc -p tsconfig.web.json && node scripts/stamp-browser.mjs",
+    "test": "npm run build && tsc -p tsconfig.json && node --test dist/test/*.test.js",
     "dev": "node scripts/serve.mjs",
-    "format": "prettier --write src web test scripts index.html assets/workshop.css"
+    "format": "prettier --write src test scripts index.html assets/site.css"
   },
   "devDependencies": { "typescript": "^5.7.3", "@types/node": "^22.10.2", "prettier": "^3.9.8" }
 }

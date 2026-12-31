@@ -1,0 +1,67 @@
+// Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
+import { WEIGHTS } from "./duel.js?v=18098f04da69";
+import { WHEEL, css } from "./palette.js?v=18098f04da69";
+const WIN = [0.886, 0.239, 0.09], LOSE = [0.196, 0.216, 0.839], EVEN = [0.839, 0.824, 0.878];
+/** Bilan à partir duquel la couleur est pleine : deux victoires sur trois. */
+const FULL = 1 / 3;
+export function balance(v) {
+    const k = Math.min(1, Math.abs(v) / FULL), to = v > 0 ? WIN : LOSE;
+    return css(EVEN.map((c, i) => c + (to[i] - c) * k));
+}
+/** Lignes : qui combat (le plus récent en haut). Colonnes : qui est affronté. */
+export function drawMatrix(canvas, m, labels) {
+    // Le texte garde la même taille à l'écran, quelle que soit celle du tableau.
+    const px = canvas.width / (canvas.clientWidth || canvas.width), n = m.length, left = labels ? 44 * px : 0, bottom = labels ? 22 * px : 0, size = canvas.width - left;
+    if (labels)
+        canvas.height = Math.round(size + bottom);
+    const c = canvas.getContext("2d"), cell = size / n, gap = labels ? 2 : 1;
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++) {
+            const v = m[i][j];
+            if (v === null)
+                continue;
+            c.fillStyle = balance(v);
+            c.fillRect(left + j * cell, (n - 1 - i) * cell, cell - gap, cell - gap);
+        }
+    if (labels) {
+        c.fillStyle = "#5d556b";
+        c.font = `${12 * px}px Archivo, sans-serif`;
+        c.textBaseline = "middle";
+        const every = Math.ceil(n / 6);
+        for (let i = 0; i < n; i += every) {
+            c.textAlign = "right";
+            c.fillText(labels[i], left - 6 * px, (n - 0.5 - i) * cell);
+            c.textAlign = i ? "center" : "left";
+            c.fillText(labels[i], left + (i ? i + 0.5 : 0) * cell, n * cell + 13 * px);
+        }
+    }
+    return { size: n, left, bottom, cell };
+}
+export function drawSpark(canvas, shares, total) {
+    const c = canvas.getContext("2d"), { width: w, height: h } = canvas, top = Math.max(0.05, ...shares);
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#4a4259";
+    c.fillRect(0, h - 2, w, 2);
+    c.strokeStyle = "#fff";
+    c.lineWidth = 4;
+    c.lineJoin = "round";
+    c.beginPath();
+    shares.forEach((v, i) => {
+        const x = 2 + (i / total) * (w - 4), y = h - 3 - (v / top) * (h - 8);
+        if (i)
+            c.lineTo(x, y);
+        else
+            c.moveTo(x, y);
+    });
+    c.stroke();
+}
+/** Les poids d'un réseau : un carré par nombre, plus il est vif, plus il pèse. */
+export function drawWeights(canvas, g) {
+    const c = canvas.getContext("2d"), cell = canvas.height / 4;
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    for (let k = 0; k < WEIGHTS; k++) {
+        c.fillStyle = css(g[k] > 0 ? WHEEL[0] : WHEEL[4], 0.12 + 0.88 * Math.min(1, Math.abs(g[k]) / 1.6));
+        c.fillRect((k >> 2) * cell, (k & 3) * cell, cell - 1, cell - 1);
+    }
+}

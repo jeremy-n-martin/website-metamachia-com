@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 // A shared content fingerprint prevents mixed versions of the browser's modules.
-const root = "assets/mns";
+const root = "assets/js";
 const names = (await readdir(root, { recursive: true }))
   .filter((n) => n.endsWith(".js"))
   .map((n) => n.replaceAll("\\", "/"))
@@ -29,17 +29,17 @@ for (const file of files) {
 }
 const cssHash = createHash("sha256")
   .update(
-    (await readFile("assets/workshop.css", "utf8")).replace(/\r\n/g, "\n"),
+    (await readFile("assets/site.css", "utf8")).replace(/\r\n/g, "\n"),
   )
   .digest("hex")
   .slice(0, 12);
 const html = (await readFile("index.html", "utf8"))
   .replace(
-    /assets\/mns\/web\/app\.js(?:\?v=[^"']+)?/g,
-    `assets/mns/web/app.js?v=${hash}`,
+    /assets\/js\/main\.js(?:\?v=[^"']+)?/g,
+    `assets/js/main.js?v=${hash}`,
   )
   .replace(
-    /assets\/workshop\.css(?:\?v=[^"']+)?/g,
-    `assets/workshop.css?v=${cssHash}`,
+    /assets\/site\.css(?:\?v=[^"']+)?/g,
+    `assets/site.css?v=${cssHash}`,
   );
 await writeFile("index.html", html);

@@ -3,23 +3,422 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Metamachia — des réseaux de neurones en guerre</title>
     <meta
       name="description"
-      content="Composez votre histoire sur une frise narrative récursive : personnages, inventaires, relations vivantes et boucles imbriquées."
+      content="Des dizaines de milliers de réseaux de neurones se combattent et évoluent dans votre navigateur. Réveillez leurs ancêtres : ont-ils vraiment progressé, ou tournent-ils en rond ?"
     />
-    <meta name="theme-color" content="#244f45" />
-    <title>Metamachia — La frise narrative</title>
+    <meta property="og:title" content="Metamachia" />
+    <meta
+      property="og:description"
+      content="Un monde de réseaux de neurones en guerre, dans votre navigateur. Réveillez leurs ancêtres pour savoir s’ils progressent."
+    />
+    <meta property="og:url" content="https://metamachia.com/" />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#150f1f" />
+    <link rel="canonical" href="https://metamachia.com/" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/workshop.css?v=e6a4f60cca15" />
-    <script type="module" src="assets/mns/web/app.js?v=6883f063ff99"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap"
+    />
+    <link rel="stylesheet" href="assets/site.css?v=0a96a366bd62" />
+    <script type="module" src="assets/js/main.js?v=18098f04da69"></script>
   </head>
   <body>
-    <div id="app"><div class="loading">Déplions votre histoire…</div></div>
-    <dialog id="modal" aria-labelledby="dialog-title"></dialog>
-    <div id="toast" role="status" aria-live="polite"></div>
+    <header class="stage" id="stage">
+      <canvas
+        id="world"
+        aria-label="Le monde : chaque carré est un réseau de neurones. Cliquez pour y réveiller un ancêtre."
+        role="img"
+      ></canvas>
+      <h1 class="unseen">Metamachia</h1>
+      <div class="panel" id="panel">
+        <p class="lead">
+          <span id="count">Des milliers de</span> réseaux de neurones se font la
+          guerre sous vos yeux. Deviennent-ils meilleurs, ou tournent-ils en
+          rond&nbsp;?
+        </p>
+        <div class="now" aria-live="polite">
+          <p id="hint">
+            Laissez-leur quelques secondes pour former des empires.
+          </p>
+          <div id="trial" hidden>
+            <p class="share">
+              <strong id="share">0 %</strong>
+              <span id="shareText">du monde descend de votre ancêtre</span>
+            </p>
+            <canvas
+              id="spark"
+              width="640"
+              height="88"
+              aria-hidden="true"
+            ></canvas>
+          </div>
+          <button id="wake" type="button">Réveiller un ancêtre</button>
+        </div>
+      </div>
+      <div class="bar">
+        <div class="strata">
+          <p class="caption" id="strataLabel">
+            Choisissez l’époque à réveiller, par génération.
+          </p>
+          <div
+            class="tiles"
+            id="tiles"
+            role="group"
+            aria-labelledby="strataLabel"
+          ></div>
+        </div>
+        <details class="laws" id="laws">
+          <summary>Changer les lois</summary>
+          <div class="controls">
+            <label>
+              <span>Portée des attaques <output id="reachOut">3</output></span>
+              <input
+                id="reach"
+                type="range"
+                min="1"
+                max="12"
+                step="1"
+                value="3"
+              />
+            </label>
+            <label>
+              <span>Mutations <output id="rateOut">× 1</output></span>
+              <input
+                id="rate"
+                type="range"
+                min="-3"
+                max="5"
+                step="1"
+                value="0"
+              />
+            </label>
+            <div class="buttons">
+              <button id="pause" type="button">Pause</button>
+              <button id="speed" type="button" aria-pressed="false">
+                Accélérer
+              </button>
+              <button id="again" type="button">Nouveau monde</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main>
+      <section class="trialof">
+        <div class="text">
+          <h2>Le passé contre le présent</h2>
+          <p>
+            Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres.
+            Alors, toutes les quelques secondes, ce site met de côté
+            64&nbsp;réseaux intacts et fait jouer toutes les époques les unes
+            contre les autres.
+          </p>
+          <p class="result" id="result">
+            Le tournoi commence avec la quatrième époque.
+          </p>
+          <div class="split" id="split" hidden>
+            <div class="split-bar" aria-hidden="true">
+              <i id="progressBar" class="progress"></i
+              ><i id="moodsBar" class="moods"></i
+              ><i id="cyclesBar" class="cycles"></i>
+            </div>
+            <dl>
+              <div>
+                <dt>
+                  <b class="key progress"></b>Progrès
+                  <strong id="progressOut"></strong>
+                </dt>
+                <dd>Le récent bat l’ancien.</dd>
+              </div>
+              <div>
+                <dt>
+                  <b class="key moods"></b>Hauts et bas
+                  <strong id="moodsOut"></strong>
+                </dt>
+                <dd>
+                  Certaines époques sont plus fortes, sans rapport avec le
+                  temps.
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <b class="key cycles"></b>Manège
+                  <strong id="cyclesOut"></strong>
+                </dt>
+                <dd>A bat B, B bat C, et C bat A. Personne n’avance.</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="models">
+            <figure>
+              <canvas
+                id="modelUp"
+                width="240"
+                height="240"
+                role="img"
+                aria-label="Deux triangles : le récent gagne toujours contre l’ancien."
+              ></canvas>
+              <figcaption>Un progrès parfait</figcaption>
+            </figure>
+            <figure>
+              <canvas
+                id="modelTurn"
+                width="240"
+                height="240"
+                role="img"
+                aria-label="Des bandes diagonales : victoires et défaites alternent avec le temps."
+              ></canvas>
+              <figcaption>Un manège parfait</figcaption>
+            </figure>
+          </div>
+        </div>
+        <figure class="matrix">
+          <p class="axis-y">Génération qui combat</p>
+          <div class="plot">
+            <canvas
+              id="matrix"
+              width="1080"
+              height="1032"
+              role="img"
+              aria-label="Tableau des époques. Les mêmes chiffres sont dans la table ci-dessous."
+            ></canvas>
+            <p id="tip" class="tip" hidden></p>
+          </div>
+          <p class="axis-x">Génération affrontée</p>
+          <div class="scale">
+            <span>perd 2 fois sur 3</span><i></i><span>gagne 2 fois sur 3</span>
+          </div>
+          <details class="numbers">
+            <summary>Voir les chiffres</summary>
+            <div id="table"></div>
+          </details>
+        </figure>
+      </section>
+
+      <section class="arena">
+        <div class="text">
+          <h2>Prenez la place d’un réseau</h2>
+          <p>
+            Un duel dure huit manches. À chaque manche, les deux adversaires
+            choisissent en même temps une direction sur le cercle.
+            <strong
+              >Un coup bat ceux qui le suivent dans le sens des aiguilles d’une
+              montre</strong
+            >, sur un demi-tour. L’idéal est de tomber un quart de tour avant
+            l’autre.
+          </p>
+          <p>
+            Il n’existe donc pas de meilleur coup. Il faut lire l’adversaire, et
+            ne pas se laisser lire. Les couleurs sont celles du monde&nbsp;:
+            chaque case a la couleur des coups qu’elle joue.
+          </p>
+        </div>
+        <div class="ring">
+          <canvas
+            id="ring"
+            width="880"
+            height="880"
+            tabindex="0"
+            role="application"
+            aria-label="Le cercle des coups. Cliquez une direction, ou utilisez les flèches puis Entrée."
+          ></canvas>
+        </div>
+        <div class="text outcome">
+          <p class="result" id="duelText" aria-live="polite">
+            Choisissez votre premier coup sur le cercle.
+          </p>
+          <ol class="rounds" id="rounds" aria-label="Points par manche"></ol>
+          <div class="buttons">
+            <button id="rematch" type="button">Rejouer contre lui</button>
+            <button id="other" type="button">Un autre adversaire</button>
+          </div>
+          <div class="brain">
+            <canvas
+              id="brain"
+              width="208"
+              height="64"
+              role="img"
+              aria-label="Les 52 poids de votre adversaire"
+            ></canvas>
+            <p id="brainText">
+              Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="laws-text">
+        <h2>Quatre lois, aucun scénario</h2>
+        <dl>
+          <div>
+            <dt>Une case, un réseau</dt>
+            <dd>
+              Quatre neurones cachés et une petite mémoire. Au premier jour, les
+              52&nbsp;poids sont tirés au hasard.
+            </dd>
+          </div>
+          <div>
+            <dt>On combat ses voisins</dt>
+            <dd>
+              À chaque génération, chaque case joue un duel contre huit rivales,
+              à portée d’attaque.
+            </dd>
+          </div>
+          <div>
+            <dt>On tombe à plusieurs</dt>
+            <dd>
+              Une case est prise seulement si ses rivales la dominent ensemble.
+              La meilleure s’y copie.
+            </dd>
+          </div>
+          <div>
+            <dt>Copier, c’est parfois se tromper</dt>
+            <dd>
+              De rares poids changent au passage. Rien d’autre n’invente de
+              nouvelles stratégies.
+            </dd>
+          </div>
+        </dl>
+        <p class="wide">
+          Les spirales, les empires et les enclaves ne sont écrits nulle part.
+          Voici le même monde trois fois. Une seule loi change&nbsp;: jusqu’où
+          l’on peut attaquer.
+        </p>
+        <div class="samples" id="samples">
+          <figure>
+            <canvas
+              class="sample"
+              data-reach="1"
+              role="img"
+              aria-label="Un monde en labyrinthes"
+            ></canvas>
+            <figcaption><strong>Portée 1.</strong> Des labyrinthes.</figcaption>
+          </figure>
+          <figure>
+            <canvas
+              class="sample"
+              data-reach="4"
+              role="img"
+              aria-label="Un monde en spirales"
+            ></canvas>
+            <figcaption>
+              <strong>Portée 4.</strong> Des spirales et des empires.
+            </figcaption>
+          </figure>
+          <figure>
+            <canvas
+              class="sample"
+              data-reach="12"
+              role="img"
+              aria-label="Un monde presque uni"
+            ></canvas>
+            <figcaption>
+              <strong>Portée 12.</strong> Un seul empire prend presque tout.
+            </figcaption>
+          </figure>
+        </div>
+        <p>
+          <button id="toTop" type="button">
+            Changer les lois du grand monde
+          </button>
+        </p>
+      </section>
+
+      <section class="why">
+        <h2>Pourquoi la question compte</h2>
+        <div class="columns">
+          <div>
+            <p>
+              Une IA qui s’entraîne contre elle-même apprend à battre sa version
+              d’hier. Cela ressemble à du progrès. Mais elle a pu oublier
+              comment battre celle d’avant-hier.
+            </p>
+            <p>
+              Pour l’éviter, AlphaStar, l’IA de DeepMind qui joue à
+              StarCraft&nbsp;II, s’entraînait contre toute une ligue où ses
+              anciennes versions restaient en jeu. Les fossiles de cette page
+              posent la même question, à une échelle que l’on peut regarder.
+            </p>
+            <p>
+              Le réveil des ancêtres en ajoute une autre. Le meilleur duelliste
+              d’une époque peut s’éteindre en quelques générations, et un autre
+              envahir un tiers du monde&nbsp;: gagner ses duels et gagner du
+              terrain sont deux choses différentes.
+            </p>
+            <p>
+              C’est une expérience miniature, pas une preuve. Le résultat change
+              d’un monde à l’autre, et c’est pour cela qu’il y a un bouton
+              «&nbsp;Nouveau monde&nbsp;».
+            </p>
+          </div>
+          <div class="refs">
+            <h3>À lire</h3>
+            <ul>
+              <li>
+                <a href="https://doi.org/10.1038/s41586-019-1724-z"
+                  >Grandmaster level in StarCraft II using multi-agent
+                  reinforcement learning</a
+                ><span>Vinyals et al., 2019. La ligue d’AlphaStar.</span>
+              </li>
+              <li>
+                <a href="https://arxiv.org/abs/1901.08106"
+                  >Open-ended Learning in Symmetric Zero-sum Games</a
+                ><span
+                  >Balduzzi et al., 2019. Séparer hiérarchie et cycles.</span
+                >
+              </li>
+              <li>
+                <a href="https://doi.org/10.1038/nature06095"
+                  >Mobility promotes and jeopardizes biodiversity in
+                  rock–paper–scissors games</a
+                ><span
+                  >Reichenbach, Mobilia et Frey, 2007. Les spirales, et ce qui
+                  les détruit.</span
+                >
+              </li>
+              <li>
+                <a href="https://doi.org/10.1038/nature00823"
+                  >Local dispersal promotes biodiversity in a real-life game of
+                  rock–paper–scissors</a
+                ><span
+                  >Kerr et al., 2002. Le même jeu, joué par des bactéries.</span
+                >
+              </li>
+              <li>
+                <a href="https://doi.org/10.1007/3-540-59496-5_300"
+                  >Tracking the Red Queen</a
+                ><span
+                  >Cliff et Miller, 1995. Faire jouer le présent contre le
+                  passé.</span
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>
+        Tout se calcule sur votre appareil.
+        <a href="https://github.com/jeremy-n-martin/website-metamachia-com"
+          >Code source</a
+        >
+      </p>
+      <p id="old" hidden>
+        Vous aviez une histoire dans l’ancien atelier&nbsp;?
+        <button id="oldSave" type="button">La récupérer</button>
+      </p>
+    </footer>
     <noscript
-      >Activez JavaScript pour ouvrir la frise. Votre travail est enregistré
-      dans votre navigateur ; exportez régulièrement une sauvegarde.</noscript
+      ><p class="noscript">
+        Cette expérience a besoin de JavaScript.
+      </p></noscript
     >
   </body>
 </html>

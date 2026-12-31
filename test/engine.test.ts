@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
+import { champion, explain, match } from "../src/fossils.js";
+import { DEFAULTS, createCpuWorld } from "../src/world.js";
+
+const team = (n: number, seed: number) => {
+  const r = makeRng(seed),
+    g = new Float32Array(n * STRIDE);
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k < WEIGHTS; k++) g[i * STRIDE + k] = gauss(r) * 0.8;
+  return g;
+};
+/** Réseau qui joue toujours la même direction. */
+const fixed = (angle: number) => {
+  const g = new Float32Array(STRIDE);
+  g[44] = g[48] = Math.cos(angle);
+  g[45] = g[49] = Math.sin(angle);
+  return g;
+};
+const grid = (n: number, f: (i: number, j: number) => number) =>
+  Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => f(i, j)),
+  );
+
+test("un duel est à somme nulle, et un réseau fait jeu égal avec lui-même", () => {
+  const g = team(12, 1);
+  for (let i = 0; i < 12; i++)
+    for (let j = 0; j < 12; j++) {
+      const a = duel(g, i * STRIDE, g, j * STRIDE, 8),
+        b = duel(g, j * STRIDE, g, i * STRIDE, 8);
+      assert.ok(Math.abs(a + b) < 1e-9);
+      assert.ok(Math.abs(a) <= 1);
+      if (i === j) assert.ok(Math.abs(a) < 1e-9);
+    }
+});
+
+test("un coup bat celui qui le suit d'un quart de tour, sans meilleur coup absolu", () => {
+  const third = (2 * Math.PI) / 3;
+  assert.ok(duel(fixed(0), 0, fixed(Math.PI / 2), 0, 8) > 0.99);
+  assert.ok(duel(fixed(0), 0, fixed(-Math.PI / 2), 0, 8) < -0.99);
+  for (const k of [0, 1, 2])
+    assert.ok(duel(fixed(k * third), 0, fixed((k + 1) * third), 0, 8) > 0.8);
+});
+
+test("un progrès pur, un recul pur et un manège pur sont reconnus", () => {
+  const up = grid(9, (i, j) => (i - j) * 0.05);
+  assert.ok(explain(up, up)!.progress > 0.999);
+  const down = grid(9, (i, j) => (j - i) * 0.05);
+  assert.equal(explain(down, down)!.progress, 0);
+  assert.ok(explain(down, down)!.moods > 0.999);
+  const ring = grid(9, (i, j) => Math.sin(((i - j) * 2 * Math.PI) / 9));
+  assert.ok(explain(ring, ring)!.cycles > 0.999);
+});
+
+test("le hasard du tirage n'est pas compté comme un manège", () => {
+  const r = makeRng(5),
+    noisy = () => {
+      const m = grid(20, (i, j) => (i - j) * 0.02);
+      for (let i = 0; i < 20; i++)
+        for (let j = 0; j < i; j++) {
+          const e = gauss(r) * 0.15;
+          m[i][j] += e;
+          m[j][i] -= e;
+        }
+      return m;
+    };
+  const one = noisy(),
+    two = noisy();
+  assert.ok(explain(one, two)!.cycles < 0.1);
+  assert.ok(explain(one, one)!.cycles > 0.25, "un seul tournoi se tromperait");
+});
+
+test("les murs ne sont jamais conquis et une lignée se transmet", () => {
+  const w = 24,
+    h = 16,
+    wall = new Uint8Array(w * h);
+  for (let x = 0; x < w; x++) wall[5 * w + x] = 255;
+  const world = createCpuWorld(w, h, wall, 3);
+  const walls: [number, number][] = [
+    [2, 5],
+    [20, 5],
+  ];
+  const before = world.pick(walls);
+  world.drop(fixed(1), 12, 10, 3, 7);
+  const born = world.states().filter((v, i) => i % 4 === 3 && v === 7).length;
+  assert.ok(born >= 24 && born <= 32);
+  for (let k = 0; k < 30; k++) world.step(DEFAULTS);
+  assert.equal(world.time, 30);
+  assert.deepEqual(world.pick(walls), before);
+  const s = world.states();
+  for (let x = 0; x < w; x++) assert.equal(s[(5 * w + x) * 4 + 2], 0);
+});
+
+test("le champion est bien celui qui marque le plus", () => {
+  const present = fixed(0),
+    past = new Float32Array(2 * STRIDE);
+  past.set(fixed(Math.PI / 2), 0);
+  past.set(fixed(-Math.PI / 2), STRIDE);
+  const best = champion(past, present, 8);
+  assert.equal(best.wins, 1);
+  assert.deepEqual(best.genome, fixed(-Math.PI / 2));
+  assert.equal(match(best.genome, present, 8), 1);
+});

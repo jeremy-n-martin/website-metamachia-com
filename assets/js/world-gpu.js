@@ -1,0 +1,284 @@
+// Le monde sur carte graphique : une grille où chaque case est un réseau de
+// neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
+import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=18098f04da69";
+import { PALETTE_GLSL } from "./palette.js?v=18098f04da69";
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;`;
+const QUAD = `${HEAD}
+void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.-1.,0.,1.); }`;
+const RAND = `
+uvec4 pcg(uvec4 v){ v = v*1664525u+1013904223u; v.x+=v.y*v.w; v.y+=v.z*v.x; v.z+=v.x*v.y; v.w+=v.y*v.z;
+  v ^= v>>16u; v.x+=v.y*v.w; v.y+=v.z*v.x; v.z+=v.x*v.y; v.w+=v.y*v.z; return v; }
+vec4 rnd(uvec4 v){ return vec4(pcg(v)>>8u)/16777216.; }`;
+const FIGHT = `${HEAD}
+uniform sampler2D uGenome, uState, uWall; uniform ivec2 uSize; uniform uvec2 uSeed;
+uniform float uReach, uMargin; uniform int uRounds;
+layout(location=0) out vec4 oSource; layout(location=1) out vec4 oState;
+${RAND}
+vec4 A[${TEXELS}]; vec4 B[${TEXELS}];
+vec4 unit(vec4 v){ return vec4(v.xy/(length(v.xy)+1e-6), v.zw/(length(v.zw)+1e-6)); }
+vec4 thinkA(vec2 o, vec4 s){ vec4 h = tanh(A[0]*o.x+A[1]*o.y+A[2]*s.x+A[3]*s.y+A[4]*s.z+A[5]*s.w+A[6]);
+  return unit(A[7]*h.x+A[8]*h.y+A[9]*h.z+A[10]*h.w+A[11]); }
+vec4 thinkB(vec2 o, vec4 s){ vec4 h = tanh(B[0]*o.x+B[1]*o.y+B[2]*s.x+B[3]*s.y+B[4]*s.z+B[5]*s.w+B[6]);
+  return unit(B[7]*h.x+B[8]*h.y+B[9]*h.z+B[10]*h.w+B[11]); }
+void main(){
+  ivec2 me = ivec2(gl_FragCoord.xy);
+  vec4 old = texelFetch(uState, me, 0);
+  oSource = vec4(me, 0., 0.); oState = old;
+  if(texelFetch(uWall, me, 0).r > .5) return;
+  for(int k=0;k<${TEXELS};k++) B[k] = texelFetch(uGenome, me*${SIDE}+ivec2(k%${SIDE}, k/${SIDE}), 0);
+  vec4 open = unit(B[12]); vec2 mine = vec2(0.); float best = 0., push = 0.; vec4 src = oSource, next = old;
+  for(int c=0;c<${RIVALS};c++){
+    vec4 r = rnd(uvec4(uvec2(me), uSeed.x+uint(c)*2654435761u, uSeed.y));
+    int d = c > 3 ? c+1 : c; float far = 1. + floor(r.x*uReach);
+    ivec2 it = ((me + ivec2(d%3-1, d/3-1)*int(far)) % uSize + uSize) % uSize;
+    if(texelFetch(uWall, it, 0).r > .5) continue;
+    for(int k=0;k<${TEXELS};k++) A[k] = texelFetch(uGenome, it*${SIDE}+ivec2(k%${SIDE}, k/${SIDE}), 0);
+    vec4 a = unit(A[12]), b = open;
+    float s = a.x*b.y-a.y*b.x; vec2 ma = a.xy, mb = b.xy;
+    for(int k=1;k<uRounds;k++){ vec4 na = thinkA(b.xy,a), nb = thinkB(a.xy,b); a = na; b = nb;
+      s += a.x*b.y-a.y*b.x; ma += a.xy; mb += b.xy; }
+    s /= float(uRounds);
+    push += s; mine += mb/float(uRounds*${RIVALS});
+    if(s > best){ best = s; src = vec4(it, 1., s); next = vec4(ma/float(uRounds), 1., texelFetch(uState, it, 0).w); }
+  }
+  if(best > 0. && push > uMargin*float(${RIVALS})){ oSource = src; oState = next; }
+  else oState = vec4(mix(old.xy, mine, .2), old.z*.93, old.w);
+}`;
+const COPY = `${HEAD}
+uniform sampler2D uGenome, uSource; uniform uvec2 uSeed; uniform float uRate, uStrength;
+layout(location=0) out vec4 o;
+${RAND}
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy), me = p/${SIDE}, q = p%${SIDE};
+  vec4 src = texelFetch(uSource, me, 0);
+  o = texelFetch(uGenome, ivec2(src.xy)*${SIDE}+q, 0);
+  if(src.z > .5){
+    vec4 hit = rnd(uvec4(uvec2(p), uSeed)), u = rnd(uvec4(uvec2(p)+7919u, uSeed)), v = rnd(uvec4(uvec2(p)+104729u, uSeed));
+    vec4 n = sqrt(-2.*log(1.-u))*cos(6.2831853*v);
+    o = clamp(o + n*uStrength*vec4(lessThan(hit, vec4(uRate))), -${LIMIT}., ${LIMIT}.);
+  }
+}`;
+const SEED = `${HEAD}
+uniform uvec2 uSeed; uniform float uInit; layout(location=0) out vec4 o;
+${RAND}
+void main(){ uvec2 p = uvec2(gl_FragCoord.xy);
+  vec4 u = rnd(uvec4(p, uSeed)), v = rnd(uvec4(p+7919u, uSeed));
+  o = sqrt(-2.*log(1.-u))*cos(6.2831853*v)*uInit; }`;
+const PICK = `${HEAD}
+uniform sampler2D uGenome; uniform ivec2 uCells[64]; layout(location=0) out vec4 o;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = texelFetch(uGenome, uCells[p.y]*${SIDE}+ivec2(p.x%${SIDE}, p.x/${SIDE}), 0); }`;
+const DROP = `${HEAD}
+uniform sampler2D uSeeds; uniform ivec2 uSize; uniform vec2 uAt; uniform float uRadius, uTag; uniform int uScale, uCount;
+uniform uvec2 uSeed; layout(location=0) out vec4 o;
+${RAND}
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy), me = p/uScale, q = p%uScale;
+  vec2 d = abs(vec2(me)+.5-uAt); d = min(d, vec2(uSize)-d);
+  if(length(d) > uRadius) discard;
+  if(uScale == 1){ o = vec4(0.,0.,1.,uTag); return; }
+  int k = int(rnd(uvec4(uvec2(me), uSeed)).x*float(uCount));
+  o = texelFetch(uSeeds, ivec2(q.y*${SIDE}+q.x, k), 0); }`;
+const SHOW = `${HEAD}
+uniform sampler2D uState, uWall; uniform ivec2 uSize; uniform vec2 uView; uniform float uTag;
+layout(location=0) out vec4 o;
+${PALETTE_GLSL}
+void main(){
+  ivec2 c = ivec2(vec2(gl_FragCoord.x, uView.y-gl_FragCoord.y)/uView*vec2(uSize));
+  c = min(c, uSize-1);
+  if(texelFetch(uWall, c, 0).r > .5){ o = vec4(INK,1.); return; }
+  vec4 s = texelFetch(uState, c, 0);
+  o = vec4(cellColor(s, uTag > 0. ? (abs(s.w-uTag) < .5 ? 1. : -1.) : 0.), 1.);
+}`;
+export function createGpuWorld(canvas, w, h, wall, seed) {
+    const context = canvas.getContext("webgl2", {
+        antialias: false,
+        alpha: false,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: true,
+    });
+    if (!context || !context.getExtension("EXT_color_buffer_float"))
+        return null;
+    const gl = context;
+    const shader = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+            throw Error(gl.getShaderInfoLog(s) ?? "shader");
+        return s;
+    };
+    const vertex = shader(gl.VERTEX_SHADER, QUAD);
+    const program = (src) => {
+        const p = gl.createProgram();
+        gl.attachShader(p, vertex);
+        gl.attachShader(p, shader(gl.FRAGMENT_SHADER, src));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+            throw Error(gl.getProgramInfoLog(p) ?? "program");
+        const at = new Map();
+        const types = new Map();
+        const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+        for (let i = 0; i < n; i++) {
+            const u = gl.getActiveUniform(p, i);
+            const name = u.name.replace("[0]", "");
+            at.set(name, gl.getUniformLocation(p, u.name));
+            types.set(name, u.type);
+        }
+        return { p, at, types };
+    };
+    const texture = (tw, th, format = gl.RGBA16F, data = null) => {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        if (format === gl.R8)
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, tw, th, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+        else
+            gl.texImage2D(gl.TEXTURE_2D, 0, format, tw, th, 0, gl.RGBA, gl.FLOAT, data);
+        for (const [k, v] of [
+            [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+            [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+            [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+            [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+        ])
+            gl.texParameteri(gl.TEXTURE_2D, k, v);
+        return t;
+    };
+    const target = (...textures) => {
+        const f = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        textures.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0));
+        gl.drawBuffers(textures.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+            throw Error("framebuffer");
+        return f;
+    };
+    const run = (pr, f, vw, vh, values) => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        gl.viewport(0, 0, vw, vh);
+        gl.useProgram(pr.p);
+        let unit = 0;
+        for (const [name, v] of Object.entries(values)) {
+            const loc = pr.at.get(name);
+            if (!loc)
+                continue;
+            const type = pr.types.get(name);
+            if (type === gl.SAMPLER_2D) {
+                gl.activeTexture(gl.TEXTURE0 + unit);
+                gl.bindTexture(gl.TEXTURE_2D, v);
+                gl.uniform1i(loc, unit++);
+            }
+            else if (type === gl.FLOAT)
+                gl.uniform1f(loc, v);
+            else if (type === gl.INT)
+                gl.uniform1i(loc, v);
+            else if (type === gl.FLOAT_VEC2)
+                gl.uniform2fv(loc, v);
+            else if (type === gl.FLOAT_VEC3)
+                gl.uniform3fv(loc, v);
+            else if (type === gl.INT_VEC2)
+                gl.uniform2iv(loc, v);
+            else if (type === gl.UNSIGNED_INT_VEC2)
+                gl.uniform2uiv(loc, v);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const pFight = program(FIGHT), pCopy = program(COPY), pSeed = program(SEED), pPick = program(PICK), pDrop = program(DROP), pShow = program(SHOW);
+    const gw = w * SIDE, gh = h * SIDE, size = [w, h];
+    const genome = [texture(gw, gh), texture(gw, gh)];
+    const state = [texture(w, h), texture(w, h)];
+    const source = texture(w, h);
+    const wallT = texture(w, h, gl.R8, wall);
+    const fGenome = genome.map((t) => target(t));
+    const fState = state.map((t) => target(t));
+    const fFight = state.map((t) => target(source, t));
+    const pickT = texture(TEXELS, 64, gl.RGBA32F);
+    const fPick = target(pickT);
+    let now = 0, time = 0, salt = seed >>> 0;
+    const seeds = () => [salt, (time * 4 + 1) >>> 0];
+    const init = (s, spread = SPREAD) => {
+        salt = s >>> 0;
+        time = 0;
+        run(pSeed, fGenome[now], gw, gh, { uSeed: [salt, 12345], uInit: spread });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fState[now]);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+    };
+    init(seed, SPREAD);
+    return {
+        kind: "gpu",
+        w,
+        h,
+        get time() {
+            return time;
+        },
+        reset: init,
+        step(p) {
+            const next = 1 - now;
+            run(pFight, fFight[next], w, h, {
+                uGenome: genome[now],
+                uState: state[now],
+                uWall: wallT,
+                uSize: size,
+                uSeed: seeds(),
+                uReach: p.reach,
+                uMargin: p.margin,
+                uRounds: p.rounds,
+            });
+            run(pCopy, fGenome[next], gw, gh, {
+                uGenome: genome[now],
+                uSource: source,
+                uSeed: [salt ^ 0x9e3779b9, (time * 4 + 3) >>> 0],
+                uRate: p.rate,
+                uStrength: p.strength,
+            });
+            now = next;
+            time++;
+        },
+        pick(cells) {
+            const n = Math.min(64, cells.length);
+            const flat = new Int32Array(128);
+            cells.slice(0, n).forEach(([x, y], i) => flat.set([x, y], i * 2));
+            run(pPick, fPick, TEXELS, 64, { uGenome: genome[now], uCells: flat });
+            const raw = new Float32Array(TEXELS * n * 4);
+            gl.readPixels(0, 0, TEXELS, n, gl.RGBA, gl.FLOAT, raw);
+            const out = new Float32Array(n * STRIDE);
+            for (let i = 0; i < n; i++)
+                out.set(raw.subarray(i * TEXELS * 4, (i + 1) * TEXELS * 4), i * STRIDE);
+            return out;
+        },
+        drop(genomes, x, y, radius, tag) {
+            const count = genomes.length / STRIDE;
+            const t = texture(SIDE * SIDE, count, gl.RGBA32F, genomes);
+            const u = {
+                uSeeds: t,
+                uSize: size,
+                uAt: [x, y],
+                uRadius: radius,
+                uTag: tag,
+                uCount: count,
+                uSeed: seeds(),
+            };
+            run(pDrop, fGenome[now], gw, gh, { ...u, uScale: SIDE });
+            run(pDrop, fState[now], w, h, { ...u, uScale: 1 });
+            gl.deleteTexture(t);
+        },
+        states() {
+            const out = new Float32Array(w * h * 4);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fState[now]);
+            gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, out);
+            return out;
+        },
+        draw(tag) {
+            run(pShow, null, canvas.width, canvas.height, {
+                uState: state[now],
+                uWall: wallT,
+                uSize: size,
+                uView: [canvas.width, canvas.height],
+                uTag: tag,
+            });
+        },
+        dispose() {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+        },
+    };
+}
