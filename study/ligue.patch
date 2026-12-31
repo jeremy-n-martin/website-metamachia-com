@@ -1,0 +1,154 @@
+--- a/src/world.ts	2026-12-31 23:20:40.768359900 +0100
++++ b/src/world.ts	2026-12-31 23:20:40.769359900 +0100
+@@ -23,6 +23,8 @@
+   rate: number;
+   /** Amplitude de ces changements. */
+   strength: number;
++  /** Probabilité qu'une rivale soit remplacée par un fossile. À 0, pas de ligue. */
++  league: number;
+ };
+ 
+ export const DEFAULTS: Params = {
+@@ -31,6 +33,7 @@
+   margin: 0.07,
+   rate: 0.00007,
+   strength: 0.6,
++  league: 0,
+ };
+ 
+ /** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
+@@ -56,6 +59,8 @@
+   load(saved: Saved): void;
+   /** Copie les réseaux de ces cases (64 au plus). */
+   pick(cells: [number, number][]): Float32Array;
++  /** Fossiles de la ligue, toutes époques à la suite. Remplace les précédents. */
++  remember(fossils: Float32Array): void;
+   /** Sème un disque de réseaux, marqués d'une lignée. */
+   drop(
+     genomes: Float32Array,
+@@ -110,11 +115,13 @@
+     s = new Float32Array(n * 4),
+     s2 = new Float32Array(n * 4),
+     r = makeRng(seed),
+-    time = 0;
++    time = 0,
++    past = new Float32Array(0);
+   const a = new Float64Array(4);
+   const reset = (seed: number, spread = SPREAD) => {
+     r = makeRng(seed);
+     time = 0;
++    past = new Float32Array(0);
+     s.fill(0);
+     for (let i = 0; i < n; i++)
+       for (let k = 0; k < WEIGHTS; k++) g[i * STRIDE + k] = gauss(r) * spread;
+@@ -137,8 +144,14 @@
+           best = 0,
+           push = 0;
+         for (let c = 0; c < RIVALS; c++) {
+-          const far = 1 + Math.floor(r() * p.reach),
+-            x = (i % w) + AROUND[c * 2] * far,
++          const far = 1 + Math.floor(r() * p.reach);
++          // Un fossile pèse dans la chute de la case, mais ne peut pas s'y copier.
++          if (p.league > 0 && past.length && r() < p.league) {
++            const k = Math.floor((r() * past.length) / STRIDE) * STRIDE;
++            push += duel(past, k, g, i * STRIDE, p.rounds);
++            continue;
++          }
++          const x = (i % w) + AROUND[c * 2] * far,
+             y = Math.floor(i / w) + AROUND[c * 2 + 1] * far,
+             j = (((y % h) + h) % h) * w + (((x % w) + w) % w);
+           if (wall[j]) continue;
+@@ -186,6 +199,9 @@
+       });
+       return out;
+     },
++    remember(fossils) {
++      past = fossils.slice();
++    },
+     drop(genomes, x, y, radius, tag) {
+       const count = genomes.length / STRIDE;
+       for (let i = 0; i < n; i++) {
+--- a/src/world-gpu.ts	2026-12-31 23:20:40.791877700 +0100
++++ b/src/world-gpu.ts	2026-12-31 23:20:40.792876000 +0100
+@@ -17,7 +17,7 @@
+ 
+ const FIGHT = `${HEAD}
+ uniform sampler2D uGenome, uState, uWall; uniform ivec2 uSize; uniform uvec2 uSeed;
+-uniform float uReach, uMargin; uniform int uRounds;
++uniform float uReach, uMargin, uLeague; uniform int uRounds, uPastCount; uniform sampler2D uPast;
+ layout(location=0) out vec4 oSource; layout(location=1) out vec4 oState;
+ ${RAND}
+ vec4 A[${TEXELS}]; vec4 B[${TEXELS}];
+@@ -37,15 +37,19 @@
+     vec4 r = rnd(uvec4(uvec2(me), uSeed.x+uint(c)*2654435761u, uSeed.y));
+     int d = c > 3 ? c+1 : c; float far = 1. + floor(r.x*uReach);
+     ivec2 it = ((me + ivec2(d%3-1, d/3-1)*int(far)) % uSize + uSize) % uSize;
+-    if(texelFetch(uWall, it, 0).r > .5) continue;
+-    for(int k=0;k<${TEXELS};k++) A[k] = texelFetch(uGenome, it*${SIDE}+ivec2(k%${SIDE}, k/${SIDE}), 0);
++    // Un fossile pèse dans la chute de la case, mais ne peut pas s'y copier.
++    bool fossil = uPastCount > 0 && r.y < uLeague;
++    if(!fossil && texelFetch(uWall, it, 0).r > .5) continue;
++    int f = int(r.z*float(uPastCount));
++    for(int k=0;k<${TEXELS};k++) A[k] = fossil ? texelFetch(uPast, ivec2(k, f), 0)
++      : texelFetch(uGenome, it*${SIDE}+ivec2(k%${SIDE}, k/${SIDE}), 0);
+     vec4 a = unit(A[12]), b = open;
+     float s = a.x*b.y-a.y*b.x; vec2 ma = a.xy, mb = b.xy;
+     for(int k=1;k<uRounds;k++){ vec4 na = thinkA(b.xy,a), nb = thinkB(a.xy,b); a = na; b = nb;
+       s += a.x*b.y-a.y*b.x; ma += a.xy; mb += b.xy; }
+     s /= float(uRounds);
+     push += s; mine += mb/float(uRounds*${RIVALS});
+-    if(s > best){ best = s; src = vec4(it, 1., s); next = vec4(ma/float(uRounds), 1., texelFetch(uState, it, 0).w); }
++    if(!fossil && s > best){ best = s; src = vec4(it, 1., s); next = vec4(ma/float(uRounds), 1., texelFetch(uState, it, 0).w); }
+   }
+   if(best > 0. && push > uMargin*float(${RIVALS})){ oSource = src; oState = next; }
+   else oState = vec4(mix(old.xy, mine, .2), old.z*.93, old.w);
+@@ -285,6 +289,8 @@
+       done(cells);
+     }
+   };
++  let past = texture(TEXELS, 1, gl.RGBA32F),
++    pastCount = 0;
+   let now = 0,
+     time = 0,
+     salt = seed >>> 0;
+@@ -292,6 +298,7 @@
+   const init = (s: number, spread = SPREAD) => {
+     salt = s >>> 0;
+     time = 0;
++    pastCount = 0;
+     run(pSeed, fGenome[now], gw, gh, { uSeed: [salt, 12345], uInit: spread });
+     gl.bindFramebuffer(gl.FRAMEBUFFER, fState[now]);
+     gl.clearColor(0, 0, 0, 0);
+@@ -331,6 +338,9 @@
+         uReach: p.reach,
+         uMargin: p.margin,
+         uRounds: p.rounds,
++        uLeague: p.league,
++        uPast: past,
++        uPastCount: pastCount,
+       });
+       run(pCopy, fGenome[next], gw, gh, {
+         uGenome: genome[now],
+@@ -378,6 +388,22 @@
+         out.set(raw.subarray(i * TEXELS * 4, (i + 1) * TEXELS * 4), i * STRIDE);
+       return out;
+     },
++    remember(fossils) {
++      pastCount = fossils.length / STRIDE;
++      const rows = new Float32Array(pastCount * TEXELS * 4);
++      for (let i = 0; i < pastCount; i++)
++        rows.set(
++          fossils.subarray(i * STRIDE, i * STRIDE + TEXELS * 4),
++          i * TEXELS * 4,
++        );
++      gl.deleteTexture(past);
++      past = texture(
++        TEXELS,
++        Math.max(1, pastCount),
++        gl.RGBA32F,
++        pastCount ? rows : null,
++      );
++    },
+     drop(genomes, x, y, radius, tag) {
+       const count = genomes.length / STRIDE;
+       const t = texture(SIDE * SIDE, count, gl.RGBA32F, genomes);
