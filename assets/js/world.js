@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=59df8ecc5260";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=54b7525a0570";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
@@ -119,6 +119,13 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             }
         },
         states: () => s.slice(),
+        count(tag, done) {
+            let cells = 0;
+            for (let i = 0; i < n; i++)
+                if (!wall[i] && Math.round(s[i * 4 + 3]) === tag)
+                    cells++;
+            done(cells);
+        },
         draw: (tag) => paint?.(s, tag),
         dispose() { },
     };

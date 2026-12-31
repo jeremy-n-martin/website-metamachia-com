@@ -66,6 +66,8 @@ export interface World {
   ): void;
   /** Par case : coup moyen x, coup moyen y, conquête récente, lignée. */
   states(): Float32Array;
+  /** Compte les cases d'une lignée. La réponse peut arriver quelques images plus tard. */
+  count(tag: number, done: (cells: number) => void): void;
   /** Affiche le monde, en mettant en avant une lignée (0 : aucune). */
   draw(tag: number): void;
   dispose(): void;
@@ -198,6 +200,12 @@ export function createCpuWorld(
       }
     },
     states: () => s.slice(),
+    count(tag, done) {
+      let cells = 0;
+      for (let i = 0; i < n; i++)
+        if (!wall[i] && Math.round(s[i * 4 + 3]) === tag) cells++;
+      done(cells);
+    },
     draw: (tag) => paint?.(s, tag),
     dispose() {},
   };

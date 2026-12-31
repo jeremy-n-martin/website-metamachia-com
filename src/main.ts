@@ -414,21 +414,31 @@ function wake(places: [number, number][], aimed: boolean, ready = champ()) {
   $("wake").textContent = double ? t.releaseAgain : t.another;
   hurry = 0;
   if (!running) setRunning(true);
-  measure();
+  const states = world.states();
+  report(
+    trial,
+    0,
+    living.filter((i) => Math.round(states[i * 4 + 3]) === tag).length,
+  );
   announce(`${$("share").textContent} ${$("shareText").textContent}`);
 }
 
-/** La part du monde qui descend de l’ancêtre réveillé. */
+/** Demande la part du monde qui descend du réseau semé. */
 function measure() {
   if (!trial) return;
-  const s = world.states();
-  let n = 0;
-  for (const i of living) if (Math.round(s[i * 4 + 3]) === trial.tag) n++;
+  const asked = trial,
+    age = world.time - trial.born;
+  world.count(trial.tag, (n) => {
+    if (trial === asked && !asked.done) report(asked, age, n);
+  });
+}
+
+/** Raconte le réveil, avec `n` cases à cet âge. */
+function report(trial: Trial, age: number, n: number) {
   trial.copies ||= n;
   const share = n / living.length;
   $("share").textContent = percent(share);
-  const age = world.time - trial.born,
-    peak = (trial.peak = Math.max(trial.peak, share));
+  const peak = (trial.peak = Math.max(trial.peak, share));
   if (age % TRIAL_EVERY === 0 || !n) trial.shares.push(share);
   let text =
     age < 90 ? t.sown(num(trial.copies), trial.aimed) : t.alive(num(age));

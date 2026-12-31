@@ -1,13 +1,13 @@
-import { STRIDE } from "./duel.js?v=59df8ecc5260";
-import { champion, explain, match } from "./fossils.js?v=59df8ecc5260";
-import { carve } from "./lettering.js?v=59df8ecc5260";
-import { INK, cellColor } from "./palette.js?v=59df8ecc5260";
-import { drawMatrix, drawSpark } from "./charts.js?v=59df8ecc5260";
-import { PLACES, createDoubles } from "./doubles.js?v=59df8ecc5260";
-import { createPlay } from "./play.js?v=59df8ecc5260";
-import { num, percent, t } from "./text.js?v=59df8ecc5260";
-import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=59df8ecc5260";
-import { createGpuWorld } from "./world-gpu.js?v=59df8ecc5260";
+import { STRIDE } from "./duel.js?v=54b7525a0570";
+import { champion, explain, match } from "./fossils.js?v=54b7525a0570";
+import { carve } from "./lettering.js?v=54b7525a0570";
+import { INK, cellColor } from "./palette.js?v=54b7525a0570";
+import { drawMatrix, drawSpark } from "./charts.js?v=54b7525a0570";
+import { PLACES, createDoubles } from "./doubles.js?v=54b7525a0570";
+import { createPlay } from "./play.js?v=54b7525a0570";
+import { num, percent, t } from "./text.js?v=54b7525a0570";
+import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=54b7525a0570";
+import { createGpuWorld } from "./world-gpu.js?v=54b7525a0570";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -317,22 +317,26 @@ function wake(places, aimed, ready = champ()) {
     hurry = 0;
     if (!running)
         setRunning(true);
-    measure();
+    const states = world.states();
+    report(trial, 0, living.filter((i) => Math.round(states[i * 4 + 3]) === tag).length);
     announce(`${$("share").textContent} ${$("shareText").textContent}`);
 }
-/** La part du monde qui descend de l’ancêtre réveillé. */
+/** Demande la part du monde qui descend du réseau semé. */
 function measure() {
     if (!trial)
         return;
-    const s = world.states();
-    let n = 0;
-    for (const i of living)
-        if (Math.round(s[i * 4 + 3]) === trial.tag)
-            n++;
+    const asked = trial, age = world.time - trial.born;
+    world.count(trial.tag, (n) => {
+        if (trial === asked && !asked.done)
+            report(asked, age, n);
+    });
+}
+/** Raconte le réveil, avec `n` cases à cet âge. */
+function report(trial, age, n) {
     trial.copies ||= n;
     const share = n / living.length;
     $("share").textContent = percent(share);
-    const age = world.time - trial.born, peak = (trial.peak = Math.max(trial.peak, share));
+    const peak = (trial.peak = Math.max(trial.peak, share));
     if (age % TRIAL_EVERY === 0 || !n)
         trial.shares.push(share);
     let text = age < 90 ? t.sown(num(trial.copies), trial.aimed) : t.alive(num(age));

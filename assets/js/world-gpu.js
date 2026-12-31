@@ -1,7 +1,7 @@
 // Le monde sur carte graphique : une grille où chaque case est un réseau de
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
-import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=59df8ecc5260";
-import { PALETTE_GLSL } from "./palette.js?v=59df8ecc5260";
+import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=54b7525a0570";
+import { PALETTE_GLSL } from "./palette.js?v=54b7525a0570";
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
 const QUAD = `${HEAD}
@@ -89,6 +89,14 @@ void main(){
   vec4 s = texelFetch(uState, c, 0);
   o = vec4(cellColor(s, uTag > 0. ? (abs(s.w-uTag) < .5 ? 1. : -1.) : 0.), 1.);
 }`;
+/** Côté de l'image où l'on compte une lignée : chaque pixel compte un morceau du monde. */
+const TALLY = 16;
+const COUNT = `${HEAD}
+uniform sampler2D uState, uWall; uniform ivec2 uSize; uniform float uTag; layout(location=0) out vec4 o;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy), a = p*uSize/${TALLY}, b = (p+1)*uSize/${TALLY}; float n = 0.;
+  for(int y=a.y;y<b.y;y++) for(int x=a.x;x<b.x;x++)
+    if(texelFetch(uWall, ivec2(x,y), 0).r < .5 && abs(texelFetch(uState, ivec2(x,y), 0).w-uTag) < .5) n++;
+  o = vec4(n); }`;
 export function createGpuWorld(canvas, w, h, wall, seed) {
     const context = canvas.getContext("webgl2", {
         antialias: false,
@@ -182,7 +190,7 @@ export function createGpuWorld(canvas, w, h, wall, seed) {
         }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    const pFight = program(FIGHT), pCopy = program(COPY), pSeed = program(SEED), pPick = program(PICK), pDrop = program(DROP), pShow = program(SHOW);
+    const pFight = program(FIGHT), pCopy = program(COPY), pSeed = program(SEED), pPick = program(PICK), pDrop = program(DROP), pShow = program(SHOW), pCount = program(COUNT);
     const gw = w * SIDE, gh = h * SIDE, size = [w, h];
     const genome = [texture(gw, gh), texture(gw, gh)];
     const state = [texture(w, h), texture(w, h)];
@@ -193,6 +201,27 @@ export function createGpuWorld(canvas, w, h, wall, seed) {
     const fFight = state.map((t) => target(source, t));
     const pickT = texture(TEXELS, 64, gl.RGBA32F);
     const fPick = target(pickT);
+    const fCount = target(texture(TALLY, TALLY, gl.RGBA32F));
+    /** Comptages demandés, que la carte graphique n'a pas encore rendus. */
+    let asked = [];
+    const answer = () => {
+        while (asked.length) {
+            const { buffer, fence, done } = asked[0];
+            if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED)
+                return;
+            asked.shift();
+            const out = new Float32Array(TALLY * TALLY * 4);
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+            gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out);
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+            gl.deleteBuffer(buffer);
+            gl.deleteSync(fence);
+            let cells = 0;
+            for (let i = 0; i < out.length; i += 4)
+                cells += out[i];
+            done(cells);
+        }
+    };
     let now = 0, time = 0, salt = seed >>> 0;
     const seeds = () => [salt, (time * 4 + 1) >>> 0];
     const init = (s, spread = SPREAD) => {
@@ -297,7 +326,24 @@ export function createGpuWorld(canvas, w, h, wall, seed) {
             gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, out);
             return out;
         },
+        count(tag, done) {
+            run(pCount, fCount, TALLY, TALLY, {
+                uState: state[now],
+                uWall: wallT,
+                uSize: size,
+                uTag: tag,
+            });
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+            gl.bufferData(gl.PIXEL_PACK_BUFFER, TALLY * TALLY * 16, gl.STREAM_READ);
+            gl.readPixels(0, 0, TALLY, TALLY, gl.RGBA, gl.FLOAT, 0);
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+            const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+            gl.flush();
+            asked.push({ buffer, fence, done });
+        },
         draw(tag) {
+            answer();
             run(pShow, null, canvas.width, canvas.height, {
                 uState: state[now],
                 uWall: wallT,

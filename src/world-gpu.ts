@@ -100,6 +100,15 @@ void main(){
   o = vec4(cellColor(s, uTag > 0. ? (abs(s.w-uTag) < .5 ? 1. : -1.) : 0.), 1.);
 }`;
 
+/** Côté de l'image où l'on compte une lignée : chaque pixel compte un morceau du monde. */
+const TALLY = 16;
+const COUNT = `${HEAD}
+uniform sampler2D uState, uWall; uniform ivec2 uSize; uniform float uTag; layout(location=0) out vec4 o;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy), a = p*uSize/${TALLY}, b = (p+1)*uSize/${TALLY}; float n = 0.;
+  for(int y=a.y;y<b.y;y++) for(int x=a.x;x<b.x;x++)
+    if(texelFetch(uWall, ivec2(x,y), 0).r < .5 && abs(texelFetch(uState, ivec2(x,y), 0).w-uTag) < .5) n++;
+  o = vec4(n); }`;
+
 type Uniforms = Record<string, number | number[] | Int32Array | WebGLTexture>;
 
 export function createGpuWorld(
@@ -239,7 +248,8 @@ export function createGpuWorld(
     pSeed = program(SEED),
     pPick = program(PICK),
     pDrop = program(DROP),
-    pShow = program(SHOW);
+    pShow = program(SHOW),
+    pCount = program(COUNT);
   const gw = w * SIDE,
     gh = h * SIDE,
     size = [w, h];
@@ -252,6 +262,29 @@ export function createGpuWorld(
   const fFight = state.map((t) => target(source, t));
   const pickT = texture(TEXELS, 64, gl.RGBA32F);
   const fPick = target(pickT);
+  const fCount = target(texture(TALLY, TALLY, gl.RGBA32F));
+  /** Comptages demandés, que la carte graphique n'a pas encore rendus. */
+  let asked: {
+    buffer: WebGLBuffer;
+    fence: WebGLSync;
+    done: (cells: number) => void;
+  }[] = [];
+  const answer = () => {
+    while (asked.length) {
+      const { buffer, fence, done } = asked[0];
+      if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+      asked.shift();
+      const out = new Float32Array(TALLY * TALLY * 4);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteBuffer(buffer);
+      gl.deleteSync(fence);
+      let cells = 0;
+      for (let i = 0; i < out.length; i += 4) cells += out[i];
+      done(cells);
+    }
+  };
   let now = 0,
     time = 0,
     salt = seed >>> 0;
@@ -367,7 +400,24 @@ export function createGpuWorld(
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, out);
       return out;
     },
+    count(tag, done) {
+      run(pCount, fCount, TALLY, TALLY, {
+        uState: state[now],
+        uWall: wallT,
+        uSize: size,
+        uTag: tag,
+      });
+      const buffer = gl.createBuffer()!;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, TALLY * TALLY * 16, gl.STREAM_READ);
+      gl.readPixels(0, 0, TALLY, TALLY, gl.RGBA, gl.FLOAT, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
+      gl.flush();
+      asked.push({ buffer, fence, done });
+    },
     draw(tag) {
+      answer();
       run(pShow, null, canvas.width, canvas.height, {
         uState: state[now],
         uWall: wallT,

@@ -1,11 +1,11 @@
 // Le duel jouable : le visiteur prend la place d’un réseau, et un second réseau
 // apprend à jouer comme lui. Voir double.ts pour l’apprentissage.
-import { open, points, think } from "./duel.js?v=59df8ecc5260";
-import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=59df8ecc5260";
-import { drawWeights } from "./charts.js?v=59df8ecc5260";
-import { PLACES } from "./doubles.js?v=59df8ecc5260";
-import { css, wheel } from "./palette.js?v=59df8ecc5260";
-import { t } from "./text.js?v=59df8ecc5260";
+import { open, points, think } from "./duel.js?v=54b7525a0570";
+import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=54b7525a0570";
+import { drawWeights } from "./charts.js?v=54b7525a0570";
+import { PLACES } from "./doubles.js?v=54b7525a0570";
+import { css, wheel } from "./palette.js?v=54b7525a0570";
+import { t } from "./text.js?v=54b7525a0570";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 const INK = "#150f1f", PAPER = "#eceaf2";
