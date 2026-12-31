@@ -109,4 +109,9 @@ inconnues sont faibles partout.
 
 ## Écarts au plan
 
-(À remplir s'il y en a.)
+- Aucune condition n'a été réduite. L'ordre des calculs a changé (une seule file au lieu de lots),
+  et des mondes interrompus ont été recommencés depuis leur graine, sans effet sur le résultat.
+- Le plan classait « indécis » un effet significatif dans le mauvais sens. L'analyse l'appelle
+  « contraire » : c'est le cas de l'attaquante, ligue contre vivantes lointaines.
+- Ajouts décidés après avoir vu des résultats : `explore.txt`, `courbes.json`, `site.json`, les
+  attaquantes de `reveil.json`. Ils sont annoncés comme tels dans le rapport.
