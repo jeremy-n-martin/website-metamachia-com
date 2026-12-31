@@ -328,6 +328,27 @@ fn jury_cmd(dir: &str, jury: &str, out: &str) {
     std::fs::write(out, text).unwrap();
 }
 
+/// `study bruit <dossier> <sortie>` : le site ne garde que 64 combattants par époque. On rejoue
+/// son calcul quatre fois par monde, avec quatre jeux disjoints de 64, pour voir ce qu'il vaut.
+fn noise_cmd(dir: &str, out: &str) {
+    let list = worlds(dir);
+    let rows: Vec<std::sync::Mutex<String>> = (0..list.len()).map(|_| Default::default()).collect();
+    parallel(list.len(), THREADS, |i| {
+        let eras = load(&format!("{dir}/{}.bin", list[i])).eras;
+        let all: Vec<String> = (0..4)
+            .map(|g| {
+                let team = |h: usize| -> Vec<&[Net]> { eras.iter().map(|e| &e[g * 64 + h * 32..][..32]).collect() };
+                let (a, b) = (tournament(&team(0)), tournament(&team(1)));
+                let s = shares(energies(&a, &b)).unwrap_or([0.0; 3]);
+                let n = eras.len() - 1;
+                format!("[{:.4},{:.4},{:.4},{:.4}]", s[0], s[1], s[2], (a[n][0] + b[n][0]) / 2.0)
+            })
+            .collect();
+        *rows[i].lock().unwrap() = format!("{{\"monde\":\"{}\",\"tirages\":[{}]}}\n", list[i], all.join(","));
+    });
+    std::fs::write(out, rows.into_iter().map(|m| m.into_inner().unwrap()).collect::<String>()).unwrap();
+}
+
 /// `study repere` : jusqu'où peut monter un réseau de 52 poids contre des inconnus tirés au hasard ?
 fn landmark(gens: usize) {
     let (train, test) = (hazard(5150, 1024), hazard(424242, 4096));
@@ -350,7 +371,8 @@ fn main() {
         Some("run") => run_cmd(&a[2..]),
         Some("attaque") => attack_cmd(&a[2], int(3, 400), int(4, 3)),
         Some("jury") => jury_cmd(&a[2], &a[3], &a[4]),
+        Some("bruit") => noise_cmd(&a[2], &a[3]),
         Some("repere") => landmark(int(2, 400)),
-        _ => eprintln!("commandes : check, bench, fidele, run, attaque, jury, repere"),
+        _ => eprintln!("commandes : check, bench, fidele, run, attaque, jury, bruit, repere"),
     }
 }
