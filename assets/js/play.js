@@ -1,9 +1,9 @@
 // Le duel jouable : le visiteur prend la place d’un réseau, et un second réseau
 // apprend à jouer comme lui. Voir double.ts pour l’apprentissage.
-import { open, points, think } from "./duel.js?v=a08893c1a459";
-import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=a08893c1a459";
-import { drawWeights } from "./charts.js?v=a08893c1a459";
-import { css, wheel } from "./palette.js?v=a08893c1a459";
+import { open, points, think } from "./duel.js?v=c9aa7e729e04";
+import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=c9aa7e729e04";
+import { drawWeights } from "./charts.js?v=c9aa7e729e04";
+import { css, wheel } from "./palette.js?v=c9aa7e729e04";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 const INK = "#150f1f", PAPER = "#eceaf2";
@@ -65,7 +65,7 @@ export function createPlay(rounds, opponent, world) {
             c.arc(m, m, inner, a + TURN / 180 + 0.01, a, true);
             c.fill();
         }
-        const mine = Math.atan2(me[1], me[0]), 
+        const mine = Math.atan2(me[1], me[0]), theirs = Math.atan2(it[1], it[0]), 
         // Avant le premier coup, un exemple montre ce qu’un coup bat.
         example = !last && aim === null, angle = aim ?? (last ? mine : EXAMPLE);
         {
@@ -82,7 +82,7 @@ export function createPlay(rounds, opponent, world) {
         if (bet !== null)
             awaited(bet);
         if (last)
-            hand(Math.atan2(it[1], it[0]), 3, "lui");
+            hand(theirs, 3, "lui");
         if (last)
             hand(mine, 8, "vous");
         if (aim !== null)
@@ -94,7 +94,7 @@ export function createPlay(rounds, opponent, world) {
             c.textBaseline = "middle";
             c.fillStyle = INK;
             const a = EXAMPLE + TURN / 4, x = m + Math.cos(a) * inner * 0.52, y = m + Math.sin(a) * inner * 0.52;
-            ["Un coup ici", "bat tout ce côté"].forEach((line, i) => c.fillText(line, x, y + (i - 0.5) * 20 * px));
+            ["un coup ici", "bat tout", "ce côté"].forEach((line, i) => c.fillText(line, x, y + (i - 1) * 20 * px));
         }
         c.fillStyle = INK;
         c.beginPath();
@@ -153,7 +153,8 @@ export function createPlay(rounds, opponent, world) {
             c.font = `700 ${16 * px}px Archivo, sans-serif`;
             c.textAlign = "center";
             c.textBaseline = "middle";
-            const tx = m + x * (inner - 52 * px) - y * 21 * px, ty = m + y * (inner - 52 * px) + x * 21 * px;
+            // Quand les deux aiguilles sont proches, chaque nom reste de son côté.
+            const side = Math.sin(mine - theirs) < 0 === (label === "vous") ? -1 : 1, tx = m + x * (inner - 52 * px) - side * y * 21 * px, ty = m + y * (inner - 52 * px) + side * x * 21 * px;
             c.lineWidth = 5 * px;
             c.lineJoin = "round";
             c.strokeStyle = PAPER;
@@ -200,12 +201,14 @@ export function createPlay(rounds, opponent, world) {
         else if (n) {
             const v = played[n - 1];
             text.textContent =
-                `Manche ${n} : ${v > 0.05 ? "vous marquez" : v < -0.05 ? "il marque" : "égalité"} (${fmt(v)}). Total ${fmt(sum)} sur ${rounds}. ` +
-                    (bet !== null
-                        ? right(bet, now.you[n - 1])
-                            ? "Votre double l’avait prévu."
-                            : "Votre double vous attendait ailleurs."
-                        : "");
+                seen() === QUIET
+                    ? `Manche ${n} : ${fmt(v)}. Un second réseau, votre double, parie maintenant sur vos coups.`
+                    : `Manche ${n} : ${v > 0.05 ? "vous marquez" : v < -0.05 ? "il marque" : "égalité"} (${fmt(v)}). Total ${fmt(sum)} sur ${rounds}.` +
+                        (bet === null
+                            ? ""
+                            : right(bet, now.you[n - 1])
+                                ? " Votre double l’avait prévu."
+                                : " Votre double vous attendait ailleurs.");
         }
         else
             text.textContent = "Choisissez votre premier coup sur le cercle.";
@@ -214,7 +217,7 @@ export function createPlay(rounds, opponent, world) {
     }
     function showDouble() {
         const total = seen(), t = tally(games);
-        $("double").hidden = total < QUIET;
+        $("double").hidden = $("bets").hidden = total < QUIET;
         $("strip").replaceChildren();
         $("betsText").textContent = "";
         if (total < QUIET)
@@ -227,8 +230,8 @@ export function createPlay(rounds, opponent, world) {
                 ? `Votre double : 52 nombres, réglés sur vos coups. Encore ${left} manche${left > 1 ? "s" : ""} et vous pourrez le lâcher dans le monde.`
                 : "Votre double est prêt. Lâché en 12 endroits du monde, il jouera comme vous : il prendra du terrain, ou s’éteindra.";
         if (!t.bets) {
-            const news = "Un second réseau vous observait. Avant chaque coup, il parie maintenant sur l’endroit où vous jouerez.";
-            $("betsText").textContent = $("aimText").textContent = news;
+            $("betsText").textContent =
+                "Il a appris de vos quatre premiers coups. Avant chaque coup, il mise sur un quart du cercle.";
             return;
         }
         $("betsText").textContent =

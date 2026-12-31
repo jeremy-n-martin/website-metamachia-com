@@ -1,11 +1,12 @@
 // Les doubles dans le monde : celui du visiteur, et celui reçu par un lien.
 // main.ts ne connaît que l’objet rendu par createDoubles.
-import { decode } from "./double.js?v=a08893c1a459";
-import { css, wheel } from "./palette.js?v=a08893c1a459";
+import { decode } from "./double.js?v=c9aa7e729e04";
+import { css, wheel } from "./palette.js?v=c9aa7e729e04";
 const $ = (id) => document.getElementById(id);
 /**
- * Un double est semé en plusieurs endroits. Sur un seul, il s’éteint presque toujours
- * en une dizaine de générations, sans avoir rencontré autre chose que ses voisins.
+ * Un double est semé en plusieurs endroits, pour rencontrer d’autres voisins que ceux
+ * du premier. Dans huit mondes simulés, la moitié des doubles étaient éteints en 26
+ * générations sur un seul disque, en 115 sur douze plus petits.
  */
 export const PLACES = 12;
 const percent = (v) => v > 0 && v < 0.01 ? "< 1 %" : `${Math.round(v * 100)} %`;

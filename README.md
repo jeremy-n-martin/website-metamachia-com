@@ -31,6 +31,8 @@ fichiers. `assets/js/` est versionné, car GitHub Pages publie `main` tel quel :
 | `src/world.ts` | Réglages, et le monde sur processeur (secours, `?cpu` pour l'essayer) |
 | `src/fossils.ts` | Tournoi entre époques et calcul des trois parts |
 | `src/lettering.ts` | Le titre, gravé comme un mur dans le monde |
+| `src/double.ts` | Le double : apprentissage, paris, lien de partage (sans la page) |
+| `src/doubles.ts` | Les doubles dans le monde : les lâcher, accueillir un lien |
 | `src/main.ts`, `src/play.ts`, `src/charts.ts` | La page, le duel jouable, les dessins |
 
 Le duel est écrit deux fois, en TypeScript et en GLSL. Modifier l'un oblige à
@@ -50,6 +52,30 @@ Réglages retenus (`DEFAULTS`) après comparaison de dizaines de combinaisons. L
 portée des attaques décide de presque tout : labyrinthes à 1, spirales vers 3 ou 4,
 et à 12 un seul empire prend presque tout un petit monde. C'est aussi pourquoi les
 cases sont plus fines sur téléphone.
+
+## Le double
+
+Pendant que le visiteur joue, un réseau de 52 poids apprend à jouer comme lui. À partir
+de la cinquième manche, il parie avant chaque coup sur un quart du cercle : ses paris
+justes sont donc comptés sur des coups jamais appris (au hasard, un sur quatre).
+
+Ses poids sont calculés directement : une régression à deux à huit réels, choisie par
+validation croisée, puis écrite dans le réseau (`learn`, 0,2 ms). Corriger ensuite les
+52 poids par gradient faisait moins bien sous une centaine de manches. Paris justes au
+troisième duel, sur 40 joueurs simulés par ligne :
+
+| Joueur simulé | Paris justes | En misant sur sa direction favorite |
+| --- | --- | --- |
+| Direction fixe | 99 % | 97 % |
+| Tourne à chaque coup | 99 % | 24 % |
+| Un quart de tour avant le dernier coup de l'autre | 98 % | 29 % |
+| Reste s'il gagne, tourne s'il perd | 64 % | 28 % |
+| Mélange de deux habitudes | 61 % | 55 % |
+| Presque au hasard | 33 % | 43 % |
+| Au hasard | 25 % | 28 % |
+
+Aucune mesure n'a été faite sur de vrais joueurs. Après deux duels, le double peut être
+lâché dans le monde, ou partagé par un lien qui contient les 52 poids après le `#`.
 
 ## Ce que mesure le tableau
 

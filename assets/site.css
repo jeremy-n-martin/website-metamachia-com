@@ -515,9 +515,10 @@ th {
 }
 .outcome .result {
   min-height: 2.56em;
+  margin-top: 0.7em;
 }
 .bets {
-  margin-top: 32px;
+  margin-bottom: 22px;
 }
 .bets p {
   margin-bottom: 10px;
@@ -554,8 +555,9 @@ th {
 .arena .double {
   grid-column: 2;
 }
-.double .bets p {
+.outcome .bets p {
   min-height: 3em;
+  text-wrap: pretty;
 }
 .double .brain p {
   font-size: 1rem;
@@ -701,6 +703,9 @@ footer button {
   }
   .arena .side {
     display: contents;
+  }
+  .outcome .result {
+    min-height: 3.84em;
   }
   .arena > * {
     grid-column: 1 !important;

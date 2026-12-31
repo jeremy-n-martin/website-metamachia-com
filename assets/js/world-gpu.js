@@ -1,7 +1,7 @@
 // Le monde sur carte graphique : une grille où chaque case est un réseau de
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
-import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=a08893c1a459";
-import { PALETTE_GLSL } from "./palette.js?v=a08893c1a459";
+import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=c9aa7e729e04";
+import { PALETTE_GLSL } from "./palette.js?v=c9aa7e729e04";
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
 const QUAD = `${HEAD}

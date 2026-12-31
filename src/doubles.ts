@@ -11,8 +11,9 @@ export type Fighter = { genome: Float32Array; who: string };
 type Double = Fighter & { tile: HTMLButtonElement };
 
 /**
- * Un double est semé en plusieurs endroits. Sur un seul, il s’éteint presque toujours
- * en une dizaine de générations, sans avoir rencontré autre chose que ses voisins.
+ * Un double est semé en plusieurs endroits, pour rencontrer d’autres voisins que ceux
+ * du premier. Dans huit mondes simulés, la moitié des doubles étaient éteints en 26
+ * générations sur un seul disque, en 115 sur douze plus petits.
  */
 export const PLACES = 12;
 
