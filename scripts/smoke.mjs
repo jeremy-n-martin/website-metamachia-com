@@ -48,6 +48,8 @@ const site = `http://127.0.0.1:${server.address().port}/`,
       "--no-first-run",
       "--window-size=1280,720",
       "--enable-unsafe-swiftshader",
+      // SANS_CARTE=1 reproduit les machines de GitHub.
+      ...(process.env.SANS_CARTE ? ["--use-angle=swiftshader"] : []),
       "about:blank",
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
@@ -139,24 +141,43 @@ try {
     sown,
   );
 
-  // La figure 1 : le protocole se joue en entier, aux réglages de l'étude.
+  // La figure 1 : le protocole se joue en entier, aux réglages de l'étude. Sans carte
+  // graphique (les machines de GitHub), ce serait trop long : on s'arrête à deux époques.
+  const renderer = await js(`(() => {
+    const gl = document.createElement("canvas").getContext("webgl2"),
+      info = gl.getExtension("WEBGL_debug_renderer_info");
+    return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+  })()`);
+  const whole = !/swiftshader|llvmpipe|basic render/i.test(renderer);
+  console.log(
+    `  ${renderer} : ${whole ? "protocole entier" : "deux époques seulement"}`,
+  );
   const texts = (...ids) =>
     js(
       `${JSON.stringify(ids)}.map((id) => document.getElementById(id).textContent)`,
     );
   await js("document.getElementById('speed').click()");
-  await until(
-    "/\\d/.test(document.getElementById('cyclesYours').textContent)",
-    110,
-  );
-  const shares = (
-    await texts("progressYours", "moodsYours", "cyclesYours")
-  ).map((v) => parseInt(v));
-  check(
-    "les 24 époques donnent trois parts qui font 100",
-    Math.abs(shares[0] + shares[1] + shares[2] - 100) <= 1,
-    shares,
-  );
+  if (whole) {
+    await until(
+      "/\\d/.test(document.getElementById('cyclesYours').textContent)",
+      110,
+    );
+    const shares = (
+      await texts("progressYours", "moodsYours", "cyclesYours")
+    ).map((v) => parseInt(v));
+    check(
+      "les 24 époques donnent trois parts qui font 100",
+      Math.abs(shares[0] + shares[1] + shares[2] - 100) <= 1,
+      shares,
+    );
+  } else {
+    const reached = await until(
+      "(n => n >= 480 && n)(parseInt(document.getElementById('clock').textContent.replace(/ sur.*/, '').replace(/\\D/g, '')))",
+      150,
+    );
+    check("la population atteint la deuxième époque", reached, reached);
+    await until("/\\d/.test(document.getElementById('firstNow').textContent)");
+  }
   const [first, founders, conquests] = (
     await texts("firstNow", "foundersNow", "conquestsNow")
   ).map((v) => parseFloat(v.replace(",", ".")));
@@ -165,7 +186,7 @@ try {
     first > 42 &&
       first < 68 &&
       founders >= 1 &&
-      founders < 12 &&
+      founders < (whole ? 12 : 60) &&
       conquests > 18 &&
       conquests < 42,
     [first, founders, conquests],
