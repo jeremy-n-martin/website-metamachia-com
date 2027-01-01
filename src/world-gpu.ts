@@ -441,7 +441,7 @@ export function createGpuWorld(
         uSeed: seeds(),
       };
       run(pDrop, fGenome[now], gw, gh, { ...u, uScale: SIDE });
-      run(pDrop, fState[now], w, h, { ...u, uScale: 1 });
+      run(pDrop, fState[now], w, h, { ...u, uScale: 1, uFounder: 0 });
       run(pDrop, fFamily[now], w, h, { ...u, uScale: 1, uFounder: 1 });
       gl.deleteTexture(t);
     },

@@ -1,7 +1,7 @@
 // Les familles : chaque case du premier jour fonde la sienne, et le monde les perd une à une.
 // main.ts ne connaît que l'objet rendu par createKin.
-import { drawFall } from "./charts.js?v=ad2d8fc322f2";
-import { num, percent, t } from "./text.js?v=ad2d8fc322f2";
+import { drawFall } from "./charts.js?v=846dba30cfab";
+import { num, percent, t } from "./text.js?v=846dba30cfab";
 const $ = (id) => document.getElementById(id);
 /** Compte les familles des cases habitées. Les numéros sont des entiers positifs. */
 export function census(ids, living) {

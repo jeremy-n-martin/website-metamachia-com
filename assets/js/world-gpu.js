@@ -1,7 +1,7 @@
 // Le monde sur carte graphique : une grille où chaque case est un réseau de
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
-import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=ad2d8fc322f2";
-import { PALETTE_GLSL } from "./palette.js?v=ad2d8fc322f2";
+import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=846dba30cfab";
+import { PALETTE_GLSL } from "./palette.js?v=846dba30cfab";
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
 const QUAD = `${HEAD}
@@ -355,7 +355,7 @@ export function createGpuWorld(canvas, w, h, wall, seed) {
                 uSeed: seeds(),
             };
             run(pDrop, fGenome[now], gw, gh, { ...u, uScale: SIDE });
-            run(pDrop, fState[now], w, h, { ...u, uScale: 1 });
+            run(pDrop, fState[now], w, h, { ...u, uScale: 1, uFounder: 0 });
             run(pDrop, fFamily[now], w, h, { ...u, uScale: 1, uFounder: 1 });
             gl.deleteTexture(t);
         },
