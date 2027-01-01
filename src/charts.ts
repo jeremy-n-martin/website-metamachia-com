@@ -56,12 +56,8 @@ export function drawMatrix(
     for (let i = 0; i < n; i += every) {
       c.textAlign = "right";
       c.fillText(labels[i], left - 6 * px, (n - 0.5 - i) * cell);
-      c.textAlign = i ? "center" : "left";
-      c.fillText(
-        labels[i],
-        left + (i ? i + 0.5 : 0) * cell,
-        n * cell + 13 * px,
-      );
+      c.textAlign = "center";
+      c.fillText(labels[i], left + (i + 0.5) * cell, n * cell + 13 * px);
     }
   }
   return { size: n, left, bottom, cell };

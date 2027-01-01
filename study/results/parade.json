@@ -1,0 +1,422 @@
+[
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 1,
+    "peaks": [34.6, 21.9, 44.6]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 2,
+    "peaks": [67.6, 99.4, 43.5]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 3,
+    "peaks": [67.6, 21.6, 84.8]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 4,
+    "peaks": [30.6, 50.5, 16.8]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 5,
+    "peaks": [18.4, 30.2, 52.1]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 6,
+    "peaks": [49.2, 33.2, 19.2]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 7,
+    "peaks": [54.4, 40.5, 43.6]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 8,
+    "peaks": [30.5, 41.9, 35.7]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 9,
+    "peaks": [11.8, 9.6, 30.4]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 10,
+    "peaks": [18.2, 19, 20.8]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 11,
+    "peaks": [13.4, 37.6, 53.5]
+  },
+  {
+    "age": 600,
+    "grown": 0,
+    "released": 0,
+    "seed": 12,
+    "peaks": [25.1, 26.9, 8.9]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 1,
+    "peaks": [13.9, 12.4, 14.5]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 2,
+    "peaks": [16.3, 27, 14.5]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 3,
+    "peaks": [9.8, 7.2, 4.9]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 4,
+    "peaks": [13.5, 16.3, 15.9]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 5,
+    "peaks": [10, 0.3, 10.1]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 6,
+    "peaks": [15.5, 11.9, 10.7]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 7,
+    "peaks": [14.7, 20.2, 15.1]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 8,
+    "peaks": [11, 15.7, 9.7]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 9,
+    "peaks": [28.7, 15.2, 12.7]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 10,
+    "peaks": [20.2, 2.8, 10.4]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 11,
+    "peaks": [8.3, 3.1, 7.4]
+  },
+  {
+    "age": 600,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 12,
+    "peaks": [11.2, 16.8, 12.2]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 1,
+    "peaks": [37.5, 31.3, 19]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 2,
+    "peaks": [31.9, 51.3, 29.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 3,
+    "peaks": [27, 96.1, 80]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 4,
+    "peaks": [98.3, 19.3, 17]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 5,
+    "peaks": [62.6, 70.9, 77.2]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 6,
+    "peaks": [41.6, 33.2, 34.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 7,
+    "peaks": [15, 33.3, 14.3]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 8,
+    "peaks": [56.1, 87.7, 79.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 9,
+    "peaks": [93.5, 52.2, 89.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 10,
+    "peaks": [45.9, 62, 41.3]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 11,
+    "peaks": [99.9, 99.9, 78.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0,
+    "seed": 12,
+    "peaks": [99.9, 96.8, 77.6]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 1,
+    "peaks": [66.4, 24, 9.3]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 2,
+    "peaks": [56.6, 53, 78.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 3,
+    "peaks": [32.5, 68.4, 48.3]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 4,
+    "peaks": [88.3, 16.3, 24.7]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 5,
+    "peaks": [36.4, 57.3, 61.2]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 6,
+    "peaks": [41.3, 37.9, 34.2]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 7,
+    "peaks": [23.4, 46.8, 19.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 8,
+    "peaks": [60.5, 88.2, 77.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 9,
+    "peaks": [78.5, 40.6, 74.7]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 10,
+    "peaks": [51.1, 68, 46.9]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 11,
+    "peaks": [57, 92.8, 50.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0,
+    "released": 0.25,
+    "seed": 12,
+    "peaks": [100, 99.9, 79.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 1,
+    "peaks": [7.1, 22, 13.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 2,
+    "peaks": [18.5, 10.9, 14]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 3,
+    "peaks": [7.7, 14.7, 10.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 4,
+    "peaks": [9.1, 15.8, 13.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 5,
+    "peaks": [18.3, 22.5, 31]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 6,
+    "peaks": [17.1, 15.9, 16]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 7,
+    "peaks": [11.2, 26.2, 17.4]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 8,
+    "peaks": [15.8, 14.3, 22.2]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 9,
+    "peaks": [86.5, 12.7, 12.1]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 10,
+    "peaks": [19, 22.5, 12.8]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 11,
+    "peaks": [24.4, 26.4, 13]
+  },
+  {
+    "age": 2400,
+    "grown": 0.25,
+    "released": 0.25,
+    "seed": 12,
+    "peaks": [17.5, 19.3, 6.9]
+  }
+]

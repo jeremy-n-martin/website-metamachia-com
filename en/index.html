@@ -40,21 +40,21 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../assets/site.css?v=fc32c96dcd05" />
-    <link rel="modulepreload" href="../assets/js/attack.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/siege.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/charts.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/double.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/doubles.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/duel.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/fossils.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/lettering.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/palette.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/play.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/text.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="../assets/js/world.js?v=330ddf8b7057" />
-    <script type="module" src="../assets/js/main.js?v=330ddf8b7057"></script>
+    <link rel="stylesheet" href="../assets/site.css?v=f879dd7f1186" />
+    <link rel="modulepreload" href="../assets/js/attack.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/siege.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/charts.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/double.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/doubles.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/duel.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/fossils.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/lettering.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/palette.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/play.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/text.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="../assets/js/world.js?v=57f78cb4aab7" />
+    <script type="module" src="../assets/js/main.js?v=57f78cb4aab7"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -118,12 +118,14 @@
           <details class="laws" id="laws">
             <summary>Change the laws</summary>
             <div class="controls">
+              <button id="closeLaws" type="button">Close</button>
               <label>
                 <span
                   >Attack range <output id="reachOut">3</output></span
                 >
                 <input
                   id="reach"
+                  autocomplete="off"
                   type="range"
                   min="1"
                   max="12"
@@ -135,6 +137,7 @@
                 <span>Mutations <output id="rateOut">× 1</output></span>
                 <input
                   id="rate"
+                  autocomplete="off"
                   type="range"
                   min="-3"
                   max="5"
@@ -143,7 +146,7 @@
                 />
               </label>
               <label class="check">
-                <input id="strangers" type="checkbox" />
+                <input id="strangers" autocomplete="off" type="checkbox" />
                 One rival in four comes from far away
               </label>
               <div class="buttons">
@@ -163,6 +166,10 @@
         <div class="text">
           <h2>The past against the present</h2>
           <p>
+            A duel is rock–paper–scissors on a ring, over eight rounds: no move is best.
+            <a href="#duel" id="toTry">Try it</a>
+          </p>
+          <p>
             Beating your neighbour does not prove you are better than your ancestors. So every few seconds this site sets 64&nbsp;networks aside, untouched, and plays every era against every other.
           </p>
           <p class="result" id="result">Verdict at era 24.</p>
@@ -178,7 +185,7 @@
                   <b class="key progress"></b>Progress
                   <strong id="progressOut"></strong>
                 </dt>
-                <dd>The recent beats the old.</dd>
+                <dd>Newer beats older.</dd>
               </div>
               <div>
                 <dt>
@@ -220,7 +227,7 @@
                 role="img"
                 aria-label="Diagonal bands: wins and losses alternate over time."
               ></canvas>
-              <figcaption>Perfect circles</figcaption>
+              <figcaption>Pure going in circles</figcaption>
             </figure>
           </div>
           <details class="method">
@@ -229,7 +236,7 @@
               At each era, 64&nbsp;networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that the luck of the draw does not pass for circles.
             </p>
             <p>
-              The ancestor that wakes is the one of the&nbsp;64 that best beats the current world. Its share of wins is measured against other networks than those used to choose it.
+              The ancestor that wakes is the one of the&nbsp;64 that best beats the current world. Its share of wins is measured against networks other than those used to choose it.
             </p>
             <p>
               The verdict waits for era&nbsp;24. It remains provisional: in the same world, two draws of 64&nbsp;networks then give the same answer about two times out of three. After that, the site keeps every other era and spaces out the next ones. A line across the table marks a change of laws.
@@ -301,7 +308,7 @@
         </div>
         <div class="text parade">
           <p>
-            There is a defence. In <a href="etude/">our study</a>, a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: changing the law at the last moment helps little. Luck matters too: release several attackers before you judge.
+            There is a defence. In <a href="etude/">our study</a>, a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: in our trials, changing the law at the last moment helped little. Luck matters too: release several attackers before you judge.
           </p>
           <div class="buttons">
             <button id="reopen" type="button">
@@ -311,7 +318,7 @@
         </div>
       </section>
 
-      <section class="arena">
+      <section class="arena" id="duel" tabindex="-1">
         <div class="text">
           <h2>Take a network’s place</h2>
           <p>
@@ -428,7 +435,7 @@
           <div>
             <dt>Copies sometimes go wrong</dt>
             <dd>
-              A few weights change along the way. Nothing else invents new strategies.
+              Once in a while, a weight changes along the way. Nothing else invents new strategies.
             </dd>
           </div>
         </dl>
@@ -489,10 +496,10 @@
               To avoid this, AlphaStar, DeepMind’s StarCraft&nbsp;II AI, trained against a whole league in which its former versions stayed in play.
             </p>
             <p>
-              What about here? In 24&nbsp;simulated worlds, facing fossils as well helps networks forget less. But living opponents from far away do just as well. <a href="etude/">Read the study</a>
+              What about here? In 24&nbsp;simulated worlds per setting, facing ancestors as well helps networks forget less. But living opponents from far away do just as well. <a href="etude/">Read the study</a>
             </p>
             <p>
-              Waking ancestors adds another one. Winning duels helps win ground, but it is not enough. In our simulated worlds, six champions out of ten die out within 480&nbsp;generations. About one in eight takes back a tenth of the world.
+              What about the ancestors you wake? Winning duels helps win ground, but it is not enough. In our simulated worlds, the best network of an era dies out within 480&nbsp;generations six times out of ten. About one time in eight, it takes back a tenth of the world.
             </p>
             <p>
               This is a miniature experiment, not a proof. The result changes from one world to the next, which is why there is a “New world” button.

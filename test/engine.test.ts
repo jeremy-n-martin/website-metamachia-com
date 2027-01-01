@@ -156,3 +156,23 @@ test("un attaquant entraîné bat ses cibles, dans les limites permises", () => 
   assert.ok(genome.every((v) => Math.abs(v) <= 4));
   assert.ok(genome.subarray(WEIGHTS).every((v) => v === 0));
 });
+
+test("les murs ne réduisent pas le nombre de rivales venues de loin", () => {
+  // Une case entourée de murs ne peut tomber que devant des étrangères.
+  const w = 30,
+    h = 30,
+    wall = new Uint8Array(w * h).fill(255);
+  for (let y = 0; y < h; y += 3)
+    for (let x = 0; x < w; x += 3) wall[y * w + x] = 0;
+  let duels = 0;
+  const world = createCpuWorld(w, h, wall, 6),
+    rounds = {
+      valueOf() {
+        duels++;
+        return 1;
+      },
+    } as unknown as number;
+  world.step({ ...DEFAULTS, reach: 1, strangers: 1, rounds });
+  // 100 cases, 8 rivales ; sans nouveau tirage, 8 sur 9 tomberaient dans un mur.
+  assert.ok(duels > 100 * 8 * 0.6, String(duels));
+});

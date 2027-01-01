@@ -45,7 +45,7 @@ export const EN = {
     "Beating your neighbour does not prove you are better than your ancestors. So every few seconds this site sets 64\u00a0networks aside, untouched, and plays every era against every other.",
   "Verdict à la 24e époque.": "Verdict at era 24.",
   Progrès: "Progress",
-  "Le récent bat l’ancien.": "The recent beats the old.",
+  "Le récent bat l’ancien.": "Newer beats older.",
   "Hauts et bas": "Ups and downs",
   "Certaines époques sont plus fortes, sans rapport avec le temps.":
     "Some eras are stronger than others, whatever their age.",
@@ -57,12 +57,12 @@ export const EN = {
   "Un progrès parfait": "Perfect progress",
   "Des bandes diagonales : victoires et défaites alternent avec le temps.":
     "Diagonal bands: wins and losses alternate over time.",
-  "Un manège parfait": "Perfect circles",
+  "Un manège parfait": "Pure going in circles",
   "Comment c’est mesuré": "How this is measured",
   "À chaque époque, 64\u00a0réseaux tirés au hasard sont mis de côté, en deux équipes de 32. Chaque équipe joue son propre tournoi. On ne garde que ce que les deux tournois ont en commun, pour que la chance du tirage ne passe pas pour un manège.":
     "At each era, 64\u00a0networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that the luck of the draw does not pass for circles.",
   "L’ancêtre réveillé est celui des\u00a064 qui bat le mieux le monde actuel. Sa part de victoires est mesurée contre d’autres réseaux que ceux qui ont servi à le choisir.":
-    "The ancestor that wakes is the one of the\u00a064 that best beats the current world. Its share of wins is measured against other networks than those used to choose it.",
+    "The ancestor that wakes is the one of the\u00a064 that best beats the current world. Its share of wins is measured against networks other than those used to choose it.",
   "Le verdict attend la 24e\u00a0époque. Il reste provisoire\u00a0: sur un même monde, deux tirages de 64\u00a0réseaux donnent alors la même réponse environ deux fois sur trois. Ensuite, le site garde une époque sur deux et espace les suivantes. Un trait dans le tableau marque un changement de lois.":
     "The verdict waits for era\u00a024. It remains provisional: in the same world, two draws of 64\u00a0networks then give the same answer about two times out of three. After that, the site keeps every other era and spaces out the next ones. A line across the table marks a change of laws.",
   "Génération qui combat": "Generation fighting",
@@ -113,7 +113,7 @@ export const EN = {
     "A square is taken only if its rivals dominate it together. The best one copies itself there.",
   "Copier, c’est parfois se tromper": "Copies sometimes go wrong",
   "De rares poids changent au passage. Rien d’autre n’invente de nouvelles stratégies.":
-    "A few weights change along the way. Nothing else invents new strategies.",
+    "Once in a while, a weight changes along the way. Nothing else invents new strategies.",
   "Les spirales, les empires et les enclaves ne sont écrits nulle part.":
     "The spirals, the empires and the enclaves are written nowhere.",
   "Voici le même monde trois fois. Une seule loi change\u00a0: jusqu’où l’on peut attaquer.":
@@ -134,8 +134,8 @@ export const EN = {
     "An AI that trains against itself learns to beat yesterday’s version. That looks like progress. But it may have forgotten how to beat the one from the day before.",
   "Pour l’éviter, AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, s’entraînait contre toute une ligue où ses anciennes versions restaient en jeu.":
     "To avoid this, AlphaStar, DeepMind’s StarCraft\u00a0II AI, trained against a whole league in which its former versions stayed in play.",
-  "Et ici\u00a0? Dans 24\u00a0mondes simulés, affronter aussi ses fossiles aide à moins oublier. Mais des vivants venus de loin font aussi bien.":
-    "What about here? In 24\u00a0simulated worlds, facing fossils as well helps networks forget less. But living opponents from far away do just as well.",
+  "Et ici\u00a0? Dans 24\u00a0mondes simulés par réglage, affronter aussi ses ancêtres aide à moins oublier. Mais des vivants venus de loin font aussi bien.":
+    "What about here? In 24\u00a0simulated worlds per setting, facing ancestors as well helps networks forget less. But living opponents from far away do just as well.",
   "Lire l’étude": "Read the study",
   "C’est une expérience miniature, pas une preuve. Le résultat change d’un monde à l’autre, et c’est pour cela qu’il y a un bouton «\u00a0Nouveau monde\u00a0».":
     "This is a miniature experiment, not a proof. The result changes from one world to the next, which is why there is a “New world” button.",
@@ -167,8 +167,8 @@ export const EN = {
   "Retour au monde": "Back to the world",
   "Faut-il garder ses ancêtres comme adversaires\u00a0?":
     "Should you keep your ancestors as opponents?",
-  "Oui. Un monde qui affronte aussi ses fossiles oublie moins et se laisse moins piéger. Mais ce n’est pas grâce au passé\u00a0: des vivants venus de loin font aussi bien.":
-    "Yes. A world that also faces its fossils forgets less and is harder to exploit. But the past is not the reason: living opponents from far away do just as well.",
+  "Oui. Un monde qui affronte aussi ses fossiles, des ancêtres gardés intacts, oublie moins et se laisse moins piéger. Mais ce n’est pas grâce au passé\u00a0: des vivants venus de loin font aussi bien.":
+    "Yes. A world that also faces its fossils, ancestors kept intact, forgets less and is harder to exploit. But the past is not the reason: living opponents from far away do just as well.",
   "Une IA qui ne joue que contre elle-même peut apprendre à battre sa version d’hier et oublier comment battre celle d’avant-hier. AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, gardait donc ses anciennes versions parmi ses adversaires. Nous avons essayé l’idée sur les petits réseaux de ce site, dans 168\u00a0mondes simulés.":
     "An AI that only plays itself can learn to beat yesterday’s version and forget how to beat the one from the day before. So AlphaStar, DeepMind’s StarCraft\u00a0II AI, kept its former versions among its opponents. We tried the idea on this site’s small networks, in 168\u00a0simulated worlds.",
   "Bon contre hier, moins bon contre avant-hier":
@@ -187,8 +187,8 @@ export const EN = {
     "Duels won by the attacker. Less is better.",
   "Moyenne de 24\u00a0mondes par ligne, et marge d’erreur à 95\u00a0%.":
     "Average of 24\u00a0worlds per row, with 95% margins of error.",
-  "Les fossiles aident sur les trois mesures. Le gain est net contre l’oubli et contre l’attaquant, petit contre des inconnus. Mais les vivants venus de loin font jeu égal sur les deux premières, et résistent un peu mieux à l’attaquant. Laisser la place vide ne change presque rien. Ce qui compte, dans ce monde, c’est d’affronter autre chose que ses voisins.":
-    "Fossils help on all three measures. The gain is clear against forgetting and against the attacker, small against strangers. But living networks from far away match them on the first two, and resist the attacker slightly better. Leaving the place empty changes almost nothing. What matters, in this world, is facing something other than your neighbours.",
+  "Les fossiles aident sur les trois mesures. Le gain est net contre l’oubli et contre l’attaquant, petit contre des inconnus. Mais les vivants venus de loin font jeu égal sur les deux premières, et résistent un peu mieux à l’attaquant. Plus surprenant\u00a0: des réseaux au hasard, qui n’ont rien appris, aident autant que les fossiles contre l’oubli, et un peu plus contre des inconnus. Laisser la place vide ne change presque rien. Ce qui compte, dans ce monde, c’est d’affronter autre chose que ses voisins.":
+    "Fossils help on all three measures. The gain is clear against forgetting and against the attacker, small against strangers. But living networks from far away match them on the first two, and resist the attacker slightly better. More surprising: random networks, which have learned nothing, help as much as fossils against forgetting, and slightly more against strangers. Leaving the place empty changes almost nothing. What matters, in this world, is facing something other than your neighbours.",
   "Ces mondes progressent à peine": "These worlds barely improve",
   "Après 5\u00a0520\u00a0générations, le monde du site gagne 55,6\u00a0% de ses duels contre son premier jour, quand tout était tiré au hasard. Il y avait pourtant de la place\u00a0: un réseau de la même taille, entraîné exprès contre des réseaux au hasard, en bat 78\u00a0%.":
     "After 5,520\u00a0generations, the site’s world wins 55.6% of its duels against its first day, when everything was drawn at random. Yet there was room to grow: a network of the same size, trained specifically against random networks, beats 78% of them.",
@@ -203,8 +203,8 @@ export const EN = {
   "Un meilleur attaquant existe peut-être. Celui que nous avons trouvé donne un minimum.":
     "A better attacker may exist. The one we found gives a lower bound.",
   "Refaire l’étude": "Run the study again",
-  "Les questions, les mesures et les seuils ont été écrits avant de lancer les mondes. Un échantillon de duels a été rejoué avec le moteur du site, et donne les mêmes scores.":
-    "The questions, measures and thresholds were written before the worlds were run. A sample of duels was replayed with the site’s own engine and gives the same scores.",
+  "Les questions, les mesures et les seuils principaux ont été écrits avant de lancer les mondes. Trois parties ont été ajoutées ensuite\u00a0: l’âge des ancêtres, les attaquants lâchés et le verdict à la dixième époque. Un échantillon de duels a été rejoué avec le moteur du site, et donne les mêmes scores.":
+    "The main questions, measures and thresholds were written before the worlds were run. Three parts were added later: the age of ancestors, the released attackers and the tenth-era verdict. A sample of duels was replayed with the site’s own engine and gives the same scores.",
   "Le plan, écrit d’avance": "The plan, written in advance (in French)",
   "Le rapport complet": "The full report (in French)",
   "Le programme et les résultats": "The program and the results",
@@ -212,8 +212,8 @@ export const EN = {
     "AlphaStar’s league, Vinyals et al., 2019",
   "Étude menée par Claude, l’IA d’Anthropic, pour Metamachia.":
     "Study carried out by Claude, Anthropic’s AI, for Metamachia.",
-  "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond\u00a0: contre des ancêtres vieux de quelques milliers de générations, il n’en reste presque rien. Nous l’avons retrouvé dans deux autres séries de mondes.":
-    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away: against ancestors a few thousand generations old, almost nothing is left of it. We found the same in two other sets of worlds.",
+  "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond\u00a0: contre des ancêtres vieux de quelques milliers de générations, il n’en reste presque rien. Il fond aussi dans deux autres séries de mondes, plus lentement dans l’une.":
+    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away: against ancestors a few thousand generations old, almost nothing is left of it. It also melts away in two other sets of worlds, more slowly in one.",
   "Moyenne de 24\u00a0mondes, et marge d’erreur à 95\u00a0%. Le premier jour, tiré au hasard, ne compte pas. L’échelle est resserrée\u00a0: tout se joue à quelques points de l’égalité. Cette mesure n’était pas prévue au plan. Les fossiles semblaient freiner cette perte\u00a0; ailleurs, cela ne s’est pas confirmé.":
     "Average of 24\u00a0worlds, with 95% margins of error. The first day, drawn at random, is left out. The scale is tight: everything happens within a few points of even. This measure was not in the plan. Fossils seemed to slow this loss; elsewhere, that was not confirmed.",
   "L’attaquant, lâché dans le monde": "The attacker, released into the world",
@@ -225,8 +225,6 @@ export const EN = {
     "One dot per release, 48\u00a0per row, in 8\u00a0worlds. The bar marks the average. This experiment was not in the plan.",
   "Les écarts entre époques sont petits, trois points environ autour de l’égalité, et c’est surtout un manège. Il en explique 55\u00a0%, le progrès 11\u00a0%.":
     "The differences between eras are small, about three points around even, and they are mostly circles. Circles explain 55% of them, progress 11%.",
-  "Le réveil des ancêtres en ajoute une autre. Gagner ses duels aide à gagner du terrain, mais ne suffit pas. Dans nos mondes simulés, six champions sur dix s’éteignent en moins de 480\u00a0générations. Un sur huit environ reprend un dixième du monde.":
-    "Waking ancestors adds another one. Winning duels helps win ground, but it is not enough. In our simulated worlds, six champions out of ten die out within 480\u00a0generations. About one in eight takes back a tenth of the world.",
   "Ces trois parts se partagent un petit écart\u00a0: deux époques sont le plus souvent presque à égalité.":
     "These three shares split a small gap: most of the time, two eras are almost evenly matched.",
   "Attaquer ce monde": "Attack this world",
@@ -238,8 +236,8 @@ export const EN = {
   "Le lâcher dans ce monde": "Release it into this world",
   "Il existe une parade. Dans": "There is a defence. In",
   "notre étude": "our study",
-  ", un monde résiste bien mieux quand un rival sur quatre vient de loin, au lieu d’être un voisin. Il faut qu’il ait grandi ainsi\u00a0: changer la loi au dernier moment aide peu. Le hasard compte aussi\u00a0: lâchez plusieurs attaquants avant de juger.":
-    ", a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: changing the law at the last moment helps little. Luck matters too: release several attackers before you judge.",
+  ", un monde résiste bien mieux quand un rival sur quatre vient de loin, au lieu d’être un voisin. Il faut qu’il ait grandi ainsi\u00a0: dans nos essais, changer la loi au dernier moment aide peu. Le hasard compte aussi\u00a0: lâchez plusieurs attaquants avant de juger.":
+    ", a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: in our trials, changing the law at the last moment helped little. Luck matters too: release several attackers before you judge.",
   "Recommencer avec des rivaux venus de loin":
     "Start again with rivals from far away",
   "Duels gagnés pendant l’entraînement": "Duels won during training",
@@ -249,4 +247,12 @@ export const EN = {
   "Plus grande part du monde prise par vos attaquants":
     "Largest share of the world taken by your attackers",
   "en lâcher un dans votre propre monde": "release one into your own world",
+  "Un duel est un pierre-feuille-ciseaux sur un cercle, en huit manches\u00a0: aucun coup n’est le meilleur.":
+    "A duel is rock–paper–scissors on a ring, over eight rounds: no move is best.",
+  "Essayez-le": "Try it",
+  Fermer: "Close",
+  "Et les ancêtres qu’on réveille\u00a0? Gagner ses duels aide à gagner du terrain, mais ne suffit pas. Dans nos mondes simulés, six fois sur dix, le meilleur réseau d’une époque s’éteint en moins de 480\u00a0générations. Environ une fois sur huit, il reprend un dixième du monde.":
+    "What about the ancestors you wake? Winning duels helps win ground, but it is not enough. In our simulated worlds, the best network of an era dies out within 480\u00a0generations six times out of ten. About one time in eight, it takes back a tenth of the world.",
+  "Faut-il que le monde ait grandi ainsi\u00a0? Oui. Dans des mondes plus petits, de la taille d’un écran, un attaquant prend 58\u00a0% des cases en moyenne. Si les vivants lointains n’arrivent qu’au moment de l’attaque, il en prend encore 55\u00a0%. Si le monde a grandi avec eux, 18\u00a0%.":
+    "Does the world have to grow up that way? Yes. In smaller worlds, the size of a screen, an attacker takes 58% of the squares on average. If the distant living networks only arrive when the attack begins, it still takes 55%. If the world grew up with them, 18%.",
 };

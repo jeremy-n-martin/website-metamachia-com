@@ -40,21 +40,21 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=fc32c96dcd05" />
-    <link rel="modulepreload" href="assets/js/attack.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/siege.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/charts.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/double.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/doubles.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/duel.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/fossils.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/lettering.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/palette.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/play.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/text.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/world-gpu.js?v=330ddf8b7057" />
-    <link rel="modulepreload" href="assets/js/world.js?v=330ddf8b7057" />
-    <script type="module" src="assets/js/main.js?v=330ddf8b7057"></script>
+    <link rel="stylesheet" href="assets/site.css?v=f879dd7f1186" />
+    <link rel="modulepreload" href="assets/js/attack.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/siege.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/charts.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/double.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/doubles.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/duel.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/fossils.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/lettering.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/palette.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/play.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/text.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/world-gpu.js?v=57f78cb4aab7" />
+    <link rel="modulepreload" href="assets/js/world.js?v=57f78cb4aab7" />
+    <script type="module" src="assets/js/main.js?v=57f78cb4aab7"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -121,12 +121,14 @@
           <details class="laws" id="laws">
             <summary>Changer les lois</summary>
             <div class="controls">
+              <button id="closeLaws" type="button">Fermer</button>
               <label>
                 <span
                   >Portée des attaques <output id="reachOut">3</output></span
                 >
                 <input
                   id="reach"
+                  autocomplete="off"
                   type="range"
                   min="1"
                   max="12"
@@ -138,6 +140,7 @@
                 <span>Mutations <output id="rateOut">× 1</output></span>
                 <input
                   id="rate"
+                  autocomplete="off"
                   type="range"
                   min="-3"
                   max="5"
@@ -146,7 +149,7 @@
                 />
               </label>
               <label class="check">
-                <input id="strangers" type="checkbox" />
+                <input id="strangers" autocomplete="off" type="checkbox" />
                 Un rival sur quatre vient de loin
               </label>
               <div class="buttons">
@@ -165,6 +168,11 @@
       <section class="trialof" id="tournoi" tabindex="-1">
         <div class="text">
           <h2>Le passé contre le présent</h2>
+          <p>
+            Un duel est un pierre-feuille-ciseaux sur un cercle, en huit
+            manches&nbsp;: aucun coup n’est le meilleur.
+            <a href="#duel" id="toTry">Essayez-le</a>
+          </p>
           <p>
             Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres.
             Alors, toutes les quelques secondes, ce site met de côté
@@ -323,9 +331,9 @@
           <p>
             Il existe une parade. Dans <a href="etude/">notre étude</a>, un
             monde résiste bien mieux quand un rival sur quatre vient de loin, au
-            lieu d’être un voisin. Il faut qu’il ait grandi ainsi&nbsp;: changer
-            la loi au dernier moment aide peu. Le hasard compte aussi&nbsp;:
-            lâchez plusieurs attaquants avant de juger.
+            lieu d’être un voisin. Il faut qu’il ait grandi ainsi&nbsp;: dans
+            nos essais, changer la loi au dernier moment aide peu. Le hasard
+            compte aussi&nbsp;: lâchez plusieurs attaquants avant de juger.
           </p>
           <div class="buttons">
             <button id="reopen" type="button">
@@ -335,7 +343,7 @@
         </div>
       </section>
 
-      <section class="arena">
+      <section class="arena" id="duel" tabindex="-1">
         <div class="text">
           <h2>Prenez la place d’un réseau</h2>
           <p>
@@ -530,16 +538,16 @@
               anciennes versions restaient en jeu.
             </p>
             <p>
-              Et ici&nbsp;? Dans 24&nbsp;mondes simulés, affronter aussi ses
-              fossiles aide à moins oublier. Mais des vivants venus de loin font
-              aussi bien. <a href="etude/">Lire l’étude</a>
+              Et ici&nbsp;? Dans 24&nbsp;mondes simulés par réglage, affronter
+              aussi ses ancêtres aide à moins oublier. Mais des vivants venus de
+              loin font aussi bien. <a href="etude/">Lire l’étude</a>
             </p>
             <p>
-              Le réveil des ancêtres en ajoute une autre. Gagner ses duels aide
-              à gagner du terrain, mais ne suffit pas. Dans nos mondes simulés,
-              six champions sur dix s’éteignent en moins de
-              480&nbsp;générations. Un sur huit environ reprend un dixième du
-              monde.
+              Et les ancêtres qu’on réveille&nbsp;? Gagner ses duels aide à
+              gagner du terrain, mais ne suffit pas. Dans nos mondes simulés,
+              six fois sur dix, le meilleur réseau d’une époque s’éteint en
+              moins de 480&nbsp;générations. Environ une fois sur huit, il
+              reprend un dixième du monde.
             </p>
             <p>
               C’est une expérience miniature, pas une preuve. Le résultat change

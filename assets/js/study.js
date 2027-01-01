@@ -1,9 +1,9 @@
 // La page de l'étude : un bandeau vivant et deux figures.
-import { carve } from "./lettering.js?v=330ddf8b7057";
-import { data } from "./study-data.js?v=330ddf8b7057";
-import { num, t } from "./text.js?v=330ddf8b7057";
-import { DEFAULTS } from "./world.js?v=330ddf8b7057";
-import { createGpuWorld } from "./world-gpu.js?v=330ddf8b7057";
+import { carve } from "./lettering.js?v=57f78cb4aab7";
+import { data } from "./study-data.js?v=57f78cb4aab7";
+import { num, t } from "./text.js?v=57f78cb4aab7";
+import { DEFAULTS } from "./world.js?v=57f78cb4aab7";
+import { createGpuWorld } from "./world-gpu.js?v=57f78cb4aab7";
 const $ = (id) => document.getElementById(id);
 const english = document.documentElement.lang === "en";
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

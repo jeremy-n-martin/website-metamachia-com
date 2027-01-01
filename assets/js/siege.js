@@ -1,9 +1,9 @@
 // Le siège : le navigateur entraîne un attaquant contre ce monde, puis le visiteur l'y lâche.
 // main.ts ne connaît que l'objet rendu par createSiege.
-import { train } from "./attack.js?v=330ddf8b7057";
-import { drawClimb, drawWeights } from "./charts.js?v=330ddf8b7057";
-import { STRIDE, duel, makeRng } from "./duel.js?v=330ddf8b7057";
-import { num, percent, t } from "./text.js?v=330ddf8b7057";
+import { train } from "./attack.js?v=57f78cb4aab7";
+import { drawClimb, drawWeights } from "./charts.js?v=57f78cb4aab7";
+import { STRIDE, duel, makeRng } from "./duel.js?v=57f78cb4aab7";
+import { num, percent, t } from "./text.js?v=57f78cb4aab7";
 const $ = (id) => document.getElementById(id);
 /** Tours d'entraînement. Au-delà, l'attaquant ne gagne presque plus rien. */
 const TURNS = 150;
@@ -15,12 +15,13 @@ export function createSiege(host) {
     let work = null, 
     /** Un entraînement est demandé, mais ses cibles ne sont pas encore tirées. */
     wanted = false, judges = new Float32Array(0), tries = 0, climb = [], open = false;
-    /** Plus grande part du monde prise par chaque attaquant lâché. */
-    const peaks = {
-        closed: [],
-        open: [],
-        mixed: [],
-    };
+    /** Plus grande part du monde prise par chaque attaquant, même lâché plusieurs fois. */
+    const peaks = new Map();
+    /** Numéro du dernier attaquant entraîné. */
+    let latest = 0;
+    const busy = () => wanted || !!work;
+    /** Le bouton garde le focus : il reste là, mais ne répond plus. */
+    const lock = (on) => $("train").setAttribute("aria-disabled", String(on));
     /** Part de victoires contre des habitants qui n'ont pas servi à l'entraîner. */
     function wins(g) {
         const n = judges.length / STRIDE;
@@ -31,13 +32,16 @@ export function createSiege(host) {
         return won / n;
     }
     function start() {
+        if (busy())
+            return;
         wanted = true;
         tries = 0;
         climb = [];
         host.hold();
-        host.armed(null);
+        host.armed(null, 0);
         $("assault").hidden = true;
-        $("train").disabled = true;
+        lock(true);
+        $("siegeNews").textContent = t.trainingStarts;
     }
     /** Deux tirages d'habitants à la suite. */
     function crowd() {
@@ -69,10 +73,10 @@ export function createSiege(host) {
                 continue;
             work = null;
             $("assault").hidden = false;
-            $("train").disabled = false;
+            lock(false);
             $("train").textContent = t.trainAgain;
             $("siegeNews").textContent = $("siegeText").textContent;
-            host.armed(value.genome);
+            host.armed(value.genome, ++latest);
             return;
         }
     }
@@ -93,12 +97,13 @@ export function createSiege(host) {
         $("siegeText").textContent = t.untrained;
     }
     function tally() {
-        const rows = ["closed", "open", "mixed"]
-            .filter((k) => peaks[k].length)
-            .map((k) => {
+        const all = [...peaks.values()], rows = ["closed", "open", "mixed"].flatMap((k) => {
+            const mine = all.filter((p) => p.kind === k);
+            if (!mine.length)
+                return [];
             const row = document.createElement("li"), name = document.createElement("span"), bars = document.createElement("div");
             name.textContent = t.worlds[k];
-            bars.append(...peaks[k].slice(-6).map((v) => {
+            bars.append(...mine.slice(-6).map(({ peak: v }) => {
                 const line = document.createElement("p"), bar = document.createElement("i");
                 bar.className = k;
                 bar.style.width = `${Math.max(0.5, v * 80)}%`;
@@ -121,26 +126,28 @@ export function createSiege(host) {
     return {
         advance,
         opened,
-        /** Un attaquant lâché a fini sa course. */
-        record(kind, peak) {
-            peaks[kind].push(peak);
+        /** Un attaquant tient `peak` du monde : on garde son meilleur moment. */
+        record(id, kind, peak) {
+            if (peak <= (peaks.get(id)?.peak ?? -1))
+                return;
+            peaks.set(id, { kind, peak });
             tally();
         },
         /** Les autres lois ont changé : les sièges passés ne se comparent plus. */
         forget() {
-            peaks.closed = [];
-            peaks.open = [];
-            peaks.mixed = [];
+            peaks.clear();
             tally();
         },
+        /** Un entraînement est en cours : le monde doit rester arrêté. */
+        busy,
         /** Ce monde n'existe plus : son attaquant non plus. */
         reset() {
             work = null;
             wanted = false;
-            host.armed(null);
+            host.armed(null, 0);
             blank();
             $("assault").hidden = true;
-            $("train").disabled = false;
+            lock(false);
             $("train").textContent = t.train;
         },
     };

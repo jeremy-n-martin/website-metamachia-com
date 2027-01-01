@@ -33,8 +33,8 @@ type Trial = {
   tag: number;
   /** Le double lâché, ou null pour un ancêtre. */
   who: string | null;
-  /** Un attaquant entraîné contre ce monde : sa course compte pour le siège. */
-  attacker: boolean;
+  /** Numéro de l'attaquant, 0 pour les autres : sa course compte pour le siège. */
+  attacker: number;
   era: number;
   wins: number;
   born: number;
@@ -82,6 +82,12 @@ let world: World,
   running = true,
   fast = false,
   laws = 0,
+  /** Les lois sous lesquelles la dernière génération a vécu. */
+  lived = "",
+  /** Jusqu'à cette heure, le monde et son bouton ignorent les clics. */
+  deaf = 0,
+  /** Ce monde a été relancé pour y lâcher un attaquant : le panneau y conduit. */
+  luring = false,
   /** Générations à faire naître d'un coup, sans les montrer. */
   hurry = 0,
   /** Heure de la dernière image. */
@@ -215,10 +221,12 @@ function restart() {
   span = world.kind === "gpu" ? FIRST_SPAN : FIRST_SPAN / 4;
   chosen = null;
   handpicked = false;
+  luring = false;
   trial = null;
   siege.reset();
   tiles.replaceChildren(...doubles.tiles());
   laws = 0;
+  lived = "";
   opened = before;
   tell(t.rules);
   $("split").hidden = true;
@@ -317,6 +325,7 @@ function choose(era: Era, silent = false) {
   if (chosen && chosen !== era && !eras.includes(chosen)) chosen.tile.remove();
   chosen = era;
   handpicked = !silent;
+  if (!silent) luring = false;
   for (const e of eras) e.tile.setAttribute("aria-pressed", String(e === era));
   era.tile.setAttribute("aria-pressed", "true");
   if (!silent && (!trial || trial.done)) {
@@ -337,10 +346,15 @@ function tell(message: string) {
   $("trial").hidden = true;
   $("hint").hidden = false;
   $("hint").textContent = message;
-  $("wake").textContent = doubles.chosen() ? t.release : t.wake;
+  $("wake").textContent = doubles.chosen()
+    ? t.release
+    : luring
+      ? t.train
+      : t.wake;
 }
 
 function onWorldClick(e: MouseEvent) {
+  if (performance.now() < deaf) return;
   const r = canvas.getBoundingClientRect(),
     place = nearest((e.clientX - r.left) / cell, (e.clientY - r.top) / cell);
   if (place) wake([place], false);
@@ -408,7 +422,8 @@ function mark(x: number, y: number, radius: number) {
 }
 
 function wake(places: [number, number][], aimed: boolean, ready = champ()) {
-  if (!ready) return;
+  // Pendant un entraînement, le monde reste tel que l'attaquant l'étudie.
+  if (!ready || siege.busy()) return;
   const { genome, wins } = ready,
     double = doubles.chosen(),
     radius = patch() * (places.length > 1 ? 0.6 : 1),
@@ -421,7 +436,7 @@ function wake(places: [number, number][], aimed: boolean, ready = champ()) {
   trial = {
     tag,
     who: double?.who ?? null,
-    attacker: !!double?.attacker,
+    attacker: double?.attacker ?? 0,
     era: chosen?.time ?? 0,
     wins,
     born: world.time,
@@ -437,6 +452,7 @@ function wake(places: [number, number][], aimed: boolean, ready = champ()) {
   $("trial").hidden = false;
   $("wake").textContent = double ? t.releaseAgain : t.another;
   hurry = 0;
+  luring = false;
   if (!running) setRunning(true);
   const states = world.states();
   report(
@@ -496,13 +512,15 @@ function report(trial: Trial, age: number, n: number) {
     trial.shares,
     TRIAL_LENGTH / TRIAL_EVERY,
   );
+  // Sans attendre la fin : un autre attaquant peut prendre la place de celui-ci.
+  if (trial.attacker && (trial.done || age >= 90))
+    siege.record(
+      trial.attacker,
+      laws ? "mixed" : params.strangers ? "open" : "closed",
+      peak,
+    );
   if (!trial.done) return;
   trial.ended = before;
-  if (trial.attacker)
-    siege.record(
-      laws ? "mixed" : params.strangers ? "open" : "closed",
-      trial.peak,
-    );
   announce(`${percent(share)} ${text}`);
   // Animations réduites : le monde ne bouge que le temps d'un réveil.
   if (still) setRunning(false);
@@ -554,7 +572,7 @@ function paintMatrix() {
     return;
   }
   $("split").hidden = false;
-  for (const [id, v] of Object.entries(shares)) {
+  for (const [id, v] of Object.entries(whole(shares))) {
     $(`${id}Bar`).style.flexGrow = String(v);
     $(`${id}Out`).textContent = percent(v);
   }
@@ -572,6 +590,21 @@ function paintMatrix() {
     .filter(Boolean)
     .join(" ");
   $("verdict").firstElementChild!.textContent = t.short[verdict];
+}
+
+/** Arrondit des parts à 1 % près, pour que leur somme affichée reste 100 %. */
+function whole(shares: Record<string, number>) {
+  const all = Object.entries(shares).map(([id, v]) => ({
+      id,
+      n: Math.floor(v * 100),
+      rest: (v * 100) % 1,
+    })),
+    missing = 100 - all.reduce((a, p) => a + p.n, 0);
+  [...all]
+    .sort((a, b) => b.rest - a.rest)
+    .slice(0, Math.max(0, missing))
+    .forEach((p) => p.n++);
+  return Object.fromEntries(all.map((p) => [p.id, p.n / 100]));
 }
 
 /** Sans verdict, le lien dit quand il viendra : un monde arrêté n'en donnera pas. */
@@ -635,7 +668,9 @@ function setRunning(on: boolean) {
   $("pause").textContent = on ? t.pause : t.resume;
   tease();
 }
-$("pause").addEventListener("click", () => setRunning(!running));
+$("pause").addEventListener("click", () => {
+  if (!siege.busy()) setRunning(!running);
+});
 $("speed").addEventListener("click", () => {
   fast = !fast;
   $("speed").setAttribute("aria-pressed", String(fast));
@@ -646,9 +681,7 @@ function again() {
   restart();
 }
 $("again").addEventListener("click", again);
-/** Les époques suivantes seront nées sous d'autres lois : la frise le marque. */
 function lawChanged() {
-  if (eras.length && eras[eras.length - 1].laws === laws) laws++;
   // Un ancien résultat ne dit rien du monde qui vient.
   if (trial?.done && !trial.who && chosen) {
     trial = null;
@@ -678,6 +711,17 @@ $<HTMLInputElement>("rate").addEventListener("input", (e) => {
   lawChanged();
 });
 $("wake").addEventListener("click", () => {
+  if (performance.now() < deaf) return;
+  if (!luring) return release();
+  $("toAttack").click();
+  $("train").click();
+});
+$("wake").addEventListener("keydown", (e) => {
+  if (e.repeat && e.key === "Enter") e.preventDefault();
+});
+const settle = (ms: number) => (deaf = performance.now() + ms);
+/** Lâche le double choisi, ou réveille le meilleur de l'époque choisie. */
+function release() {
   const ready = champ();
   if (!ready) return;
   const places = doubles.chosen()?.places ?? 1;
@@ -691,9 +735,9 @@ $("wake").addEventListener("click", () => {
     false,
     ready,
   );
-});
+}
 // Sans toucher à l'adresse : elle porte peut-être un double, que « Retour » relancerait.
-for (const id of ["verdict", "toAttack"])
+for (const id of ["verdict", "toAttack", "toTry"])
   $<HTMLAnchorElement>(id).addEventListener("click", (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -705,6 +749,16 @@ $("toTop").addEventListener("click", () => {
   $<HTMLDetailsElement>("laws").open = true;
   $("reach").focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+});
+$("closeLaws").addEventListener("click", () => {
+  const box = $<HTMLDetailsElement>("laws");
+  box.open = false;
+  box.querySelector("summary")!.focus({ preventScroll: true });
+});
+// Sur petit écran, le panneau des lois couvre le bas : le monde doit être dessous.
+$("laws").addEventListener("toggle", () => {
+  if ($<HTMLDetailsElement>("laws").open && media("(max-width: 860px)"))
+    scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
 $("table").closest("details")!.addEventListener("toggle", paintTable);
 
@@ -734,13 +788,15 @@ const doubles = createDoubles({
   tiles,
   picked(message) {
     trial = null;
+    luring = false;
     chosen?.tile.setAttribute("aria-pressed", "false");
     for (const e of eras) e.tile.setAttribute("aria-pressed", "false");
     tell(message);
     announce(message);
   },
   dropped: () => eras.length && choose(eras[0]),
-  wake: () => $("wake").click(),
+  wake: release,
+  settle: () => settle(1500),
   challenge: (genome, label) => play.challenge(genome, label),
   look: () => play.look(),
 });
@@ -748,14 +804,17 @@ const doubles = createDoubles({
 const siege = createSiege({
   rounds: params.rounds,
   sample,
-  armed: (genome) => doubles.armed(genome),
+  armed: (genome, id) => doubles.armed(genome, id),
   release: () => doubles.release("attacker"),
   hold: () => setRunning(false),
   restart(open) {
     setStrangers(open);
     again();
-    tell(open ? t.opened : t.closed);
-    announce(open ? t.opened : t.closed);
+    settle(800);
+    luring = true;
+    const message = `${open ? t.opened : t.closed} ${still ? t.grown : t.wait}`;
+    tell(message);
+    announce(message);
     $("wake").focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
   },
@@ -779,6 +838,10 @@ let drawSamples: (steps: number) => void = () => {};
 let owed = 0,
   slow = 0;
 function advance() {
+  // Seules comptent les lois vraiment vécues : la frise marque où elles changent.
+  const now = `${params.reach} ${params.rate} ${params.strangers}`;
+  if (lived && now !== lived && eras.at(-1)?.laws === laws) laws++;
+  lived = now;
   world.step(params);
   if (trial && !trial.done) {
     // Au ralenti du début, chaque génération compte.
@@ -823,7 +886,7 @@ function frame(now: number) {
     !doubles.chosen()
   ) {
     opened = Infinity;
-    tell(invitation());
+    tell(luring ? t.grown : invitation());
   }
   if (running && !(slow > 0.5 && Math.random() < 0.6)) {
     const most = world.kind === "cpu" ? 1 : fast ? 8 : 2;
@@ -837,7 +900,8 @@ function frame(now: number) {
   siege.advance();
   drawSamples(running ? 1 : 0);
   // La lignée reste éclairée un moment après le verdict, et son absence aussi.
-  const lit = trial && (!trial.done || now - trial.ended < 3000);
+  const left = trial?.shares.at(-1) ? 12000 : 3000,
+    lit = trial && (!trial.done || now - trial.ended < left);
   world.draw(lit ? trial!.tag : 0);
 }
 

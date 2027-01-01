@@ -50,7 +50,7 @@ Moyennes sur 24 mondes, q = 0,25. 50 % veut dire égalité. (`results/ligue.json
 | | Monde du site | Ligue | Vivantes lointaines | Réseaux au hasard | Place vide |
 | --- | --- | --- | --- | --- | --- |
 | Victoires contre la pire époque de son passé | 47,1 % | 49,6 % | 49,8 % | 49,8 % | 47,7 % |
-| Victoires contre des inconnues (jury) | 49,3 % | 50,5 % | 50,7 % | 51,0 % | 49,1 % |
+| Victoires contre des inconnues (jury) | 49,3 % | 50,4 % | 50,7 % | 51,0 % | 49,1 % |
 | Score d'une attaquante optimisée (−1 à 1) | 0,51 | 0,32 | 0,28 | 0,38 | 0,46 |
 | Duels gagnés par cette attaquante | 96 % | 87 % | 82 % | 89 % | 95 % |
 
@@ -174,6 +174,22 @@ C'est l'effet le plus visible de toute l'étude : partie de 0,9 % du monde, elle
 d'un quart, puis le monde se défend. Avec la ligue, elle va deux fois moins loin. Entre un
 lâcher dans un monde ordinaire et un autre dans un monde de la ligue, pris au hasard, elle va
 moins loin dans la ligue 83 fois sur 100.
+
+### La parade doit être ancienne
+
+Mesuré après coup avec le moteur du site (`parade.js`, `results/parade.json`), dans des mondes
+de 300 × 160 cases dont 30 % de murs, comme sur un écran. Une rivale sur quatre y est une
+vivante lointaine. Douze mondes par ligne, trois attaquantes par monde ; part maximale du monde
+prise, en moyenne, avec l'intervalle à 95 % entre mondes.
+
+| Âge du monde | Voisines seules | Loi changée au moment du lâcher | Grandi avec des lointaines |
+| --- | --- | --- | --- |
+| 600 générations | 36 % (± 10) | non mesuré | 13 % (± 3) |
+| 2 400 générations | 58 % (± 16) | 55 % (± 12) | 18 % (± 4) |
+
+Changer la loi au dernier moment ne protège donc pas de façon visible : c'est la population qui
+a changé, pas seulement la règle du combat. Les pics sont plus hauts que dans la série de
+l'étude, où les mondes sont plus grands et l'attaquante entraînée autrement.
 
 ## Exploré : le verdict à la dixième époque
 

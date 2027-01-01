@@ -20,7 +20,7 @@ export function createSiege(host: {
   /** 64 habitants tirés au sort. */
   sample(): Float32Array;
   /** Le réseau à lâcher a changé, ou n'existe plus. */
-  armed(genome: Float32Array | null): void;
+  armed(genome: Float32Array | null, id: number): void;
   release(): void;
   /** Le monde s'arrête : en quatre secondes, il aurait déjà appris à parer. */
   hold(): void;
@@ -34,12 +34,15 @@ export function createSiege(host: {
     tries = 0,
     climb: number[] = [],
     open = false;
-  /** Plus grande part du monde prise par chaque attaquant lâché. */
-  const peaks: Record<"closed" | "open" | "mixed", number[]> = {
-    closed: [],
-    open: [],
-    mixed: [],
-  };
+  type Kind = "closed" | "open" | "mixed";
+  /** Plus grande part du monde prise par chaque attaquant, même lâché plusieurs fois. */
+  const peaks = new Map<number, { kind: Kind; peak: number }>();
+  /** Numéro du dernier attaquant entraîné. */
+  let latest = 0;
+  const busy = () => wanted || !!work;
+  /** Le bouton garde le focus : il reste là, mais ne répond plus. */
+  const lock = (on: boolean) =>
+    $("train").setAttribute("aria-disabled", String(on));
 
   /** Part de victoires contre des habitants qui n'ont pas servi à l'entraîner. */
   function wins(g: Float32Array) {
@@ -51,13 +54,15 @@ export function createSiege(host: {
   }
 
   function start() {
+    if (busy()) return;
     wanted = true;
     tries = 0;
     climb = [];
     host.hold();
-    host.armed(null);
+    host.armed(null, 0);
     $("assault").hidden = true;
-    $<HTMLButtonElement>("train").disabled = true;
+    lock(true);
+    $("siegeNews").textContent = t.trainingStarts;
   }
 
   /** Deux tirages d'habitants à la suite. */
@@ -93,10 +98,10 @@ export function createSiege(host: {
       if (!done) continue;
       work = null;
       $("assault").hidden = false;
-      $<HTMLButtonElement>("train").disabled = false;
+      lock(false);
       $("train").textContent = t.trainAgain;
       $("siegeNews").textContent = $("siegeText").textContent;
-      host.armed(value.genome);
+      host.armed(value.genome, ++latest);
       return;
     }
   }
@@ -120,15 +125,16 @@ export function createSiege(host: {
   }
 
   function tally() {
-    const rows = (["closed", "open", "mixed"] as const)
-      .filter((k) => peaks[k].length)
-      .map((k) => {
+    const all = [...peaks.values()],
+      rows = (["closed", "open", "mixed"] as const).flatMap((k) => {
+        const mine = all.filter((p) => p.kind === k);
+        if (!mine.length) return [];
         const row = document.createElement("li"),
           name = document.createElement("span"),
           bars = document.createElement("div");
         name.textContent = t.worlds[k];
         bars.append(
-          ...peaks[k].slice(-6).map((v) => {
+          ...mine.slice(-6).map(({ peak: v }) => {
             const line = document.createElement("p"),
               bar = document.createElement("i");
             bar.className = k;
@@ -156,26 +162,27 @@ export function createSiege(host: {
   return {
     advance,
     opened,
-    /** Un attaquant lâché a fini sa course. */
-    record(kind: keyof typeof peaks, peak: number) {
-      peaks[kind].push(peak);
+    /** Un attaquant tient `peak` du monde : on garde son meilleur moment. */
+    record(id: number, kind: Kind, peak: number) {
+      if (peak <= (peaks.get(id)?.peak ?? -1)) return;
+      peaks.set(id, { kind, peak });
       tally();
     },
     /** Les autres lois ont changé : les sièges passés ne se comparent plus. */
     forget() {
-      peaks.closed = [];
-      peaks.open = [];
-      peaks.mixed = [];
+      peaks.clear();
       tally();
     },
+    /** Un entraînement est en cours : le monde doit rester arrêté. */
+    busy,
     /** Ce monde n'existe plus : son attaquant non plus. */
     reset() {
       work = null;
       wanted = false;
-      host.armed(null);
+      host.armed(null, 0);
       blank();
       $("assault").hidden = true;
-      $<HTMLButtonElement>("train").disabled = false;
+      lock(false);
       $("train").textContent = t.train;
     },
   };

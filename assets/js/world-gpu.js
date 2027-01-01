@@ -1,7 +1,7 @@
 // Le monde sur carte graphique : une grille où chaque case est un réseau de
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
-import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=330ddf8b7057";
-import { PALETTE_GLSL } from "./palette.js?v=330ddf8b7057";
+import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js?v=57f78cb4aab7";
+import { PALETTE_GLSL } from "./palette.js?v=57f78cb4aab7";
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
 const QUAD = `${HEAD}
@@ -34,7 +34,10 @@ void main(){
     ivec2 it = ((me + ivec2(d%3-1, d/3-1)*int(far)) % uSize + uSize) % uSize;
     // Une étrangère pèse dans la chute de la case, mais ne peut pas s'y copier.
     bool stranger = r.y < uStrangers;
-    if(stranger) it = ivec2(r.zw*vec2(uSize));
+    if(stranger){ it = ivec2(r.zw*vec2(uSize));
+      // Un tirage tombé dans un mur est refait : sinon, il y en aurait trop peu.
+      for(int k=1;k<10 && texelFetch(uWall, it, 0).r > .5;k++)
+        it = ivec2(rnd(uvec4(uvec2(me)+uint(k)*7919u, uSeed.x+uint(c)*2654435761u, uSeed.y)).zw*vec2(uSize)); }
     if(texelFetch(uWall, it, 0).r > .5) continue;
     for(int k=0;k<${TEXELS};k++) A[k] = texelFetch(uGenome, it*${SIDE}+ivec2(k%${SIDE}, k/${SIDE}), 0);
     vec4 a = unit(A[12]), b = open;

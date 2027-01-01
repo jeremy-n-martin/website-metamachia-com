@@ -145,7 +145,9 @@ export function createCpuWorld(
         for (let c = 0; c < RIVALS; c++) {
           const far = 1 + Math.floor(r() * p.reach);
           if (p.strangers && r() < p.strangers) {
-            const j = Math.floor(r() * n);
+            let j = Math.floor(r() * n);
+            // Un tirage tombé dans un mur est refait : sinon, il y en aurait trop peu.
+            for (let k = 0; k < 9 && wall[j]; k++) j = Math.floor(r() * n);
             if (!wall[j]) push += duel(g, j * STRIDE, g, i * STRIDE, p.rounds);
             continue;
           }

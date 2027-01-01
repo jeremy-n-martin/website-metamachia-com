@@ -5,7 +5,7 @@ const fr = {
     locale: "fr-FR",
     percent: (v) => `${v}\u00a0%`,
     rules: "Chaque carré est un réseau de neurones. Sa couleur montre comment il joue. Vaincu, il est remplacé par le meilleur de ses voisins.",
-    invite: (time, touch) => `${touch ? "Touchez" : "Cliquez dans"} le monde pour y réveiller un ancêtre de la génération ${time}. Que vaudra-t-il contre ses descendants ?`,
+    invite: (time, touch) => `Chaque carré est un réseau de neurones ; sa couleur montre comment il joue. ${touch ? "Touchez" : "Cliquez dans"} le monde pour réveiller un ancêtre de la génération ${time}. Battra-t-il ses descendants ?`,
     forming: "Le monde se forme. Il restera ensuite immobile.",
     still: "Le monde est en pause. Réveiller un ancêtre le relance.",
     eraLabel: (time) => `Choisir la génération ${time}`,
@@ -65,6 +65,9 @@ const fr = {
     attacker: "votre attaquant",
     attackerTile: "assaut",
     toSiege: "Entraînement",
+    wait: "Il grandit encore quelques secondes.",
+    grown: "Ce monde est prêt. Comment résistera-t-il à un attaquant ?",
+    trainingStarts: "L’entraînement commence, le monde s’arrête.",
     untrained: "Pas encore d’attaquant.",
     train: "Entraîner un attaquant",
     trainAgain: "En entraîner un autre",
@@ -77,8 +80,8 @@ const fr = {
     },
     open: "Recommencer avec des rivaux venus de loin",
     close: "Recommencer avec les seuls voisins",
-    opened: "Nouveau monde. Un rival sur quatre y vient de loin. Laissez-lui une dizaine de secondes, puis entraînez un attaquant contre lui.",
-    closed: "Nouveau monde, où l’on n’affronte que ses voisins. Laissez-lui une dizaine de secondes, puis entraînez un attaquant contre lui.",
+    opened: "Nouveau monde. Un rival sur quatre y vient de loin.",
+    closed: "Nouveau monde, où l’on n’affronte que ses voisins.",
     itIs: (who) => `C’est ${who}.`,
     /** Ce que devient un double lâché. `over` : l’observation est finie. */
     story: (who, s) => {
@@ -134,7 +137,7 @@ const en = {
     locale: "en-GB",
     percent: (v) => `${v}%`,
     rules: "Each square is a neural network. Its colour shows how it plays. Once beaten, it is replaced by the best of its neighbours.",
-    invite: (time, touch) => `${touch ? "Tap" : "Click"} the world to wake an ancestor from generation ${time}. How will it fare against its descendants?`,
+    invite: (time, touch) => `Each square is a neural network; its colour shows how it plays. ${touch ? "Tap" : "Click"} the world to wake an ancestor from generation ${time}. Will it beat its descendants?`,
     forming: "The world is taking shape. It will then stay still.",
     still: "The world is paused. Waking an ancestor starts it again.",
     eraLabel: (time) => `Choose generation ${time}`,
@@ -152,7 +155,7 @@ const en = {
     pause: "Pause",
     resume: "Resume",
     waiting: (n, all) => n > 0
-        ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go. Any sooner, chance would change its mind.`
+        ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go. Any sooner, luck alone could flip it.`
         : "The tournament is being played.",
     teaser: (seconds) => `Are they getting better? Verdict in ${seconds > 75
         ? "a minute and a half"
@@ -194,6 +197,9 @@ const en = {
     attacker: "your attacker",
     attackerTile: "attack",
     toSiege: "Training",
+    wait: "It needs a few more seconds to grow.",
+    grown: "This world is ready. How will it stand up to an attacker?",
+    trainingStarts: "Training begins, the world stands still.",
     untrained: "No attacker yet.",
     train: "Train an attacker",
     trainAgain: "Train another one",
@@ -206,8 +212,8 @@ const en = {
     },
     open: "Start again with rivals from far away",
     close: "Start again with neighbours only",
-    opened: "New world. One rival in four comes from far away. Give it ten seconds or so, then train an attacker against it.",
-    closed: "New world, where squares only face their neighbours. Give it ten seconds or so, then train an attacker against it.",
+    opened: "New world. One rival in four comes from far away.",
+    closed: "New world, where squares only face their neighbours.",
     itIs: (who) => `This is ${who}.`,
     story: (who, s) => {
         const since = `${s.age} generation${s.one ? "" : "s"}`;

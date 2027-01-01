@@ -13,8 +13,8 @@ export type Fighter = {
   who: string;
   /** En combien d'endroits le bouton le lâche. */
   places: number;
-  /** Un attaquant entraîné contre ce monde. */
-  attacker?: boolean;
+  /** Numéro d'un attaquant entraîné contre ce monde. */
+  attacker?: number;
 };
 type Double = Fighter & { tile: HTMLButtonElement };
 
@@ -34,6 +34,8 @@ export function createDoubles(host: {
   dropped(): void;
   /** Lâche le réseau choisi, comme le bouton du panneau. */
   wake(): void;
+  /** La page remonte : un second clic ou une touche tenue ne doivent rien lâcher. */
+  settle(): void;
   challenge(genome: Float32Array, label: string): void;
   look(): void;
 }) {
@@ -47,6 +49,7 @@ export function createDoubles(host: {
     );
 
   function pick(d: Double, message: string) {
+    clearTimeout(leaving);
     chosen = d;
     mark();
     $("wake").textContent = t.release;
@@ -86,7 +89,15 @@ export function createDoubles(host: {
     tile.addEventListener("click", () => pick(d, t.how(d.who, d.places)));
     if (old) old.tile.replaceWith(tile);
     all[owner] = d;
-    if (!old) host.tiles.prepend(...tiles());
+    if (!old) {
+      // Une frise qui suivait les nouvelles époques continue de les suivre.
+      const row = host.tiles,
+        end =
+          row.scrollLeft > 0 &&
+          row.scrollLeft + row.clientWidth >= row.scrollWidth - 12;
+      row.prepend(...tiles());
+      if (end) row.scrollLeft = row.scrollWidth;
+    }
     if (old && chosen === old) chosen = d;
     mark();
     return d;
@@ -112,6 +123,7 @@ export function createDoubles(host: {
 
   /** Plus aucun double n'est choisi. */
   function leave() {
+    clearTimeout(leaving);
     if (!chosen) return;
     chosen = null;
     mark();
@@ -151,14 +163,14 @@ export function createDoubles(host: {
       else drop("mine");
     },
     /** Un attaquant vient d'être entraîné, ou son monde a disparu. */
-    armed(genome: Float32Array | null) {
-      if (genome)
-        keep(
-          "attacker",
-          { genome, who: t.attacker, places: 1, attacker: true },
-          t.attackerTile,
-        );
-      else drop("attacker");
+    armed(genome: Float32Array | null, id: number) {
+      if (!genome) return drop("attacker");
+      const d = keep(
+        "attacker",
+        { genome, who: t.attacker, places: 1, attacker: id },
+        t.attackerTile,
+      );
+      pick(d, t.how(d.who, d.places));
     },
     /** Du duel au monde : remonte la page, puis lâche le double sous les yeux du visiteur. */
     release(owner: "mine" | "attacker" = "mine") {
@@ -169,8 +181,7 @@ export function createDoubles(host: {
       const far =
         scrollY > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
       scrollTo({ top: 0, behavior: far ? "smooth" : "auto" });
-      // Un double clic ne le lâche qu'une fois.
-      clearTimeout(leaving);
+      host.settle();
       leaving = window.setTimeout(host.wake, far ? 1000 : 0);
     },
   };

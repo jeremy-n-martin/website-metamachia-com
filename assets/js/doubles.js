@@ -1,8 +1,8 @@
 // Les doubles dans le monde : celui du visiteur, et celui reçu par un lien.
 // main.ts ne connaît que l’objet rendu par createDoubles.
-import { decode } from "./double.js?v=330ddf8b7057";
-import { css, wheel } from "./palette.js?v=330ddf8b7057";
-import { t } from "./text.js?v=330ddf8b7057";
+import { decode } from "./double.js?v=57f78cb4aab7";
+import { css, wheel } from "./palette.js?v=57f78cb4aab7";
+import { t } from "./text.js?v=57f78cb4aab7";
 const $ = (id) => document.getElementById(id);
 /**
  * Un double est semé en plusieurs endroits, pour rencontrer d’autres voisins que ceux
@@ -15,6 +15,7 @@ export function createDoubles(host) {
     let chosen = null, leaving = 0;
     const mark = () => Object.values(all).forEach((d) => d.tile.setAttribute("aria-pressed", String(d === chosen)));
     function pick(d, message) {
+        clearTimeout(leaving);
         chosen = d;
         mark();
         $("wake").textContent = t.release;
@@ -43,8 +44,14 @@ export function createDoubles(host) {
         if (old)
             old.tile.replaceWith(tile);
         all[owner] = d;
-        if (!old)
-            host.tiles.prepend(...tiles());
+        if (!old) {
+            // Une frise qui suivait les nouvelles époques continue de les suivre.
+            const row = host.tiles, end = row.scrollLeft > 0 &&
+                row.scrollLeft + row.clientWidth >= row.scrollWidth - 12;
+            row.prepend(...tiles());
+            if (end)
+                row.scrollLeft = row.scrollWidth;
+        }
         if (old && chosen === old)
             chosen = d;
         mark();
@@ -71,6 +78,7 @@ export function createDoubles(host) {
     }
     /** Plus aucun double n'est choisi. */
     function leave() {
+        clearTimeout(leaving);
         if (!chosen)
             return;
         chosen = null;
@@ -105,11 +113,11 @@ export function createDoubles(host) {
                 drop("mine");
         },
         /** Un attaquant vient d'être entraîné, ou son monde a disparu. */
-        armed(genome) {
-            if (genome)
-                keep("attacker", { genome, who: t.attacker, places: 1, attacker: true }, t.attackerTile);
-            else
-                drop("attacker");
+        armed(genome, id) {
+            if (!genome)
+                return drop("attacker");
+            const d = keep("attacker", { genome, who: t.attacker, places: 1, attacker: id }, t.attackerTile);
+            pick(d, t.how(d.who, d.places));
         },
         /** Du duel au monde : remonte la page, puis lâche le double sous les yeux du visiteur. */
         release(owner = "mine") {
@@ -120,8 +128,7 @@ export function createDoubles(host) {
             $("wake").focus({ preventScroll: true });
             const far = scrollY > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
             scrollTo({ top: 0, behavior: far ? "smooth" : "auto" });
-            // Un double clic ne le lâche qu'une fois.
-            clearTimeout(leaving);
+            host.settle();
             leaving = window.setTimeout(host.wake, far ? 1000 : 0);
         },
     };
