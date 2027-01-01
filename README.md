@@ -17,6 +17,7 @@ Node.js 22 ou plus. TypeScript, aucune bibliothèque dans la page.
 ```sh
 npm ci
 npm test
+npm run smoke    # enchaîne de vraies actions dans Chrome, sans fenêtre
 npm run dev      # http://127.0.0.1:8787, à ne pas exposer : il sert tout le dépôt
 ```
 

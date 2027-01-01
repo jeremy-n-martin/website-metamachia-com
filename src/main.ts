@@ -232,9 +232,7 @@ function restart() {
   lived = "";
   opened = before;
   kin.reset(living.length);
-  const watching = kin.on();
-  tell(t.rules);
-  kin.toggle(watching);
+  tell(t.rules, true);
   $("split").hidden = true;
   setRunning(true);
   paintMatrix();
@@ -243,7 +241,7 @@ function restart() {
   if (!still) return;
   // Animations réduites : on montre un monde déjà formé, à l'arrêt.
   hurry = world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
-  tell(t.forming);
+  tell(t.forming, true);
 }
 
 const cellAt = (i: number): [number, number] => [
@@ -348,10 +346,11 @@ const invitation = () =>
 /** Pour les lecteurs d'écran : seulement ce qui commence et ce qui finit. */
 const announce = (message: string) => ($("news").textContent = message);
 
-function tell(message: string) {
-  kin.toggle(false);
+/** `aside` : le message attend derrière la vue des familles, si elle est ouverte. */
+function tell(message: string, aside = false) {
+  if (!aside) kin.toggle(false);
   $("trial").hidden = true;
-  $("hint").hidden = false;
+  $("hint").hidden = kin.on();
   $("hint").textContent = message;
   $("wake").textContent = doubles.chosen()
     ? t.release
@@ -693,7 +692,7 @@ function lawChanged() {
   // Un ancien résultat ne dit rien du monde qui vient.
   if (trial?.done && !trial.who && chosen) {
     trial = null;
-    tell(invitation());
+    tell(invitation(), true);
   }
 }
 function setStrangers(on: boolean) {
@@ -763,16 +762,28 @@ $("toKin").addEventListener("click", () => {
   $("families").focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
-$("closeLaws").addEventListener("click", () => {
-  const box = $<HTMLDetailsElement>("laws");
-  box.open = false;
-  box.querySelector("summary")!.focus({ preventScroll: true });
+const lawsBox = $<HTMLDetailsElement>("laws"),
+  /** Sur petit écran, les lois sont une feuille posée sur le bas de la page. */
+  sheet = () => lawsBox.open && media("(max-width: 860px)");
+function closeLaws() {
+  lawsBox.open = false;
+  lawsBox.querySelector("summary")!.focus({ preventScroll: true });
+}
+$("closeLaws").addEventListener("click", closeLaws);
+lawsBox.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && lawsBox.open) closeLaws();
 });
-// Sur petit écran, le panneau des lois couvre le bas : le monde doit être dessous.
-$("laws").addEventListener("toggle", () => {
-  if ($<HTMLDetailsElement>("laws").open && media("(max-width: 860px)"))
-    scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+lawsBox.addEventListener("focusout", (e) => {
+  const to = e.relatedTarget as Node | null;
+  if (sheet() && to && !lawsBox.contains(to)) lawsBox.open = false;
 });
+// Le monde doit être au-dessus de la feuille ; sans lui, elle n'a plus de raison d'être.
+lawsBox.addEventListener("toggle", () => {
+  if (sheet()) scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+});
+new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting && sheet()) lawsBox.open = false;
+}).observe(stage);
 $("table").closest("details")!.addEventListener("toggle", paintTable);
 
 // Les histoires de l’ancien atelier restent dans le navigateur de leurs auteurs.
@@ -896,10 +907,11 @@ function frame(now: number) {
     playPending();
     if (hurry > 0) return;
     setRunning(false);
+    kin.refresh();
     // Un double reçu ou une époque choisie pendant ce temps gardent leur message.
     if ($("hint").textContent === t.forming) {
       const double = doubles.chosen();
-      tell(double ? t.how(double.who, double.places) : t.still);
+      tell(double ? t.how(double.who, double.places) : t.still, true);
     }
   }
   if (

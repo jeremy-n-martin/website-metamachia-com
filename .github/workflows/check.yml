@@ -20,3 +20,5 @@ jobs:
         run: |
           git status --porcelain -- assets/js index.html en etude
           test -z "$(git status --porcelain -- assets/js index.html en etude)"
+      # La version carte graphique du monde, calculée ici par le processeur.
+      - run: npm run smoke

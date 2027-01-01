@@ -4,7 +4,13 @@ import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
 import { train } from "../src/attack.js";
 import { census } from "../src/kin.js";
 import { champion, explain, match } from "../src/fossils.js";
-import { DEFAULTS, createCpuWorld, mainland, replant } from "../src/world.js";
+import {
+  DEFAULTS,
+  SOWN,
+  createCpuWorld,
+  mainland,
+  replant,
+} from "../src/world.js";
 
 const team = (n: number, seed: number) => {
   const r = makeRng(seed),
@@ -204,7 +210,7 @@ test("les familles ne font que disparaître, sauf quand on sème", () => {
   world.drop(fixed(0), 12, 10, 3, 5);
   const ids: number[] = [];
   world.families((f) => ids.push(...f));
-  assert.ok(ids.includes(w * h + 5));
+  assert.ok(ids.includes(SOWN + 5));
   const next = createCpuWorld(30, 20, new Uint8Array(600), 1);
   next.load(replant(world.save(), wall, 30, 20, new Uint8Array(600)));
   next.families((f) => assert.equal(f[10 * 30 + 3], ids[10 * w + 3]));

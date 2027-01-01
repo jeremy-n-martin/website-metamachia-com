@@ -1,15 +1,15 @@
-import { STRIDE } from "./duel.js?v=846dba30cfab";
-import { champion, explain, match } from "./fossils.js?v=846dba30cfab";
-import { carve } from "./lettering.js?v=846dba30cfab";
-import { INK, cellColor, familyColor } from "./palette.js?v=846dba30cfab";
-import { drawMatrix, drawSpark } from "./charts.js?v=846dba30cfab";
-import { createDoubles } from "./doubles.js?v=846dba30cfab";
-import { createKin } from "./kin.js?v=846dba30cfab";
-import { createPlay } from "./play.js?v=846dba30cfab";
-import { OPEN, createSiege } from "./siege.js?v=846dba30cfab";
-import { num, percent, t } from "./text.js?v=846dba30cfab";
-import { DEFAULTS, createCpuWorld, mainland, replant, } from "./world.js?v=846dba30cfab";
-import { createGpuWorld } from "./world-gpu.js?v=846dba30cfab";
+import { STRIDE } from "./duel.js?v=a9c65f273ea0";
+import { champion, explain, match } from "./fossils.js?v=a9c65f273ea0";
+import { carve } from "./lettering.js?v=a9c65f273ea0";
+import { INK, cellColor, familyColor } from "./palette.js?v=a9c65f273ea0";
+import { drawMatrix, drawSpark } from "./charts.js?v=a9c65f273ea0";
+import { createDoubles } from "./doubles.js?v=a9c65f273ea0";
+import { createKin } from "./kin.js?v=a9c65f273ea0";
+import { createPlay } from "./play.js?v=a9c65f273ea0";
+import { OPEN, createSiege } from "./siege.js?v=a9c65f273ea0";
+import { num, percent, t } from "./text.js?v=a9c65f273ea0";
+import { DEFAULTS, createCpuWorld, mainland, replant, } from "./world.js?v=a9c65f273ea0";
+import { createGpuWorld } from "./world-gpu.js?v=a9c65f273ea0";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -152,9 +152,7 @@ function restart() {
     lived = "";
     opened = before;
     kin.reset(living.length);
-    const watching = kin.on();
-    tell(t.rules);
-    kin.toggle(watching);
+    tell(t.rules, true);
     $("split").hidden = true;
     setRunning(true);
     paintMatrix();
@@ -164,7 +162,7 @@ function restart() {
         return;
     // Animations réduites : on montre un monde déjà formé, à l'arrêt.
     hurry = world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
-    tell(t.forming);
+    tell(t.forming, true);
 }
 const cellAt = (i) => [
     i % world.w,
@@ -256,10 +254,12 @@ const invitation = () => t.invite(num(chosen.time), media("(pointer: coarse)"));
 // ------------------------------------------------------- Le réveil
 /** Pour les lecteurs d'écran : seulement ce qui commence et ce qui finit. */
 const announce = (message) => ($("news").textContent = message);
-function tell(message) {
-    kin.toggle(false);
+/** `aside` : le message attend derrière la vue des familles, si elle est ouverte. */
+function tell(message, aside = false) {
+    if (!aside)
+        kin.toggle(false);
     $("trial").hidden = true;
-    $("hint").hidden = false;
+    $("hint").hidden = kin.on();
     $("hint").textContent = message;
     $("wake").textContent = doubles.chosen()
         ? t.release
@@ -556,7 +556,7 @@ function lawChanged() {
     // Un ancien résultat ne dit rien du monde qui vient.
     if (trial?.done && !trial.who && chosen) {
         trial = null;
-        tell(invitation());
+        tell(invitation(), true);
     }
 }
 function setStrangers(on) {
@@ -628,16 +628,32 @@ $("toKin").addEventListener("click", () => {
     $("families").focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
-$("closeLaws").addEventListener("click", () => {
-    const box = $("laws");
-    box.open = false;
-    box.querySelector("summary").focus({ preventScroll: true });
+const lawsBox = $("laws"), 
+/** Sur petit écran, les lois sont une feuille posée sur le bas de la page. */
+sheet = () => lawsBox.open && media("(max-width: 860px)");
+function closeLaws() {
+    lawsBox.open = false;
+    lawsBox.querySelector("summary").focus({ preventScroll: true });
+}
+$("closeLaws").addEventListener("click", closeLaws);
+lawsBox.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && lawsBox.open)
+        closeLaws();
 });
-// Sur petit écran, le panneau des lois couvre le bas : le monde doit être dessous.
-$("laws").addEventListener("toggle", () => {
-    if ($("laws").open && media("(max-width: 860px)"))
+lawsBox.addEventListener("focusout", (e) => {
+    const to = e.relatedTarget;
+    if (sheet() && to && !lawsBox.contains(to))
+        lawsBox.open = false;
+});
+// Le monde doit être au-dessus de la feuille ; sans lui, elle n'a plus de raison d'être.
+lawsBox.addEventListener("toggle", () => {
+    if (sheet())
         scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
+new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting && sheet())
+        lawsBox.open = false;
+}).observe(stage);
 $("table").closest("details").addEventListener("toggle", paintTable);
 // Les histoires de l’ancien atelier restent dans le navigateur de leurs auteurs.
 const OLD = ["metamachia.timeline.v1", "metamachia.library.v1"];
@@ -757,10 +773,11 @@ function frame(now) {
         if (hurry > 0)
             return;
         setRunning(false);
+        kin.refresh();
         // Un double reçu ou une époque choisie pendant ce temps gardent leur message.
         if ($("hint").textContent === t.forming) {
             const double = doubles.chosen();
-            tell(double ? t.how(double.who, double.places) : t.still);
+            tell(double ? t.how(double.who, double.places) : t.still, true);
         }
     }
     if (now - opened > 9000 &&

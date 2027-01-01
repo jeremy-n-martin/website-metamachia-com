@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=846dba30cfab";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=a9c65f273ea0";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
@@ -9,6 +9,11 @@ export const DEFAULTS = {
     strength: 0.6,
     strangers: 0,
 };
+/**
+ * Les familles des réseaux semés sont numérotées à partir d'ici, au-dessus de toute case
+ * du premier jour : un monde n'en compte jamais plus de 91 000.
+ */
+export const SOWN = 100000;
 /**
  * Les cases du plus grand territoire d'un seul tenant. Les autres, comme le trou d'un A
  * dans le titre, sont hors d'atteinte : elles ne participent pas au monde.
@@ -43,14 +48,13 @@ export function mainland(wall, w, h) {
 /** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
 export function replant(old, oldWall, w, h, wall) {
     const genomes = new Float32Array(w * h * STRIDE), states = new Float32Array(w * h * 4), families = new Float32Array(w * h);
-    const free = [];
-    for (let i = 0; i < oldWall.length; i++)
-        if (!oldWall[i])
-            free.push(i);
+    const free = mainland(oldWall, old.w, old.h), ground = new Uint8Array(oldWall.length);
+    for (const i of free)
+        ground[i] = 1;
     for (let i = 0; i < w * h; i++) {
         let j = (Math.floor(i / w) % old.h) * old.w + ((i % w) % old.w);
-        // Sous un ancien mur, il n'y a personne : on prolonge un autre endroit.
-        if (oldWall[j])
+        // Sous un ancien mur ou dans une poche fermée, on prolonge un autre endroit.
+        if (!ground[j])
             j = free[(j * 7) % free.length];
         genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
         families[i] = old.families[j];
@@ -172,7 +176,7 @@ export function createCpuWorld(w, h, wall, seed, paint) {
                 const k = Math.floor(r() * count) * STRIDE;
                 g.set(genomes.subarray(k, k + STRIDE), i * STRIDE);
                 s.set([0, 0, 1, tag], i * 4);
-                f[i] = n + tag;
+                f[i] = SOWN + tag;
             }
         },
         states: () => s.slice(),

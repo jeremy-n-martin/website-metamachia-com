@@ -2,7 +2,7 @@
 // main.ts ne connaît que l'objet rendu par createKin.
 import { drawFall } from "./charts.js";
 import { num, percent, t } from "./text.js";
-import type { World } from "./world.js";
+import { SOWN, type World } from "./world.js";
 
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -47,14 +47,14 @@ export function createKin(host: {
     if (!on || !last) return;
     const { families, top, id } = last,
       world = host.world(),
-      late = id > world.w * world.h,
+      late = id > SOWN,
       one = families === 1;
     $("kinCount").textContent = num(families);
     $("kinText").textContent = one
       ? late
         ? t.kinLate
-        : t.kinOne(num(start))
-      : t.kin(num(start), percent(top));
+        : t.kinOne(num(start), !moved)
+      : t.kin(num(start), percent(Math.min(0.99, top)));
     drawFall($<HTMLCanvasElement>("fall"), past, start);
     const now = performance.now();
     if (!one || (pointed && now - pointed < 4000)) return;
@@ -75,6 +75,23 @@ export function createKin(host: {
     $("kin").hidden = !on;
     host.shown(on);
     paint();
+    if (on) ask();
+  }
+
+  /** Une seule question à la fois à la carte graphique. */
+  function ask() {
+    if (asked) return;
+    const mine = (asked = {}),
+      time = host.world().time;
+    host.world().families((ids) => {
+      if (asked !== mine) return;
+      asked = null;
+      last = census(ids, host.living());
+      if (time > past.at(-1)![0]) past.push([time, last.families]);
+      // La courbe garde assez de points pour sa largeur, pas davantage.
+      if (past.length > 600) past = past.filter((_, i) => i % 2 === 0);
+      paint();
+    });
   }
   $("families").addEventListener("click", () => toggle(!on));
 
@@ -95,20 +112,16 @@ export function createKin(host: {
     resized() {
       moved = true;
       asked = null;
+      ask();
     },
-    /** À appeler à chaque génération. Une seule question à la fois à la carte graphique. */
+    /** À appeler à chaque génération. */
     advance(time: number) {
-      if (asked || time % (time <= 240 ? 10 : 30)) return;
-      const mine = (asked = {});
-      host.world().families((ids) => {
-        if (asked !== mine) return;
-        asked = null;
-        last = census(ids, host.living());
-        past.push([time, last.families]);
-        // La courbe garde assez de points pour sa largeur, pas davantage.
-        if (past.length > 600) past = past.filter((_, i) => i % 2 === 0);
-        paint();
-      });
+      if (time % (time <= 240 ? 10 : 30) === 0) ask();
+    },
+    /** Recompte tout de suite : le monde va s'arrêter. */
+    refresh() {
+      asked = null;
+      ask();
     },
   };
 }

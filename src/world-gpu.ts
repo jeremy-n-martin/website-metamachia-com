@@ -2,7 +2,7 @@
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
 import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js";
 import { PALETTE_GLSL } from "./palette.js";
-import type { Params, World } from "./world.js";
+import { SOWN, type Params, type World } from "./world.js";
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
@@ -98,7 +98,7 @@ ${RAND}
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy), me = p/uScale, q = p%uScale;
   vec2 d = abs(vec2(me)+.5-uAt); d = min(d, vec2(uSize)-d);
   if(length(d) > uRadius) discard;
-  if(uScale == 1){ o = uFounder ? vec4(float(uSize.x*uSize.y)+uTag) : vec4(0.,0.,1.,uTag); return; }
+  if(uScale == 1){ o = uFounder ? vec4(${SOWN}.+uTag) : vec4(0.,0.,1.,uTag); return; }
   int k = int(rnd(uvec4(uvec2(me), uSeed)).x*float(uCount));
   o = texelFetch(uSeeds, ivec2(q.y*${SIDE}+q.x, k), 0); }`;
 
@@ -123,6 +123,13 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), a = p*uSize/${TALLY}, b = (p+1)*u
   for(int y=a.y;y<b.y;y++) for(int x=a.x;x<b.x;x++)
     if(texelFetch(uWall, ivec2(x,y), 0).r < .5 && abs(texelFetch(uState, ivec2(x,y), 0).w-uTag) < .5) n++;
   o = vec4(n); }`;
+
+/** Le premier nombre de chaque pixel. Une boucle : `filter` est vingt fois plus lent. */
+function firsts(pixels: Float32Array) {
+  const out = new Float32Array(pixels.length / 4);
+  for (let i = 0; i < out.length; i++) out[i] = pixels[i * 4];
+  return out;
+}
 
 type Uniforms = Record<string, number | number[] | Int32Array | WebGLTexture>;
 
@@ -319,7 +326,7 @@ export function createGpuWorld(
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       gl.deleteBuffer(buffer);
       gl.deleteSync(fence);
-      done(out.filter((_, i) => i % 4 === 0));
+      done(firsts(out));
     }
   };
   let now = 0,
@@ -394,7 +401,7 @@ export function createGpuWorld(
       const raw = new Float32Array(w * h * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fFamily[now]);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, raw);
-      const families = raw.filter((_, i) => i % 4 === 0);
+      const families = firsts(raw);
       return { w, h, time, genomes, states: this.states(), families };
     },
     load(saved) {

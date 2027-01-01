@@ -1,6 +1,6 @@
 // Les fossiles : des échantillons du monde, gardés intacts, et le tournoi qui les
 // oppose. C'est ce tournoi qui dit si le temps apporte du progrès.
-import { STRIDE, duel } from "./duel.js?v=846dba30cfab";
+import { STRIDE, duel } from "./duel.js?v=a9c65f273ea0";
 /** Bilan de A contre B : (victoires - défaites) / duels, entre -1 et 1. */
 export function match(a, b, rounds) {
     const n = a.length / STRIDE, m = b.length / STRIDE;

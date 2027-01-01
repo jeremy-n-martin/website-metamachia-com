@@ -39,6 +39,12 @@ export const DEFAULTS: Params = {
   strangers: 0,
 };
 
+/**
+ * Les familles des réseaux semés sont numérotées à partir d'ici, au-dessus de toute case
+ * du premier jour : un monde n'en compte jamais plus de 91 000.
+ */
+export const SOWN = 100000;
+
 /** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
 export type Saved = {
   w: number;
@@ -78,7 +84,7 @@ export interface World {
   count(tag: number, done: (cells: number) => void): void;
   /**
    * Par case, le numéro de sa famille : celui de la case du premier jour dont elle descend,
-   * plus un. Un réseau semé ensuite fonde la sienne. La réponse peut tarder comme `count`.
+   * plus un. Un réseau semé ensuite fonde la sienne, numérotée SOWN + lignée. La réponse peut tarder comme `count`.
    */
   families(done: (ids: Float32Array) => void): void;
   /**
@@ -131,12 +137,13 @@ export function replant(
   const genomes = new Float32Array(w * h * STRIDE),
     states = new Float32Array(w * h * 4),
     families = new Float32Array(w * h);
-  const free: number[] = [];
-  for (let i = 0; i < oldWall.length; i++) if (!oldWall[i]) free.push(i);
+  const free = mainland(oldWall, old.w, old.h),
+    ground = new Uint8Array(oldWall.length);
+  for (const i of free) ground[i] = 1;
   for (let i = 0; i < w * h; i++) {
     let j = (Math.floor(i / w) % old.h) * old.w + ((i % w) % old.w);
-    // Sous un ancien mur, il n'y a personne : on prolonge un autre endroit.
-    if (oldWall[j]) j = free[(j * 7) % free.length];
+    // Sous un ancien mur ou dans une poche fermée, on prolonge un autre endroit.
+    if (!ground[j]) j = free[(j * 7) % free.length];
     genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
     families[i] = old.families[j];
     if (!wall[i]) states.set(old.states.subarray(j * 4, (j + 1) * 4), i * 4);
@@ -267,7 +274,7 @@ export function createCpuWorld(
         const k = Math.floor(r() * count) * STRIDE;
         g.set(genomes.subarray(k, k + STRIDE), i * STRIDE);
         s.set([0, 0, 1, tag], i * 4);
-        f[i] = n + tag;
+        f[i] = SOWN + tag;
       }
     },
     states: () => s.slice(),
