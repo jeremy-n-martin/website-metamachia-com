@@ -101,3 +101,15 @@ export function champion(
   const genome = past.slice(at * STRIDE, (at + 1) * STRIDE);
   return { genome, wins: (match(genome, others, rounds) + 1) / 2 };
 }
+
+/**
+ * Nombre efficace de lignées du premier jour (inverse de l'indice de Simpson) : vaut n
+ * quand n lignées se partagent le monde à égalité. Même calcul que study/src/measure.rs.
+ */
+export function founders(ids: Float32Array): number {
+  const size = new Map<number, number>();
+  for (const id of ids) size.set(id, (size.get(id) ?? 0) + 1);
+  let s = 0;
+  for (const n of size.values()) s += (n / ids.length) ** 2;
+  return 1 / s;
+}

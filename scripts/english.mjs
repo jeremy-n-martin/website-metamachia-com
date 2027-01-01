@@ -5,7 +5,7 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { EN, SAME } from "./english-text.mjs";
 
-const PAGES = ["index.html", "etude/index.html"];
+const PAGES = ["index.html"];
 // `&#8288;` empêche Safari de couper une ligne après un trait d'union.
 const flat = (s) =>
   s
@@ -18,13 +18,18 @@ const missing = [],
 function translate(raw) {
   const text = flat(raw),
     key = text.trim();
-  if (!/\p{L}/u.test(key) || SAME.includes(key)) return raw;
+  // Un nombre seul : virgule et espace avant « % » à la française.
+  if (!/\p{L}/u.test(key))
+    return raw.replace(/(\d),(\d)/g, "$1.$2").replace(/(\d)&nbsp;%/g, "$1%");
+  if (SAME.includes(key)) return raw;
   if (!(key in EN)) {
     missing.push(key);
     return raw;
   }
   used.add(key);
-  const [, before, after] = raw.match(/^(\s*)[\s\S]*?(\s*)$/);
+  const [, before, after] = raw.match(
+    /^((?:\s|&nbsp;)*)[\s\S]*?((?:\s|&nbsp;)*)$/,
+  );
   return before + EN[key].replace(/\u00a0/g, "&nbsp;") + after;
 }
 
@@ -42,7 +47,8 @@ for (const page of PAGES) {
     .split(/(<[^>]+>)/)
     .map((part) => {
       if (!part.startsWith("<")) return code ? part : translate(part);
-      if (/^<\/?(script|style)/.test(part)) code = !part.startsWith("</");
+      if (/^<\/?(script|style|math)\b/.test(part))
+        code = !part.startsWith("</");
       return (
         part
           .replace(
@@ -63,6 +69,7 @@ for (const page of PAGES) {
       );
     })
     .join("")
+    .replace("partage.png", "partage-en.png")
     .replace('<html lang="fr">', '<html lang="en">')
     .replace(
       /(rel="canonical" href|property="og:url" content)="https:\/\/metamachia\.com\//g,

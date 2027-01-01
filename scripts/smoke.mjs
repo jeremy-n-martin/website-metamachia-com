@@ -1,6 +1,6 @@
 // Essai dans un vrai Chrome, sans fenêtre : `npm run smoke`, après `npm run build`.
 // Les tests de `test/` ne voient que la version processeur du monde ; ici, on vérifie que
-// la version carte graphique suit les mêmes règles et que la page enchaîne les réveils.
+// la version carte graphique suit les mêmes règles et que la page mène le protocole de l'étude à son terme.
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -125,7 +125,7 @@ try {
         let counted = -1, family = -1;
         world.count(tag, (n) => (counted = n));
         world.families((ids) => (family = ids.filter((v) => v === SOWN + tag).length));
-        for (let k = 0; k < 200 && family < 0; k++) { world.draw(0); await new Promise((f) => setTimeout(f, 5)); }
+        for (let k = 0; k < 200 && family < 0; k++) { world.draw(); await new Promise((f) => setTimeout(f, 5)); }
         out.push([world.kind, tag, marked, counted, family]);
       }
       world.dispose();
@@ -139,67 +139,65 @@ try {
     sown,
   );
 
-  const copies = [];
-  for (let k = 0; k < 3; k++) {
-    await js("document.getElementById('wake').click()");
-    await pause(400);
-    copies.push(
-      await js(
-        "document.getElementById('share').innerText + ' ' + document.getElementById('shareText').innerText",
-      ),
+  // La figure 1 : le protocole se joue en entier, aux réglages de l'étude.
+  const texts = (...ids) =>
+    js(
+      `${JSON.stringify(ids)}.map((id) => document.getElementById(id).textContent)`,
     );
-  }
-  check(
-    "trois réveils de suite sont suivis",
-    copies.every((c) => /copies/.test(c)),
-    copies,
-  );
-
-  await js("document.getElementById('train').click()");
-  await until("!document.getElementById('assault').hidden");
-  await js("document.getElementById('assault').click()");
-  const siege = await until("document.getElementById('sieges').innerText");
-  check(
-    "l'attaquant entraîné entre au tableau",
-    /[1-9]\d*\s%/.test(siege),
-    siege,
-  );
-
-  await js("document.getElementById('families').click()");
-  const families = await until(
-    "(n => n < 500 && n)(Number(document.getElementById('kinCount').innerText.replace(/\\D/g, '')))",
-  );
-  check("les familles ont fondu", families > 0, families);
-
-  // Un lien reçu : la guerre commence seule, et finit sur un score qui fait 100.
-  await send("Page.navigate", {
-    url: `${site}en/#guerre=Zo%C3%A9&contre=Max&score=18`,
-  });
-  await pause(1500);
   await js("document.getElementById('speed').click()");
-  const war = await until(
-    "!document.getElementById('rematch2').hidden && ['warA', 'warB', 'nameA', 'nameB', 'warText', 'warRule'].map(id => document.getElementById(id).innerText)",
-    90,
+  await until(
+    "/\\d/.test(document.getElementById('cyclesYours').textContent)",
+    110,
   );
+  const shares = (
+    await texts("progressYours", "moodsYours", "cyclesYours")
+  ).map((v) => parseInt(v));
   check(
-    "une guerre de prénoms va à son terme",
-    war &&
-      parseInt(war[0]) + parseInt(war[1]) === 100 &&
-      war[2] === "Zoé" &&
-      war[5].includes("18%"),
-    war,
+    "les 24 époques donnent trois parts qui font 100",
+    Math.abs(shares[0] + shares[1] + shares[2] - 100) <= 1,
+    shares,
   );
-  await js("document.getElementById('warQuit').click()");
-  await pause(500);
-  const peace = await js(
-    "[document.getElementById('hint').hidden, document.getElementById('acts').hidden, location.hash].join()",
+  const [first, founders, conquests] = (
+    await texts("firstNow", "foundersNow", "conquestsNow")
+  ).map((v) => parseFloat(v.replace(",", ".")));
+  check(
+    "les trois mesures tombent près des plages de l'étude",
+    first > 42 &&
+      first < 68 &&
+      founders >= 1 &&
+      founders < 12 &&
+      conquests > 18 &&
+      conquests < 42,
+    [first, founders, conquests],
   );
-  check("on en sort par « Quitter »", peace === "false,false,", peace);
 
-  await send("Page.navigate", { url: `${site}en/etude/` });
+  // Un réglage changé fait repartir une population neuve.
+  await js(`(() => {
+    const r = document.getElementById("reach");
+    r.value = 8;
+    r.dispatchEvent(new Event("input"));
+    r.dispatchEvent(new Event("change"));
+  })()`);
+  await pause(600);
+  const again = (await texts("clock", "reachOut", "cyclesYours")).join("/");
+  check(
+    "un réglage changé repart de la génération 0",
+    /^Génération \d{1,3} sur .*\/8\/–$/.test(again),
+    again,
+  );
+
+  await send("Page.navigate", { url: `${site}en/` });
   await pause(1500);
   const charts = await until("document.querySelectorAll('.chart svg').length");
-  check("l'étude dessine ses figures", charts === 5, charts);
+  check("la page anglaise dessine ses figures", charts === 9, charts);
+  await send("Page.navigate", { url: `${site}en/etude/` });
+  await pause(1500);
+  const moved = await js("location.pathname");
+  check(
+    "l'ancienne adresse de l'étude renvoie à l'accueil",
+    moved === "/en/",
+    moved,
+  );
   check("aucune erreur JavaScript", !errors.length, errors);
   assert.ok(!failed, "Un essai a échoué.");
 } finally {

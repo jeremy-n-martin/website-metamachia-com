@@ -90,7 +90,8 @@ Ligue − vivantes lointaines : −0,6 (−2,3 à 1,0), 0,0 (−0,4 à 0,4) et +
 
 Après 22 080 générations, ce n'est pas mieux : 53,5 % (51,5 à 55,5) contre le premier jour. Il
 y avait pourtant de la place : un réseau du même format, optimisé directement contre des
-réseaux tirés au hasard, en bat 78 % qu'il n'a jamais vus (huit essais, de 76 à 80 %).
+réseaux tirés au hasard, en bat 89 % qu'il n'a jamais vus (huit essais, de 88 à 90 % ;
+corrigé le 01/01/2027 : le rapport donnait 78 %, qui est le bilan, victoires moins défaites).
 
 Les parts, sur l'ensemble des 24 mondes : manège 55 % (52 à 59), hauts et bas 34 % (30 à 38),
 progrès 11 % (7 à 16). Ce sont les parts d'une petite chose : l'écart typique entre deux
@@ -285,7 +286,7 @@ entraîner le monde. L'étude utilisait d'autres combattants des mêmes époques
    intervalle par condition. `ligue.json`, `conditions[].mesures` et `valeurs`.
 3. **« L'attaquante »** : un point par lâcher, plus grande part du monde atteinte.
    `reveil.json`, `attaquantes[].points` ([victoires, pic, part finale, âge]).
-4. **« Tout se joue au début »** : victoires contre le premier jour, avec un trait à 78 % pour
+4. **« Tout se joue au début »** : victoires contre le premier jour, avec un trait à 89 % pour
    ce qu'un réseau peut atteindre. `courbes.json`, `contre_premier_jour` ; `ligue.json`,
    `repere`.
 5. **« Les deux curseurs »** : grille portée × mutations, colorée par le score de l'attaquante.

@@ -8,7 +8,7 @@
     "test": "npm run build && tsc -p tsconfig.json && node --test dist/test/*.test.js",
     "dev": "node scripts/serve.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "format": "prettier --write src test scripts index.html etude/index.html assets/site.css"
+    "format": "prettier --write src test scripts index.html etude/index.html 404.html assets/site.css"
   },
   "devDependencies": {
     "typescript": "^5.7.3",

@@ -1,6 +1,6 @@
 // Les fossiles : des échantillons du monde, gardés intacts, et le tournoi qui les
 // oppose. C'est ce tournoi qui dit si le temps apporte du progrès.
-import { STRIDE, duel } from "./duel.js?v=6d8f7c0de9d6";
+import { STRIDE, duel } from "./duel.js?v=f4e078000c08";
 /** Bilan de A contre B : (victoires - défaites) / duels, entre -1 et 1. */
 export function match(a, b, rounds) {
     const n = a.length / STRIDE, m = b.length / STRIDE;
@@ -65,4 +65,17 @@ export function champion(past, present, others, rounds) {
     }
     const genome = past.slice(at * STRIDE, (at + 1) * STRIDE);
     return { genome, wins: (match(genome, others, rounds) + 1) / 2 };
+}
+/**
+ * Nombre efficace de lignées du premier jour (inverse de l'indice de Simpson) : vaut n
+ * quand n lignées se partagent le monde à égalité. Même calcul que study/src/measure.rs.
+ */
+export function founders(ids) {
+    const size = new Map();
+    for (const id of ids)
+        size.set(id, (size.get(id) ?? 0) + 1);
+    let s = 0;
+    for (const n of size.values())
+        s += (n / ids.length) ** 2;
+    return 1 / s;
 }

@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=6d8f7c0de9d6";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=f4e078000c08";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
@@ -14,60 +14,6 @@ export const DEFAULTS = {
  * du premier jour : un monde n'en compte jamais plus de 91 000.
  */
 export const SOWN = 100000;
-/**
- * Les quatre lignées d'une guerre de prénoms : le sol puis les lettres du premier camp,
- * le sol puis les lettres du second. Les réveils s'arrêtent à la lignée 2000.
- */
-export const CAMPS = 2041;
-/**
- * Les cases du plus grand territoire d'un seul tenant. Les autres, comme le trou d'un A
- * dans le titre, sont hors d'atteinte : elles ne participent pas au monde.
- */
-export function mainland(wall, w, h) {
-    const seen = Uint8Array.from(wall);
-    let best = [];
-    for (let first = 0; first < seen.length; first++) {
-        if (seen[first])
-            continue;
-        const land = [first];
-        seen[first] = 1;
-        // La liste grandit pendant qu'on la lit ; les bords du monde se touchent.
-        for (const i of land) {
-            const x = i % w, y = Math.floor(i / w);
-            for (const j of [
-                y * w + ((x + 1) % w),
-                y * w + ((x + w - 1) % w),
-                ((y + 1) % h) * w + x,
-                ((y + h - 1) % h) * w + x,
-            ])
-                if (!seen[j]) {
-                    seen[j] = 1;
-                    land.push(j);
-                }
-        }
-        if (land.length > best.length)
-            best = land;
-    }
-    return best.sort((a, b) => a - b);
-}
-/** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
-export function replant(old, oldWall, w, h, wall) {
-    const genomes = new Float32Array(w * h * STRIDE), states = new Float32Array(w * h * 4), families = new Float32Array(w * h);
-    const free = mainland(oldWall, old.w, old.h), ground = new Uint8Array(oldWall.length);
-    for (const i of free)
-        ground[i] = 1;
-    for (let i = 0; i < w * h; i++) {
-        let j = (Math.floor(i / w) % old.h) * old.w + ((i % w) % old.w);
-        // Sous un ancien mur ou dans une poche fermée, on prolonge un autre endroit.
-        if (!ground[j])
-            j = free[(j * 7) % free.length];
-        genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
-        families[i] = old.families[j];
-        if (!wall[i])
-            states.set(old.states.subarray(j * 4, (j + 1) * 4), i * 4);
-    }
-    return { w, h, time: old.time, genomes, states, families };
-}
 const AROUND = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1];
 export function createCpuWorld(w, h, wall, seed, paint) {
     const n = w * h;
@@ -92,9 +38,6 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             return time;
         },
         reset,
-        rewall(next) {
-            wall = next;
-        },
         step(p) {
             g2.set(g);
             s2.set(s);
@@ -196,7 +139,7 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             done(cells);
         },
         families: (done) => done(f.slice()),
-        draw: (tag, families, camps) => paint?.(s, tag, families ? f : undefined, camps),
+        draw: (families) => paint?.(s, families ? f : undefined),
         dispose() { },
     };
 }

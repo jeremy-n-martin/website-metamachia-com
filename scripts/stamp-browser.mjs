@@ -36,7 +36,7 @@ const cssHash = createHash("sha256")
   .update((await readFile("assets/site.css", "utf8")).replace(/\r\n/g, "\n"))
   .digest("hex")
   .slice(0, 12);
-for (const page of ["index.html", "etude/index.html"]) {
+for (const page of ["index.html"]) {
   const html = (await readFile(page, "utf8"))
     .replace(/\r\n/g, "\n")
     .replace(

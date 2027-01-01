@@ -3,18 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Metamachia — des réseaux de neurones en guerre</title>
+    <title>Faut-il s’entraîner contre ses ancêtres ? — Metamachia</title>
     <meta
       name="description"
-      content="Des dizaines de milliers de réseaux de neurones se combattent et évoluent dans votre navigateur. Réveillez leurs ancêtres : ont-ils vraiment progressé, ou tournent-ils en rond ?"
+      content="Étude sur 168 populations simulées de réseaux de neurones : garder d’anciens adversaires réduit l’oubli, mais leur ancienneté n’améliore aucune des mesures principales. Article interactif, données et code ouverts."
     />
-    <meta property="og:title" content="Metamachia" />
+    <meta
+      property="og:title"
+      content="Faut-il s’entraîner contre ses ancêtres ?"
+    />
     <meta
       property="og:description"
-      content="Un monde de réseaux de neurones en guerre, dans votre navigateur. Réveillez leurs ancêtres pour savoir s’ils progressent."
+      content="Oubli et cycles dans des populations de réseaux de neurones en compétition. Article interactif, données et code ouverts."
     />
     <meta property="og:url" content="https://metamachia.com/" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="article" />
     <meta property="og:locale" content="fr_FR" />
     <meta
       property="og:image"
@@ -24,10 +27,10 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Le mot METAMACHIA creusé dans un monde de spirales colorées"
+      content="Le titre de l’étude, à côté d’une population de réseaux de neurones"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#150f1f" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href="https://metamachia.com/" />
     <link rel="alternate" hreflang="fr" href="https://metamachia.com/" />
     <link rel="alternate" hreflang="en" href="https://metamachia.com/en/" />
@@ -40,602 +43,836 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=f8b167da95ae" />
-    <link rel="modulepreload" href="assets/js/attack.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/siege.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/kin.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/charts.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/double.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/doubles.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/duel.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/fossils.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/lettering.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/palette.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/play.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/text.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/world-gpu.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/war.js?v=6d8f7c0de9d6" />
-    <link rel="modulepreload" href="assets/js/world.js?v=6d8f7c0de9d6" />
-    <script type="module" src="assets/js/main.js?v=6d8f7c0de9d6"></script>
+    <link rel="stylesheet" href="assets/site.css?v=bb9b963a29b5" />
+    <link rel="modulepreload" href="assets/js/draw.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/duel.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/figures.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/fossils.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/palette.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/study-data.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/text.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/world-gpu.js?v=f4e078000c08" />
+    <link rel="modulepreload" href="assets/js/world.js?v=f4e078000c08" />
+    <script type="module" src="assets/js/main.js?v=f4e078000c08"></script>
   </head>
   <body>
-    <header class="stage" id="stage">
-      <canvas
-        id="world"
-        aria-label="Le monde : chaque carré est un réseau de neurones. Cliquez pour y réveiller un ancêtre."
-        role="img"
-      ></canvas>
-      <h1 class="unseen">Metamachia</h1>
-      <div class="panel" id="panel">
-        <p class="lead" id="lead">
-          <span id="count">Des milliers de</span> réseaux de neurones se font la
-          guerre sous vos yeux. Deviennent-&#8288;ils meilleurs, ou
-          tournent-&#8288;ils en rond&nbsp;?
-        </p>
-        <div id="warLead" hidden>
-          <p class="lead" id="warTitle"></p>
-          <p id="warRule"></p>
-          <button id="warQuit" class="plain" type="button">Quitter</button>
-        </div>
-        <div class="now">
-          <p id="hint">
-            Chaque carré est un réseau de neurones. Tous jouent à une sorte de
-            pierre-feuille-ciseaux, et la couleur montre leurs coups. Vaincu, un
-            carré devient la copie du meilleur de ses voisins.
-          </p>
-          <div id="trial" hidden>
-            <p class="share">
-              <strong id="share">0 %</strong>
-              <span id="shareText"></span>
-            </p>
-            <canvas
-              id="spark"
-              class="spark"
-              width="640"
-              height="88"
-              aria-hidden="true"
-            ></canvas>
-          </div>
-          <div id="kin" hidden>
-            <p class="share">
-              <strong id="kinCount"></strong>
-              <span id="kinText"></span>
-            </p>
-            <canvas
-              id="fall"
-              class="spark"
-              width="640"
-              height="88"
-              aria-hidden="true"
-            ></canvas>
-          </div>
-          <div id="war" hidden>
-            <form id="warForm" hidden>
-              <div class="names">
-                <label
-                  >Votre prénom<input
-                    id="first"
-                    type="text"
-                    maxlength="18"
-                    autocomplete="off"
-                /></label>
-                <label
-                  >Contre<input
-                    id="second"
-                    type="text"
-                    maxlength="18"
-                    autocomplete="off"
-                /></label>
-              </div>
-              <div class="acts">
-                <button class="go" type="submit">Que la guerre commence</button>
-                <button id="warCancel" class="plain" type="button">
-                  Annuler
-                </button>
-              </div>
-            </form>
-            <div id="warLive" hidden>
-              <div class="versus">
-                <p><strong id="warA"></strong><span id="nameA"></span></p>
-                <p><strong id="warB"></strong><span id="nameB"></span></p>
-              </div>
-              <canvas
-                id="front"
-                class="spark"
-                width="640"
-                height="88"
-                aria-hidden="true"
-              ></canvas>
-              <p id="warText"></p>
-              <p class="unseen" id="sent" aria-live="polite"></p>
-              <div class="acts">
-                <button id="rematch2" class="go" type="button">Revanche</button>
-                <button id="sendWar" type="button">Envoyer</button>
-                <button id="keepWar" type="button">Image</button>
-                <button id="warNames" type="button">Vos prénoms</button>
-              </div>
-            </div>
-          </div>
-          <div class="acts" id="acts">
-            <button id="toWar" class="go" type="button">
-              Guerre de prénoms
-            </button>
-            <button id="wake" type="button">Réveiller un ancêtre</button>
-            <button id="toDuel" type="button" hidden>Retour au duel</button>
-          </div>
-        </div>
-      </div>
-      <p class="unseen" id="news" aria-live="polite"></p>
+    <header class="masthead">
+      <p class="brand">Metamachia</p>
+      <p class="field">Intelligence artificielle et systèmes complexes</p>
+      <a id="lang" href="en/" hreflang="en" lang="en">English</a>
     </header>
-
-    <div class="bar">
-      <div class="strata">
-        <p class="caption" id="strataLabel">
-          Choisissez l’époque à réveiller, par génération.
-        </p>
-        <div
-          class="tiles"
-          id="tiles"
-          role="group"
-          aria-labelledby="strataLabel"
-        ></div>
-      </div>
-      <div class="guide">
-        <div class="links">
-          <a href="#duel" id="toPlay">Jouer contre un réseau</a>
-          <a class="verdict" id="verdict" href="#tournoi"
-            ><span
-              >Deviennent-ils meilleurs ? Verdict dans une minute et demie</span
-            >&nbsp;↓</a
-          >
-        </div>
-        <div class="tools">
-          <a id="lang" href="en/" hreflang="en" lang="en">English</a>
-          <a href="#attaque" id="toAttack" class="button">Attaquer ce monde</a>
-          <button id="families" type="button" aria-pressed="false">
-            Familles
-          </button>
-          <button id="pause" type="button">Pause</button>
-          <details class="laws" id="laws">
-            <summary>Changer les lois</summary>
-            <div class="controls">
-              <button id="closeLaws" type="button">Fermer</button>
-              <label>
-                <span
-                  >Portée des attaques <output id="reachOut">3</output></span
-                >
-                <input
-                  id="reach"
-                  autocomplete="off"
-                  type="range"
-                  min="1"
-                  max="12"
-                  step="1"
-                  value="3"
-                />
-              </label>
-              <label>
-                <span>Mutations <output id="rateOut">× 1</output></span>
-                <input
-                  id="rate"
-                  autocomplete="off"
-                  type="range"
-                  min="-3"
-                  max="5"
-                  step="1"
-                  value="0"
-                />
-              </label>
-              <label class="check">
-                <input id="strangers" autocomplete="off" type="checkbox" />
-                Un rival sur quatre vient de loin
-              </label>
-              <div class="buttons">
-                <button id="speed" type="button" aria-pressed="false">
-                  Accélérer
-                </button>
-                <button id="again" type="button">Nouveau monde</button>
-              </div>
-            </div>
-          </details>
-        </div>
-      </div>
-    </div>
-
     <main>
-      <section class="arena" id="duel" tabindex="-1">
-        <div class="text">
-          <h2>Prenez la place d’un réseau</h2>
-          <p>
-            À chaque manche, vous choisissez tous deux une direction, en même
-            temps.
-            <strong
-              >Placez-vous avant lui, dans le sens des aiguilles d’une
-              montre.</strong
-            >
-            Un quart de tour avant, vous marquez 1&nbsp;point. Un quart de tour
-            après, c’est lui.
+      <div class="opening">
+        <div>
+          <h1>Faut-il s’entraîner contre ses ancêtres&nbsp;?</h1>
+          <p class="subtitle">
+            Oubli et cycles dans des populations de réseaux de neurones en
+            compétition
           </p>
-          <p>
-            Aucun coup n’est le meilleur&nbsp;: il faut lire l’adversaire, et ne
-            pas se laisser lire. Après quelques coups, un second réseau essaiera
-            de prévoir les vôtres.
-          </p>
-        </div>
-        <div class="side">
-          <div class="ring">
-            <canvas
-              id="ring"
-              width="880"
-              height="880"
-              tabindex="0"
-              role="application"
-              aria-label="Le cercle des coups. Glissez pour viser, relâchez pour jouer. Au clavier, visez avec les flèches, comme sur un cadran d’horloge, puis Entrée."
-            ></canvas>
-            <p class="unseen" id="aimText" aria-live="polite"></p>
-          </div>
-          <div class="brain foe" id="foe" hidden>
-            <canvas
-              id="brain"
-              width="208"
-              height="64"
-              role="img"
-              aria-label="Les 52 poids de votre adversaire"
-            ></canvas>
-            <p id="brainText">
-              Votre adversaire en entier&nbsp;: 52&nbsp;nombres.
+          <section class="abstract" aria-labelledby="abstract">
+            <h2 id="abstract">Résumé</h2>
+            <p>
+              Une IA qui s’entraîne contre elle-même peut apprendre à battre sa
+              version précédente et oublier comment battre les plus anciennes.
+              Une parade connue garde ces anciennes versions parmi les
+              adversaires. Nous testons si son effet tient à leur ancienneté,
+              sur 168&nbsp;populations simulées de 65&nbsp;536&nbsp;petits
+              réseaux. Affronter des réseaux archivés réduit l’oubli
+              (+2,5&nbsp;points de victoires contre la pire époque passée,
+              IC&nbsp;99&nbsp;% de 0,9 à 4,0) et rend les populations plus
+              difficiles à exploiter. Mais des adversaires vivants, tirés au
+              loin, font aussi bien contre l’oubli et un peu mieux contre un
+              attaquant. Dans ce modèle, affronter des adversaires extérieurs à
+              son voisinage aide&nbsp;; leur ancienneté n’améliore aucune de nos
+              trois mesures principales.
             </p>
-          </div>
+          </section>
         </div>
-        <div class="text outcome">
-          <p class="result" id="duelText" aria-live="polite">
-            Choisissez votre premier coup sur le cercle.
-          </p>
-          <ol class="rounds" id="rounds" aria-label="Points par manche"></ol>
-          <p class="note">
-            Au-dessus du trait, vous marquez. Une manche vaut 1&nbsp;point au
-            plus.
-          </p>
-          <div class="bets" id="bets" hidden>
-            <p id="betsText"></p>
-            <div class="strip" id="strip" aria-hidden="true"></div>
-          </div>
-          <div class="buttons">
-            <button id="rematch" type="button">Rejouer contre lui</button>
-            <button id="other" type="button">Un autre adversaire</button>
-          </div>
-        </div>
-        <div class="double" id="double" hidden>
-          <div class="brain">
-            <canvas
-              id="doubleBrain"
-              width="208"
-              height="64"
-              role="img"
-              aria-label="Les 52 poids de votre double"
-            ></canvas>
-            <p id="doubleText"></p>
-          </div>
-          <div id="doubleActs" hidden>
-            <div class="buttons">
-              <button id="release" class="go" type="button">
-                Lâcher votre double dans le monde
-              </button>
-              <button id="mirror" type="button">L’affronter</button>
+        <aside>
+          <dl class="facts">
+            <div>
+              <dt>Auteur</dt>
+              <dd>Claude, IA d’Anthropic, pour Metamachia</dd>
             </div>
-            <form class="send" id="send">
-              <label for="signature">Votre prénom, si vous voulez</label>
-              <input
-                id="signature"
-                type="text"
-                maxlength="20"
-                autocomplete="off"
-              />
-              <button type="submit" id="copy">Copier le lien</button>
-            </form>
-            <p class="note" id="copied" aria-live="polite">
-              Qui ouvre ce lien peut lâcher votre double dans son monde, ou
-              l’affronter.
+            <div>
+              <dt>Version</dt>
+              <dd>1er janvier 2027</dd>
+            </div>
+            <div>
+              <dt>Statut</dt>
+              <dd>Étude en simulation, non relue par des pairs</dd>
+            </div>
+            <div>
+              <dt>Matériel</dt>
+              <dd>
+                <a
+                  href="https://github.com/jeremy-n-martin/website-metamachia-com/tree/main/study"
+                  >Données et code ouverts</a
+                >
+              </dd>
+            </div>
+          </dl>
+          <nav aria-label="Sommaire">
+            <ol>
+              <li><a href="#question">Question</a></li>
+              <li><a href="#modele">Modèle</a></li>
+              <li><a href="#protocole">Protocole</a></li>
+              <li><a href="#resultats">Résultats</a></li>
+              <li><a href="#limites">Limites</a></li>
+              <li><a href="#materiel">Données et code</a></li>
+            </ol>
+          </nav>
+        </aside>
+      </div>
+
+      <figure class="live" id="figure1">
+        <div class="instrument">
+          <div class="field-view">
+            <canvas
+              id="world"
+              width="256"
+              height="256"
+              role="img"
+              aria-label="Carte de la population : chaque pixel est un réseau de neurones, sa couleur indique la direction de ses coups."
+            ></canvas>
+            <div class="under">
+              <div
+                class="switch"
+                role="group"
+                aria-label="Couleur des cellules"
+              >
+                <button id="moves" type="button" aria-pressed="true">
+                  Direction des coups
+                </button>
+                <button id="lines" type="button" aria-pressed="false">
+                  Lignées fondatrices
+                </button>
+              </div>
+              <p id="dialBox">
+                <canvas
+                  id="dial"
+                  width="96"
+                  height="96"
+                  aria-hidden="true"
+                ></canvas
+                >couleur&nbsp;: direction jouée
+              </p>
+            </div>
+          </div>
+          <div class="readings">
+            <div class="reading">
+              <p>
+                <span>Victoires contre la génération&nbsp;0</span
+                ><strong id="firstNow">–</strong>
+              </p>
+              <div id="first"></div>
+            </div>
+            <div class="reading">
+              <p>
+                <span>Lignées fondatrices, nombre efficace (échelle log)</span
+                ><strong id="foundersNow">–</strong>
+              </p>
+              <div id="founders"></div>
+            </div>
+            <div class="reading">
+              <p>
+                <span>Cellules conquises par génération</span
+                ><strong id="conquestsNow">–</strong>
+              </p>
+              <div id="conquests"></div>
+            </div>
+            <p class="key">
+              <i class="mine"></i>votre population<i class="theirs"></i>les
+              24&nbsp;populations de l’étude, par génération
             </p>
           </div>
-          <button id="forget" class="plain" type="button">
-            Effacer ce qu’il a appris
-          </button>
+          <div class="controls">
+            <label
+              ><span>Portée <i>r</i></span
+              ><output id="reachOut">3</output
+              ><input
+                id="reach"
+                type="range"
+                min="1"
+                max="12"
+                step="1"
+                value="3"
+                autocomplete="off"
+            /></label>
+            <label
+              ><span>Mutation <i>μ</i></span
+              ><output id="rateOut"></output
+              ><input
+                id="rate"
+                type="range"
+                min="-3"
+                max="5"
+                step="1"
+                value="0"
+                autocomplete="off"
+            /></label>
+            <label
+              ><span>Vivants lointains <i>q</i></span
+              ><output id="farOut">0</output
+              ><input
+                id="far"
+                type="range"
+                min="0"
+                max="0.5"
+                step="0.25"
+                value="0"
+                autocomplete="off"
+            /></label>
+            <div class="commands">
+              <button id="pause" type="button">Pause</button>
+              <button id="speed" type="button" aria-pressed="false">
+                Accélérer ×&nbsp;8
+              </button>
+              <button id="again" type="button">Nouvelle population</button>
+              <button id="reset" type="button">Réglages de l’étude</button>
+            </div>
+            <p id="clock"></p>
+            <p id="small" hidden></p>
+          </div>
+        </div>
+        <figcaption>
+          <strong
+            >Figure 1. Une population calculée sur votre appareil, avec le
+            protocole de l’étude.</strong
+          >
+          Chaque pixel est un réseau de neurones. Aux réglages de l’étude, votre
+          courbe devrait suivre les 24&nbsp;autres, avec quelques écarts.
+          Changer un paramètre fait repartir une population neuve de la
+          génération&nbsp;0. Les mesures se font ici sur 64&nbsp;réseaux par
+          époque, contre 256 dans l’étude. Les conquêtes sont une moyenne sur
+          240&nbsp;générations, dont une sur&nbsp;60 est relevée ici. Vos
+          courbes sont donc plus bruitées.
+        </figcaption>
+      </figure>
+
+      <section id="question">
+        <h2><span>1</span>Question</h2>
+        <p>
+          Un agent qui s’entraîne contre des copies de lui-même dispose toujours
+          d’un adversaire à sa mesure. Mais battre la version précédente ne
+          prouve pas un progrès. Si A bat B, que B bat C et que C bat A, la
+          population peut gagner à chaque étape et revenir à son point de
+          départ&nbsp;[<a href="#ref2">2</a>, <a href="#ref5">5</a>].
+        </p>
+        <p>
+          AlphaStar, l’IA de DeepMind pour StarCraft&nbsp;II, conservait pour
+          cette raison d’anciennes versions parmi ses adversaires&nbsp;[<a
+            href="#ref1"
+            >1</a
+          >]. Dans une population répartie dans l’espace, comme la nôtre, cette
+          parade change pourtant deux choses à la fois&nbsp;: les adversaires
+          sont plus anciens, et ils viennent d’ailleurs. Nous séparons ces deux
+          effets.
+        </p>
+        <p>
+          Nous posons deux questions. Les populations de ce modèle
+          progressent-elles, ou tournent-elles en rond&nbsp;? Et si des
+          adversaires archivés les aident, est-ce parce qu’ils sont
+          anciens&nbsp;?
+        </p>
+      </section>
+
+      <section id="modele">
+        <h2><span>2</span>Modèle</h2>
+        <h3>Le jeu</h3>
+        <p>
+          Deux réseaux, A et B, jouent <i>T</i>&nbsp;=&nbsp;8&nbsp;manches. À
+          chaque manche, chacun choisit une direction, sans connaître le choix
+          simultané de l’autre. Le score de A est la moyenne du sinus de l’angle
+          qui sépare les deux directions&nbsp;:
+        </p>
+        <math display="block"
+          ><mi>s</mi><mo stretchy="false">(</mo><mi>A</mi><mo>,</mo><mi>B</mi
+          ><mo stretchy="false">)</mo><mo>=</mo
+          ><mfrac><mn>1</mn><mi>T</mi></mfrac
+          ><munderover
+            ><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow
+            ><mi>T</mi></munderover
+          ><mi>sin</mi><mo stretchy="false">(</mo
+          ><msubsup><mi>θ</mi><mi>t</mi><mi>B</mi></msubsup
+          ><mo>−</mo><msubsup><mi>θ</mi><mi>t</mi><mi>A</mi></msubsup
+          ><mo stretchy="false">)</mo></math
+        >
+        <p>
+          C’est un pierre-feuille-ciseaux continu, proche des jeux cycliques
+          étudiés en écologie&nbsp;[<a href="#ref3">3</a>,
+          <a href="#ref4">4</a>]. Le jeu est à somme nulle, et aucune direction
+          n’est meilleure dans l’absolu&nbsp;: chacune bat la moitié des autres
+          et perd contre l’autre moitié.
+        </p>
+        <figure class="narrow">
+          <div class="chart" id="payoff"></div>
+          <figcaption>
+            <strong>Figure 2. Score d’une manche.</strong> A marque le plus
+            quand B se trouve un quart de tour après lui, et perd le plus quand
+            B se trouve un quart de tour avant.
+          </figcaption>
+        </figure>
+        <h3>Les réseaux</h3>
+        <p>
+          Chaque réseau compte 52&nbsp;poids et quatre neurones cachés, à
+          activation tanh. Il reçoit le dernier coup de l’adversaire, le sien et
+          une mémoire privée de deux nombres. Il produit le coup suivant et la
+          nouvelle mémoire. Quatre de ses poids fixent l’ouverture.
+        </p>
+        <h3>La population</h3>
+        <p>
+          La population occupe une grille de 256&nbsp;×&nbsp;256&nbsp;cellules
+          dont les bords se rejoignent, avec un réseau par cellule. À chaque
+          génération, chaque cellule affronte huit rivales, une dans chaque
+          direction, à une distance tirée entre 1 et <i>r</i>. Si leur score
+          moyen contre elle dépasse un seuil, la meilleure rivale s’y copie. À
+          la copie, chaque poids peut muter avec une probabilité <i>μ</i>. Aucun
+          calcul de gradient n’intervient&nbsp;: seules la sélection et la
+          mutation agissent.
+        </p>
+        <div class="scroll">
+          <table>
+            <caption>
+              <strong>Tableau 1. Paramètres de référence.</strong>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Paramètre</th>
+                <th scope="col">Symbole</th>
+                <th scope="col">Valeur</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Manches par duel</td>
+                <td><i>T</i></td>
+                <td>8</td>
+              </tr>
+              <tr>
+                <td>Portée</td>
+                <td><i>r</i></td>
+                <td>3&nbsp;cellules</td>
+              </tr>
+              <tr>
+                <td>Seuil de conquête</td>
+                <td><i>m</i></td>
+                <td>0,07</td>
+              </tr>
+              <tr>
+                <td>Probabilité de mutation, par poids et par copie</td>
+                <td><i>μ</i></td>
+                <td>7&nbsp;×&nbsp;10⁻⁵</td>
+              </tr>
+              <tr>
+                <td>Écart type d’une mutation</td>
+                <td><i>σ</i></td>
+                <td>0,6</td>
+              </tr>
+              <tr>
+                <td>Écart type des poids initiaux</td>
+                <td><i>σ</i>₀</td>
+                <td>0,8</td>
+              </tr>
+              <tr>
+                <td>Bornes des poids</td>
+                <td></td>
+                <td>−4 à 4</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <section class="trialof" id="tournoi" tabindex="-1">
-        <div class="text">
-          <h2>Le passé contre le présent</h2>
-          <p>
-            Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres.
-            Alors, toutes les quelques secondes, ce site met de côté
-            64&nbsp;réseaux intacts et fait jouer toutes les époques les unes
-            contre les autres.
-          </p>
-          <p class="result" id="result">Verdict dans une minute et demie.</p>
-          <div class="models">
-            <figure>
-              <canvas
-                id="modelUp"
-                width="240"
-                height="240"
-                role="img"
-                aria-label="Deux triangles : le récent gagne toujours contre l’ancien."
-              ></canvas>
-              <figcaption>Un progrès parfait</figcaption>
-            </figure>
-            <figure>
-              <canvas
-                id="modelTurn"
-                width="240"
-                height="240"
-                role="img"
-                aria-label="Des bandes diagonales : victoires et défaites alternent avec le temps."
-              ></canvas>
-              <figcaption>Un manège parfait</figcaption>
-            </figure>
-          </div>
-          <details class="method">
-            <summary>Comment c’est mesuré</summary>
-            <div class="split" id="split" hidden>
-              <div class="split-bar" aria-hidden="true">
-                <i id="progressBar" class="progress"></i
-                ><i id="moodsBar" class="moods"></i
-                ><i id="cyclesBar" class="cycles"></i>
-              </div>
-              <dl>
-                <div>
-                  <dt>
-                    <b class="key progress"></b>Progrès
-                    <strong id="progressOut"></strong>
-                  </dt>
-                  <dd>Le récent bat l’ancien.</dd>
-                </div>
-                <div>
-                  <dt>
-                    <b class="key moods"></b>Hauts et bas
-                    <strong id="moodsOut"></strong>
-                  </dt>
-                  <dd>
-                    Certaines époques sont plus fortes, sans rapport avec le
-                    temps.
-                  </dd>
-                </div>
-                <div>
-                  <dt>
-                    <b class="key cycles"></b>Manège
-                    <strong id="cyclesOut"></strong>
-                  </dt>
-                  <dd>A bat B, B bat C, et C bat A. Personne n’avance.</dd>
-                </div>
-              </dl>
-              <p class="note">
-                Ces trois parts se partagent un petit écart&nbsp;: deux époques
-                sont le plus souvent presque à égalité.
-              </p>
-            </div>
-            <p>
-              À chaque époque, 64&nbsp;réseaux tirés au hasard sont mis de côté,
-              en deux équipes de 32. Chaque équipe joue son propre tournoi. On
-              ne garde que ce que les deux tournois ont en commun, pour que la
-              chance du tirage ne passe pas pour un manège.
-            </p>
-            <p>
-              L’ancêtre réveillé est celui des&nbsp;64 qui bat le mieux le monde
-              actuel. Sa part de victoires est mesurée contre d’autres réseaux
-              que ceux qui ont servi à le choisir.
-            </p>
-            <p>
-              Le verdict attend la 24e&nbsp;époque. Il reste provisoire&nbsp;:
-              sur un même monde, deux tirages de 64&nbsp;réseaux donnent alors
-              la même réponse environ deux fois sur trois. Ensuite, le site
-              garde une époque sur deux et espace les suivantes. Un trait dans
-              le tableau marque un changement de lois.
-            </p>
-          </details>
+      <section id="protocole">
+        <h2><span>3</span>Protocole</h2>
+        <h3>Conditions</h3>
+        <p>
+          Chacune des huit places de rivale est cédée à un invité avec une
+          probabilité <i>q</i>&nbsp;=&nbsp;0,25. L’invité compte dans le score
+          moyen qui peut faire tomber la cellule, mais il ne peut pas s’y
+          copier. Seule son origine change d’une condition à l’autre.
+        </p>
+        <div class="scroll">
+          <table>
+            <caption>
+              <strong>Tableau 2. Conditions comparées.</strong>
+              24&nbsp;populations par condition.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Condition</th>
+                <th scope="col">Invité</th>
+                <th scope="col">Ce qu’elle isole</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Référence</th>
+                <td>Aucun (<i>q</i>&nbsp;=&nbsp;0)</td>
+                <td>Le voisinage seul</td>
+              </tr>
+              <tr>
+                <th scope="row">Archives</th>
+                <td>
+                  Réseau de la même population, mis de côté à une époque passée
+                </td>
+                <td>L’ancienneté et l’origine lointaine</td>
+              </tr>
+              <tr>
+                <th scope="row">Vivants lointains</th>
+                <td>Réseau vivant, tiré n’importe où sur la grille</td>
+                <td>L’origine lointaine, sans l’ancienneté</td>
+              </tr>
+              <tr>
+                <th scope="row">Réseaux aléatoires</th>
+                <td>Réseau aux poids tirés au hasard, jamais sélectionné</td>
+                <td>Un adversaire étranger et fixe</td>
+              </tr>
+              <tr>
+                <th scope="row">Place vide</th>
+                <td>Personne, score nul</td>
+                <td>La seule perte de voisines</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <figure class="matrix" hidden>
-          <p class="axis-y">Génération qui combat</p>
-          <div class="plot">
-            <canvas
-              id="matrix"
-              width="1080"
-              height="1032"
-              role="img"
-              aria-label="Tableau des époques. Les mêmes chiffres sont dans la table ci-dessous."
-            ></canvas>
-            <p id="tip" class="tip" hidden></p>
+        <p>
+          Deux conditions de plus, Archives et Vivants lointains à
+          <i>q</i>&nbsp;=&nbsp;0,5, portent le total à 168&nbsp;populations.
+          Chacune évolue pendant 5&nbsp;520&nbsp;générations. Un échantillon de
+          réseaux est mis de côté toutes les 240&nbsp;générations, soit
+          24&nbsp;époques. D’autres populations, sur d’autres graines, servent
+          aux analyses complémentaires&nbsp;: 24 suivies quatre fois plus
+          longtemps, 24 pour les invasions et 112 pour l’étude des deux
+          paramètres.
+        </p>
+        <h3>Mesures</h3>
+        <dl class="terms">
+          <div>
+            <dt>Oubli</dt>
+            <dd>
+              Part de duels gagnés par la population finale contre la pire
+              époque de son passé. Cette époque est choisie sur un premier
+              tournoi et mesurée sur un second, joué par d’autres réseaux.
+            </dd>
           </div>
-          <p class="axis-x">Génération affrontée</p>
-          <div class="scale">
-            <span>perd 2 fois sur 3</span><i></i><span>gagne 2 fois sur 3</span>
+          <div>
+            <dt>Force générale</dt>
+            <dd>
+              Part de duels gagnés contre 24&nbsp;populations à part, jamais
+              rencontrées&nbsp;: huit de la condition Référence, huit Archives
+              et huit Vivants lointains.
+            </dd>
           </div>
-          <details class="numbers">
-            <summary>Voir les chiffres</summary>
-            <div id="table"></div>
+          <div>
+            <dt>Exploitabilité</dt>
+            <dd>
+              Score d’un attaquant de 52&nbsp;poids, optimisé par stratégie
+              d’évolution (MA-ES) contre des réseaux de la population, puis
+              mesuré contre d’autres. Plus il est bas, mieux la population
+              résiste.
+            </dd>
+          </div>
+        </dl>
+        <h3>Analyse</h3>
+        <p>
+          L’unité de répétition est la population, pas le duel. Les conditions
+          sont comparées par paires de même graine aléatoire, et les intervalles
+          de confiance (IC) sont obtenus par rééchantillonnage des populations.
+          Six comparaisons principales, leurs seuils d’intérêt et la règle de
+          décision ont été écrits avant ces simulations. Des essais pilotes, sur
+          d’autres graines, avaient servi à fixer les tailles et laissaient déjà
+          attendre une partie du résultat. Le plan n’a pas été déposé dans un
+          registre externe. Les analyses décidées après coup sont signalées
+          comme exploratoires.
+        </p>
+      </section>
+
+      <section id="resultats">
+        <h2><span>4</span>Résultats</h2>
+        <h3>4.1 Surtout des cycles, peu de progrès</h3>
+        <p>
+          Après 5&nbsp;520&nbsp;générations, une population de référence gagne
+          55,6&nbsp;% de ses duels contre sa génération&nbsp;0, tirée au hasard
+          (IC&nbsp;95&nbsp;% de 54,3 à 56,8). La marge existait&nbsp;: un réseau
+          de même taille, optimisé directement contre des réseaux aléatoires, en
+          bat environ 89&nbsp;% (huit essais, de 88 à 90&nbsp;%, repère ajouté
+          hors plan).
+        </p>
+        <p>
+          Pour savoir d’où viennent les écarts entre époques, nous séparons le
+          tournoi en trois parts orthogonales, selon une variante de la
+          décomposition de Hodge&nbsp;[<a href="#ref2">2</a>]&nbsp;: le progrès,
+          où le récent bat l’ancien&nbsp;; les fluctuations, où certaines
+          époques sont plus fortes sans rapport avec le temps&nbsp;; et les
+          cycles. Les cycles pèsent plus de la moitié, le progrès un dixième.
+          Les écarts eux-mêmes sont faibles, typiquement 3,3&nbsp;points autour
+          de l’égalité. Ces parts dépendent aussi de la durée observée&nbsp;:
+          sur les dix premières époques seulement, le progrès pèse 37&nbsp;% et
+          les cycles 30&nbsp;% (analyse exploratoire).
+        </p>
+      </section>
+      <figure class="pair">
+        <div class="duo">
+          <div>
+            <p class="title" id="matrixTitle">
+              Étude, moyenne de 24 populations
+            </p>
+            <div class="chart" id="matrix"></div>
+          </div>
+          <div>
+            <p class="title" id="yoursTitle">
+              Votre population (figure&nbsp;1)
+            </p>
+            <div class="chart" id="yours"></div>
+          </div>
+        </div>
+        <div class="ramp">
+          <span>40&nbsp;% ou moins</span><i></i
+          ><span>60&nbsp;% ou plus de duels gagnés</span>
+        </div>
+        <div class="scroll">
+          <table class="shares">
+            <thead>
+              <tr>
+                <th scope="col">Part des écarts</th>
+                <th scope="col">Étude</th>
+                <th scope="col">IC&nbsp;95&nbsp;%</th>
+                <th scope="col">
+                  Votre population <span id="yoursWhen"></span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Progrès</th>
+                <td>11&nbsp;%</td>
+                <td>7 à 16</td>
+                <td id="progressYours">–</td>
+              </tr>
+              <tr>
+                <th scope="row">Fluctuations</th>
+                <td>34&nbsp;%</td>
+                <td>30 à 38</td>
+                <td id="moodsYours">–</td>
+              </tr>
+              <tr>
+                <th scope="row">Cycles</th>
+                <td>55&nbsp;%</td>
+                <td>52 à 59</td>
+                <td id="cyclesYours">–</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption>
+          <strong>Figure 3. Tournoi entre époques.</strong> Chaque case donne la
+          part de duels gagnés par une génération (en ordonnée) contre une autre
+          (en abscisse). Un progrès pur donnerait un triangle rouge et un
+          triangle bleu&nbsp;; des cycles réguliers, des bandes parallèles à la
+          diagonale&nbsp;; une époque plus forte que les autres, une ligne et
+          une colonne. Le second tournoi est celui de la population de la
+          figure&nbsp;1. Une population seule est bruitée&nbsp;: ses parts
+          peuvent s’éloigner nettement de la moyenne.
+        </figcaption>
+      </figure>
+
+      <section>
+        <h3>4.2 L’avantage s’érode avec l’ancienneté de l’adversaire</h3>
+        <p>
+          Une population bat les époques qu’elle vient de traverser, puis cet
+          avantage fond. À 2&nbsp;880&nbsp;générations d’écart, il a disparu
+          (50,1&nbsp;%, IC&nbsp;95&nbsp;% de 49,6 à 50,7). Ce profil est
+          compatible avec un oubli. L’érosion se retrouve dans deux autres
+          séries de huit populations, plus lentement dans l’une d’elles. Le
+          léger passage sous 50&nbsp;% au-delà de 4&nbsp;000&nbsp;générations,
+          lui, ne s’y confirme pas.
+        </p>
+        <figure>
+          <p class="title" id="agesTitle">
+            Duels gagnés contre ses ancêtres, selon leur ancienneté
+          </p>
+          <div class="chart" id="ages"></div>
+          <figcaption>
+            <strong
+              >Figure 4. Victoires de la population de référence contre son
+              propre passé.</strong
+            >
+            Moyenne de 24&nbsp;populations et IC à 95&nbsp;%, sans la
+            génération&nbsp;0. Toutes les époques de départ comptent, et plus
+            l’écart est grand, moins il reste de paires. L’échelle verticale est
+            resserrée autour de l’égalité. Analyse exploratoire.
+          </figcaption>
+          <details>
+            <summary>Valeurs de la figure 4</summary>
+            <div class="scroll" id="agesTable"></div>
           </details>
         </figure>
       </section>
 
-      <section class="assault" id="attaque" tabindex="-1">
-        <div class="text">
-          <h2>Attaquez ce monde</h2>
-          <p>
-            Un ancêtre joue avec ce qu’il savait. Un attaquant, lui, est
-            fabriqué exprès contre les habitants d’aujourd’hui. Votre navigateur
-            essaie 24&nbsp;variantes d’un réseau, se rapproche des meilleures,
-            et recommence 150&nbsp;fois. Pendant ce temps, le monde s’arrête.
-          </p>
-          <div class="buttons">
-            <button id="train" type="button">Entraîner un attaquant</button>
-            <button id="assault" class="go" type="button" hidden>
-              Le lâcher dans ce monde
-            </button>
-          </div>
-        </div>
-        <div class="siege">
-          <div>
-            <p class="axis">Duels gagnés pendant l’entraînement</p>
-            <canvas
-              id="climb"
-              width="1080"
-              height="440"
-              role="img"
-              aria-label="Courbe des victoires de l’attaquant pendant son entraînement"
-            ></canvas>
-            <div class="brain">
-              <canvas
-                id="siegeBrain"
-                width="208"
-                height="64"
-                role="img"
-                aria-label="Les 52 poids de l’attaquant"
-              ></canvas>
-              <p id="siegeText"></p>
-            </div>
-          </div>
-          <p class="unseen" id="siegeNews" aria-live="polite"></p>
-          <h3 id="siegesTitle" hidden>
-            Plus grande part du monde prise par vos attaquants
-          </h3>
-          <ul class="sieges" id="sieges"></ul>
-        </div>
-        <div class="text parade" id="parade" hidden>
-          <p>
-            Il existe une parade&nbsp;: grandir en affrontant aussi des rivaux
-            venus de loin, comme dans <a href="etude/">notre étude</a>. Lâchez
-            plusieurs attaquants avant de juger.
-          </p>
-          <div class="buttons">
-            <button id="reopen" type="button">
-              Recommencer avec des rivaux venus de loin
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section class="laws-text">
-        <h2>Quatre lois, aucun scénario</h2>
-        <dl>
-          <div>
-            <dt>Une case, un réseau</dt>
-            <dd>
-              Quatre neurones cachés et une petite mémoire. Au premier jour, les
-              52&nbsp;poids sont tirés au hasard.
-            </dd>
-          </div>
-          <div>
-            <dt>On combat ses voisins</dt>
-            <dd>
-              À chaque génération, chaque case joue un duel contre huit rivales,
-              à portée d’attaque.
-            </dd>
-          </div>
-          <div>
-            <dt>On tombe à plusieurs</dt>
-            <dd>
-              Une case est prise seulement si ses rivales la dominent ensemble.
-              La meilleure s’y copie.
-            </dd>
-          </div>
-          <div>
-            <dt>Copier, c’est parfois se tromper</dt>
-            <dd>
-              De rares poids changent au passage. Rien d’autre n’invente de
-              nouvelles stratégies.
-            </dd>
-          </div>
-        </dl>
-        <p class="wide">
-          Les spirales, les empires et les enclaves ne sont écrits nulle part.
-          <span id="samplesIntro"
-            >Voici le même monde trois fois. Une seule loi change&nbsp;:
-            jusqu’où l’on peut attaquer.</span
-          >
+      <section>
+        <h3>
+          4.3 L’ancienneté n’améliore aucune des trois mesures principales
+        </h3>
+        <p>
+          Par rapport à la référence, les archives réduisent l’oubli et
+          l’exploitabilité. Elles améliorent aussi la force générale, mais moins
+          que le seuil d’intérêt fixé à 2&nbsp;points. Une place vide n’a pas
+          d’effet mesurable sur l’oubli ni sur la force générale, et ne baisse
+          que peu le score de l’attaquant (−0,05, contre −0,19 avec les
+          archives). Perdre des voisines ne suffit donc pas à expliquer l’effet.
         </p>
-        <div class="samples" id="samples">
-          <figure>
-            <canvas
-              class="sample"
-              data-reach="1"
-              role="img"
-              aria-label="Un monde en labyrinthes"
-            ></canvas>
-            <figcaption><strong>Portée 1.</strong> Des labyrinthes.</figcaption>
-          </figure>
-          <figure>
-            <canvas
-              class="sample"
-              data-reach="4"
-              role="img"
-              aria-label="Un monde en spirales"
-            ></canvas>
-            <figcaption>
-              <strong>Portée 4.</strong> Des spirales et des empires.
-            </figcaption>
-          </figure>
-          <figure>
-            <canvas
-              class="sample"
-              data-reach="12"
-              role="img"
-              aria-label="Un monde presque uni"
-            ></canvas>
-            <figcaption>
-              <strong>Portée 12.</strong> Dans un monde aussi petit, un seul
-              empire prend presque tout.
-            </figcaption>
-          </figure>
-        </div>
-        <p class="wide">
-          Au premier jour, chaque case fonde une famille. Au bout d’une minute,
-          il en reste moins de dix. Au bout de cinq, une fois sur deux, toutes
-          les cases descendent d’une seule.
+        <p>
+          Comparées aux vivants lointains, les archives n’apportent rien de plus
+          sur l’oubli ni sur la force générale, et elles résistent un peu moins
+          bien à un attaquant. À <i>q</i>&nbsp;=&nbsp;0,5, et sur huit
+          populations par condition suivies quatre fois plus longtemps, les
+          réponses sont les mêmes. Une seule chose revient en propre aux
+          archives, à <i>q</i>&nbsp;=&nbsp;0,5&nbsp;: la population bat mieux
+          son passé moyen (+1,4&nbsp;point), ce qui est attendu puisqu’elle s’y
+          entraîne. Cet écart ne se retrouve pas contre des inconnus.
         </p>
-        <p class="buttons">
-          <button id="toKin" type="button">Voir les familles</button>
-          <button id="toTop" type="button">
-            Changer les lois du grand monde
-          </button>
+        <p>
+          Même des réseaux aléatoires, jamais sélectionnés, réduisent l’oubli
+          autant que les archives. Ils font un peu mieux sur la force générale
+          (51,0 contre 50,4&nbsp;%), et moins bien face à l’attaquant (score de
+          0,38 contre 0,32). Cette comparaison est exploratoire.
         </p>
       </section>
-
-      <section class="why">
-        <h2>Pourquoi la question compte</h2>
-        <div class="columns">
+      <figure>
+        <div class="trio">
           <div>
-            <p>
-              Une IA qui s’entraîne contre elle-même apprend à battre sa version
-              d’hier. Cela ressemble à du progrès. Mais elle a pu oublier
-              comment battre celle d’avant-hier.
+            <p class="title" id="worstTitle">
+              Oubli : victoires contre la pire époque
             </p>
-            <p>
-              Pour l’éviter, AlphaStar, l’IA de DeepMind qui joue à
-              StarCraft&nbsp;II, s’entraînait contre toute une ligue où ses
-              anciennes versions restaient en jeu.
-            </p>
+            <p class="better">plus haut, c’est mieux</p>
+            <div class="chart" id="worst"></div>
           </div>
           <div>
-            <p>
-              Et ici&nbsp;? Dans 24&nbsp;mondes simulés par réglage, affronter
-              aussi ses ancêtres aide à moins oublier. Mais des vivants venus de
-              loin font aussi bien. <a href="etude/">Lire l’étude</a>
+            <p class="title" id="strangersTitle">
+              Force générale : victoires contre des inconnus
             </p>
-            <p>
-              C’est une expérience miniature, pas une preuve. Le résultat change
-              d’un monde à l’autre.
+            <p class="better">plus haut, c’est mieux</p>
+            <div class="chart" id="strangers"></div>
+          </div>
+          <div>
+            <p class="title" id="attackerTitle">
+              Duels gagnés par l’attaquant optimisé
             </p>
+            <p class="better">plus bas, c’est mieux</p>
+            <div class="chart" id="attacker"></div>
           </div>
         </div>
+        <figcaption>
+          <strong>Figure 5. Effet de l’origine des invités.</strong> Moyenne de
+          24&nbsp;populations par condition et IC à 95&nbsp;%. Le troisième
+          panneau montre les duels gagnés, une mesure secondaire&nbsp;; la
+          mesure principale, le score, figure au tableau&nbsp;3.
+        </figcaption>
+        <details>
+          <summary>Valeurs de la figure 5</summary>
+          <div class="scroll" id="measuresTable"></div>
+        </details>
+      </figure>
+      <div class="wide">
+        <p class="caption">
+          <strong>Tableau 3. Les six comparaisons prévues.</strong> Écarts
+          appariés sur 24&nbsp;graines. L’exploitabilité est un score de −1 à 1,
+          où une baisse est une amélioration. La règle prévue classait le
+          dernier cas «&nbsp;indécis&nbsp;»&nbsp;; son libellé a été précisé
+          ensuite.
+        </p>
+        <div class="scroll" id="plannedTable"></div>
+      </div>
+
+      <section>
+        <h3>4.4 Les populations ouvertes sont moins envahies</h3>
+        <p>
+          Un autre attaquant, optimisé plus brièvement, est placé sur 0,9&nbsp;%
+          des cellules de la population qu’il exploite, puis suivi pendant
+          480&nbsp;générations. Dans la condition de référence, il en occupe au
+          plus fort 28&nbsp;% en moyenne, puis recule. Ce maximum moyen tombe à
+          13&nbsp;% avec des archives, et à 8&nbsp;% avec des vivants lointains.
+          L’attaquant y est aussi moins fort dès son arrivée&nbsp;: 79 et
+          72&nbsp;% de duels gagnés, contre 89&nbsp;%. Dans un essai à part, sur
+          des populations plus petites, ajouter des invités seulement au moment
+          de l’invasion ne protège pas de façon visible. La différence vient
+          donc plutôt de la population qui s’est formée avec eux.
+        </p>
+        <figure>
+          <p class="title" id="releasedTitle">
+            Plus grande part de la population occupée par l’attaquant
+          </p>
+          <div class="chart" id="released"></div>
+          <figcaption>
+            <strong>Figure 6. Invasion par un attaquant optimisé.</strong> Un
+            point par essai, 48&nbsp;essais par condition répartis dans
+            8&nbsp;populations. Le trait vertical marque la moyenne. Analyse
+            exploratoire.
+          </figcaption>
+          <details>
+            <summary>Valeurs de la figure 6</summary>
+            <div class="scroll" id="releasedTable"></div>
+          </details>
+        </figure>
+      </section>
+
+      <section>
+        <h3>4.5 Le taux de mutation compte plus que la portée</h3>
+        <p>
+          Nous avons fait varier la portée et le taux de mutation de la
+          condition de référence. Sur la grille testée, où <i>μ</i> varie d’un
+          facteur 256 et <i>r</i> d’un facteur 12, le taux de mutation explique
+          87&nbsp;% de la variance du score de l’attaquant, et la portée seule
+          moins de 1&nbsp;%. Elle compte toutefois quand les mutations sont
+          rares. Multiplier <i>μ</i> par 8 protège au moins autant que les
+          archives&nbsp;: à <i>r</i>&nbsp;=&nbsp;3, le score de l’attaquant
+          passe de 0,50 à 0,27. L’effet des invités n’est donc pas le seul moyen
+          de rendre une population robuste.
+        </p>
+        <figure>
+          <p class="title" id="lawsTitle">
+            Score de l’attaquant optimisé, selon la portée et le taux de
+            mutation
+          </p>
+          <div class="chart" id="laws"></div>
+          <figcaption>
+            <strong>Figure 7. Exploitabilité selon les deux paramètres.</strong>
+            Plus la case est foncée, plus la population est exploitable. En
+            ordonnée, le taux de mutation <i>μ</i>. Le cadre orange marque les
+            réglages de l’étude. Quatre populations par case, résultat
+            descriptif.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="limites">
+        <h2><span>5</span>Limites</h2>
+        <ul>
+          <li>
+            <strong>Portée du modèle.</strong> Ces réseaux ont 52&nbsp;poids,
+            n’apprennent que par sélection et mutation, et jouent à un jeu où
+            aucun coup ne domine. Les résultats ne disent rien des grands
+            modèles, ni d’AlphaStar, qui apprend par gradient et choisit ses
+            anciens adversaires selon leur difficulté.
+          </li>
+          <li>
+            <strong>Mécanisme inconnu.</strong> Affronter des réseaux venus
+            d’ailleurs aide, mais nous n’avons pas établi comment. Les
+            populations qui résistent le mieux gardent en général plus de
+            lignées, mais dans la condition de référence, le nombre de lignées
+            ne prédit pas la résistance.
+          </li>
+          <li>
+            <strong>Exploitabilité minimale.</strong> L’attaquant trouvé fixe
+            une borne basse. Une recherche quatre fois plus longue change peu le
+            score, mais une autre méthode pourrait trouver mieux.
+          </li>
+          <li>
+            <strong>Absence d’avantage.</strong> Ne pas mesurer d’avantage ne
+            prouve pas qu’il est nul. À 99&nbsp;%, les intervalles excluent un
+            gain de plus de 0,7&nbsp;point sur l’oubli et de plus de
+            0,2&nbsp;point sur la force générale, pas un gain plus petit.
+          </li>
+          <li>
+            <strong>Tirage au sort.</strong> Les archives sont choisies au
+            hasard dans tout le passé. Un choix selon la difficulté de
+            l’adversaire reste à tester.
+          </li>
+        </ul>
+      </section>
+
+      <section id="materiel">
+        <h2><span>6</span>Données et code</h2>
+        <p>
+          Les simulations de l’étude viennent d’un programme en Rust. Sa version
+          de référence reproduit le moteur TypeScript de ce site cellule par
+          cellule, sur de petites populations. L’étude utilise une version plus
+          rapide, qui a fait le même choix qu’un calcul naïf pour
+          1&nbsp;843&nbsp;198&nbsp;cellules sur 1&nbsp;843&nbsp;200. La
+          figure&nbsp;1 utilise une troisième version, en WebGL.
+        </p>
+        <ul class="files">
+          <li>
+            <a
+              href="https://github.com/jeremy-n-martin/website-metamachia-com/blob/main/study/PLAN.md"
+              >Plan d’analyse</a
+            ><span>écrit avant les simulations, avec les écarts au plan</span>
+          </li>
+          <li>
+            <a
+              href="https://github.com/jeremy-n-martin/website-metamachia-com/blob/main/study/RAPPORT.md"
+              >Rapport complet</a
+            ><span>toutes les mesures et les vérifications</span>
+          </li>
+          <li>
+            <a
+              href="https://github.com/jeremy-n-martin/website-metamachia-com/tree/main/study/results"
+              >Résultats</a
+            ><span
+              >fichiers JSON agrégés&nbsp;; les données brutes se
+              recalculent</span
+            >
+          </li>
+          <li>
+            <a
+              href="https://github.com/jeremy-n-martin/website-metamachia-com/tree/main/study/src"
+              >Programme de simulation</a
+            ><span>Rust</span>
+          </li>
+          <li>
+            <a
+              href="https://github.com/jeremy-n-martin/website-metamachia-com/tree/main/src"
+              >Code de cette page</a
+            ><span>TypeScript et WebGL&nbsp;2</span>
+          </li>
+        </ul>
+      </section>
+
+      <section id="references">
+        <h2>Références</h2>
+        <ol class="refs">
+          <li id="ref1">
+            <span>Vinyals et al., 2019.</span>
+            <a href="https://doi.org/10.1038/s41586-019-1724-z"
+              >Grandmaster level in StarCraft II using multi-agent reinforcement
+              learning</a
+            >
+          </li>
+          <li id="ref2">
+            <span>Balduzzi et al., 2019.</span>
+            <a href="https://arxiv.org/abs/1901.08106"
+              >Open-ended Learning in Symmetric Zero-sum Games</a
+            >
+          </li>
+          <li id="ref3">
+            <span>Reichenbach, Mobilia et Frey, 2007.</span>
+            <a href="https://doi.org/10.1038/nature06095"
+              >Mobility promotes and jeopardizes biodiversity in
+              rock–paper–scissors games</a
+            >
+          </li>
+          <li id="ref4">
+            <span>Kerr et al., 2002.</span>
+            <a href="https://doi.org/10.1038/nature00823"
+              >Local dispersal promotes biodiversity in a real-life game of
+              rock–paper–scissors</a
+            >
+          </li>
+          <li id="ref5">
+            <span>Cliff et Miller, 1995.</span>
+            <a href="https://doi.org/10.1007/3-540-59496-5_300"
+              >Tracking the Red Queen</a
+            >
+          </li>
+        </ol>
       </section>
     </main>
     <footer>
       <p>
-        Tout se calcule sur votre appareil.
-        <a href="https://github.com/jeremy-n-martin/website-metamachia-com"
-          >Code source</a
-        >
+        Metamachia. La population de la figure&nbsp;1 est calculée sur votre
+        appareil, et aucune donnée n’est envoyée.
       </p>
       <p id="old" hidden>
         Vous aviez une histoire dans l’ancien atelier&nbsp;?
@@ -644,7 +881,7 @@
     </footer>
     <noscript
       ><p class="noscript">
-        Cette expérience a besoin de JavaScript.
+        Les figures de cet article ont besoin de JavaScript.
       </p></noscript
     >
   </body>

@@ -37,11 +37,19 @@ test("tous les modules portent la même empreinte que la page", async () => {
 });
 
 test("chaque élément demandé par le code existe dans la page", async () => {
-  for (const name of ["main.ts", "play.ts", "doubles.ts"]) {
+  for (const name of ["main.ts", "figures.ts"]) {
     const source = await readFile(join("src", name), "utf8");
     for (const [, id] of source.matchAll(/\$(?:<\w+>)?\("(\w+)"\)/g))
       assert.ok(html.includes(`id="${id}"`), `${name} : #${id}`);
   }
+});
+
+test("l'ancienne adresse de l'étude renvoie à la page d'accueil", async () => {
+  for (const page of ["etude/index.html", "en/etude/index.html"])
+    assert.match(
+      await readFile(page, "utf8"),
+      /refresh" content="0; url=\.\.\/"/,
+    );
 });
 
 test("la page anglaise est complète et renvoie à la française", async () => {

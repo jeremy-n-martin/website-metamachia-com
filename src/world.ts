@@ -45,13 +45,7 @@ export const DEFAULTS: Params = {
  */
 export const SOWN = 100000;
 
-/**
- * Les quatre lignées d'une guerre de prénoms : le sol puis les lettres du premier camp,
- * le sol puis les lettres du second. Les réveils s'arrêtent à la lignée 2000.
- */
-export const CAMPS = 2041;
-
-/** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
+/** Un monde entier, copié pour être repris plus tard. */
 export type Saved = {
   w: number;
   h: number;
@@ -71,10 +65,8 @@ export interface World {
   readonly time: number;
   reset(seed: number, spread?: number): void;
   step(p: Params): void;
-  /** Change les murs. Les cases qu'ils recouvrent ou découvrent gardent leur réseau. */
-  rewall(wall: Uint8Array): void;
   save(): Saved;
-  /** Reprend un monde de mêmes dimensions, voir `replant`. */
+  /** Reprend un monde de mêmes dimensions. */
   load(saved: Saved): void;
   /** Copie les réseaux de ces cases (64 au plus). */
   pick(cells: [number, number][]): Float32Array;
@@ -95,68 +87,9 @@ export interface World {
    * plus un. Un réseau semé ensuite fonde la sienne, numérotée SOWN + lignée. La réponse peut tarder comme `count`.
    */
   families(done: (ids: Float32Array) => void): void;
-  /**
-   * Affiche le monde, en mettant en avant une lignée (0 : aucune), ou en donnant à chaque
-   * famille sa couleur. `camps` colore une guerre de prénoms, voir `campColor`.
-   */
-  draw(tag: number, families?: boolean, camps?: number): void;
+  /** Affiche le monde : la direction des coups, ou les lignées du premier jour. */
+  draw(families?: boolean): void;
   dispose(): void;
-}
-
-/**
- * Les cases du plus grand territoire d'un seul tenant. Les autres, comme le trou d'un A
- * dans le titre, sont hors d'atteinte : elles ne participent pas au monde.
- */
-export function mainland(wall: Uint8Array, w: number, h: number): number[] {
-  const seen = Uint8Array.from(wall);
-  let best: number[] = [];
-  for (let first = 0; first < seen.length; first++) {
-    if (seen[first]) continue;
-    const land = [first];
-    seen[first] = 1;
-    // La liste grandit pendant qu'on la lit ; les bords du monde se touchent.
-    for (const i of land) {
-      const x = i % w,
-        y = Math.floor(i / w);
-      for (const j of [
-        y * w + ((x + 1) % w),
-        y * w + ((x + w - 1) % w),
-        ((y + 1) % h) * w + x,
-        ((y + h - 1) % h) * w + x,
-      ])
-        if (!seen[j]) {
-          seen[j] = 1;
-          land.push(j);
-        }
-    }
-    if (land.length > best.length) best = land;
-  }
-  return best.sort((a, b) => a - b);
-}
-
-/** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
-export function replant(
-  old: Saved,
-  oldWall: Uint8Array,
-  w: number,
-  h: number,
-  wall: Uint8Array,
-): Saved {
-  const genomes = new Float32Array(w * h * STRIDE),
-    states = new Float32Array(w * h * 4),
-    families = new Float32Array(w * h);
-  const free = mainland(oldWall, old.w, old.h),
-    ground = new Uint8Array(oldWall.length);
-  for (const i of free) ground[i] = 1;
-  for (let i = 0; i < w * h; i++) {
-    let j = (Math.floor(i / w) % old.h) * old.w + ((i % w) % old.w);
-    // Sous un ancien mur ou dans une poche fermée, on prolonge un autre endroit.
-    if (!ground[j]) j = free[(j * 7) % free.length];
-    genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
-    families[i] = old.families[j];
-    if (!wall[i]) states.set(old.states.subarray(j * 4, (j + 1) * 4), i * 4);
-  }
-  return { w, h, time: old.time, genomes, states, families };
 }
 
 const AROUND = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1];
@@ -166,12 +99,7 @@ export function createCpuWorld(
   h: number,
   wall: Uint8Array,
   seed: number,
-  paint?: (
-    states: Float32Array,
-    tag: number,
-    families?: Float32Array,
-    camps?: number,
-  ) => void,
+  paint?: (states: Float32Array, families?: Float32Array) => void,
 ): World {
   const n = w * h;
   let g = new Float32Array(n * STRIDE),
@@ -200,9 +128,6 @@ export function createCpuWorld(
       return time;
     },
     reset,
-    rewall(next) {
-      wall = next;
-    },
     step(p) {
       g2.set(g);
       s2.set(s);
@@ -301,8 +226,7 @@ export function createCpuWorld(
       done(cells);
     },
     families: (done) => done(f.slice()),
-    draw: (tag, families, camps) =>
-      paint?.(s, tag, families ? f : undefined, camps),
+    draw: (families) => paint?.(s, families ? f : undefined),
     dispose() {},
   };
 }

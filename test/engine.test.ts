@@ -2,16 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
 import { train } from "../src/attack.js";
-import { clean, decodeWar, encodeWar, halves, room } from "../src/war.js";
-import { census } from "../src/kin.js";
-import { champion, explain, match } from "../src/fossils.js";
-import {
-  DEFAULTS,
-  SOWN,
-  createCpuWorld,
-  mainland,
-  replant,
-} from "../src/world.js";
+import { champion, explain, founders, match } from "../src/fossils.js";
+import { DEFAULTS, SOWN, createCpuWorld } from "../src/world.js";
 
 const team = (n: number, seed: number) => {
   const r = makeRng(seed),
@@ -112,20 +104,6 @@ test("le champion est bien celui qui marque le plus", () => {
   assert.equal(match(best.genome, present, 8), 1);
 });
 
-test("un monde replanté dans un autre écran garde ses réseaux et son âge", () => {
-  const wall = new Uint8Array(12 * 10);
-  for (let x = 0; x < 12; x++) wall[x] = 255;
-  const old = createCpuWorld(12, 10, wall, 4);
-  for (let k = 0; k < 5; k++) old.step(DEFAULTS);
-  const next = createCpuWorld(17, 9, new Uint8Array(17 * 9), 5);
-  next.load(replant(old.save(), wall, 17, 9, new Uint8Array(17 * 9)));
-  assert.equal(next.time, 5);
-  assert.deepEqual(next.pick([[3, 4]]), old.pick([[3, 4]]));
-  assert.deepEqual(next.pick([[14, 4]]), old.pick([[2, 4]]));
-  next.step(DEFAULTS);
-  assert.equal(next.time, 6);
-});
-
 test("une rivale venue de loin ne s'installe jamais", () => {
   const w = 16,
     h = 12,
@@ -185,81 +163,47 @@ test("les murs ne réduisent pas le nombre de rivales venues de loin", () => {
   assert.ok(duels > 100 * 8 * 0.6, String(duels));
 });
 
-test("les familles ne font que disparaître, sauf quand on sème", () => {
+test("un monde sauvegardé reprend avec ses réseaux, son âge et ses lignées", () => {
+  const old = createCpuWorld(12, 10, new Uint8Array(120), 4);
+  for (let k = 0; k < 5; k++) old.step(DEFAULTS);
+  const next = createCpuWorld(12, 10, new Uint8Array(120), 5);
+  next.load(old.save());
+  assert.equal(next.time, 5);
+  assert.deepEqual(next.pick([[3, 4]]), old.pick([[3, 4]]));
+  let before: number[] = [];
+  old.families((ids) => (before = [...ids]));
+  next.families((ids) => assert.deepEqual([...ids], before));
+  next.step(DEFAULTS);
+  assert.equal(next.time, 6);
+});
+
+test("les lignées fondatrices ne font que disparaître, sauf quand on sème", () => {
   const w = 24,
     h = 20,
-    wall = new Uint8Array(w * h);
-  for (let x = 0; x < w; x++) wall[x] = 255;
-  const world = createCpuWorld(w, h, wall, 11),
-    living = mainland(wall, w, h),
-    count = () => {
-      let c = census(new Float32Array(1), []);
-      world.families((ids) => (c = census(ids, living)));
-      return c;
-    };
-  assert.equal(count().families, w * (h - 1));
-  let before = count().families;
-  for (let k = 0; k < 40; k++) {
+    world = createCpuWorld(w, h, new Uint8Array(w * h), 11);
+  let ids: number[] = [];
+  const read = () => {
+    world.families((f) => (ids = [...f]));
+    return new Set(ids).size;
+  };
+  assert.equal(read(), w * h);
+  for (let k = 0, before = w * h; k < 40; k++) {
     world.step(DEFAULTS);
-    const now = count().families;
+    const now = read();
     assert.ok(now <= before);
     before = now;
   }
-  assert.ok(before < 100);
-  const { top, id } = count();
-  assert.ok(top > 1 / (w * h) && id > 0);
+  assert.ok(read() < 100);
   world.drop(fixed(0), 12, 10, 3, 5);
-  const ids: number[] = [];
-  world.families((f) => ids.push(...f));
+  read();
   assert.ok(ids.includes(SOWN + 5));
-  const next = createCpuWorld(30, 20, new Uint8Array(600), 1);
-  next.load(replant(world.save(), wall, 30, 20, new Uint8Array(600)));
-  next.families((f) => assert.equal(f[10 * 30 + 3], ids[10 * w + 3]));
 });
 
-test("une poche fermée ne fait pas partie du monde", () => {
-  const w = 12,
-    h = 10,
-    wall = new Uint8Array(w * h);
-  // Un anneau de murs autour de deux cases.
-  for (let y = 3; y < 6; y++) for (let x = 4; x < 8; x++) wall[y * w + x] = 255;
-  wall[4 * w + 5] = wall[4 * w + 6] = 0;
-  const land = mainland(wall, w, h);
-  assert.equal(land.length, w * h - 12);
-  assert.ok(land.includes(0) && !land.includes(4 * w + 5));
-  // Les bords se touchent : une bande murée ne coupe pas le monde en deux.
-  for (let y = 0; y < h; y++) wall[y * w + 9] = 255;
-  assert.equal(mainland(wall, w, h).length, w * h - 12 - h);
-});
-
-test("les deux camps d'une guerre sont égaux, et un prénom tient dans le sien", () => {
-  const w = 40,
-    h = 30,
-    wall = new Uint8Array(w * h);
-  for (let y = 18; y < h; y++) wall.fill(255, y * w, y * w + 14);
-  const living = mainland(wall, w, h);
-  for (const beside of [true, false]) {
-    const camps = halves(living, w, beside);
-    assert.ok(Math.abs(camps[0].length - camps[1].length) <= 1);
-    assert.equal(new Set(camps.flat()).size, living.length);
-    for (const cells of camps) {
-      const own = new Set(cells),
-        box = room(cells, w, h, 2);
-      assert.ok(box.h >= 5, `${box.h}`);
-      for (let y = box.y; y < box.y + box.h; y++)
-        for (let x = box.x; x < box.x + box.w; x++)
-          assert.ok(own.has(y * w + x));
-    }
-  }
-});
-
-test("un lien de guerre se relit, et refuse ce qui n'en est pas un", () => {
-  const names: [string, string] = ["Zoé & Cie", "Jean-Pierre"];
-  assert.deepEqual(decodeWar(`#${encodeWar(names)}`), { names, score: null });
-  assert.deepEqual(decodeWar(`#${encodeWar(names, 18)}`), { names, score: 18 });
-  assert.equal(decodeWar(`#${encodeWar(names)}&score=180`)?.score, null);
-  assert.equal(decodeWar("#guerre=L%C3%A9a"), null);
-  assert.equal(decodeWar("#guerre=%20%20&contre=Max"), null);
-  assert.equal(decodeWar(`#guerre=a&contre=${"b".repeat(500)}`), null);
-  assert.equal(clean("  Anne\u200b   Marie-Charlotte "), "Anne Marie-Charlot");
+test("le nombre efficace de lignées compte les lignées de taille égale", () => {
+  const near = (ids: number[], n: number) =>
+    assert.ok(Math.abs(founders(new Float32Array(ids)) - n) < 1e-9);
+  near([1, 2, 3, 4], 4);
+  near([1, 1, 2, 2], 2);
+  near([7, 7, 7, 7], 1);
+  near([1, 1, 1, 2], 1.6);
 });

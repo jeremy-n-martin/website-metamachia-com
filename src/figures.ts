@@ -1,117 +1,266 @@
-// La page de l'étude : un bandeau vivant et deux figures.
-import { carve } from "./lettering.js";
+// Les figures de l'étude : elles ne bougent pas, mais se lisent à la souris et au clavier.
+import {
+  FAR,
+  INK,
+  LINE,
+  PAST,
+  SOFT,
+  $,
+  balance,
+  draw,
+  sheet,
+  tip,
+} from "./draw.js";
 import { data } from "./study-data.js";
-import { num, t } from "./text.js";
-import { DEFAULTS, type World } from "./world.js";
-import { createGpuWorld } from "./world-gpu.js";
-
-const $ = <T extends HTMLElement>(id: string) =>
-  document.getElementById(id) as T;
-const english = document.documentElement.lang === "en";
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { num, points, power, signed, t } from "./text.js";
+import { DEFAULTS } from "./world.js";
 
 type Kind = keyof typeof data.conditions;
-const names: Record<Kind, string> = english
-  ? {
-      site: "The site’s world",
-      empty: "Nobody",
-      random: "Random networks",
-      past: "Fossils",
-      far: "Distant living networks",
-    }
-  : {
-      site: "Le monde du site",
-      empty: "Personne",
-      random: "Réseaux au hasard",
-      past: "Fossiles",
-      far: "Vivants venus de loin",
-    };
-const words = english
-  ? {
-      wins: "Duels won",
-      age: "Age of the opponent, in generations",
-      even: "evenly matched, 50%",
-      older: (g: string) => `Opponent ${g} generations older`,
-      from: (a: string, b: string) => `between ${a} and ${b}`,
-      condition: "Extra opponents",
-      average: "Average",
-      onAverage: (v: string) => `${v} on average`,
-      largest: "Largest",
-    }
-  : {
-      wins: "Duels gagnés",
-      age: "Âge de l’adversaire, en générations",
-      even: "à égalité, 50\u00a0%",
-      older: (g: string) => `Adversaire plus vieux de ${g} générations`,
-      from: (a: string, b: string) => `entre ${a} et ${b}`,
-      condition: "Adversaires ajoutés",
-      average: "Moyenne",
-      onAverage: (v: string) => `${v} en moyenne`,
-      largest: "Maximum",
-    };
-const points = (v: number, digits = 1) =>
-  t.percent(
-    v.toLocaleString(t.locale, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
+const COLORS: Record<Kind, string> = {
+  site: SOFT,
+  empty: SOFT,
+  random: SOFT,
+  past: PAST,
+  far: FAR,
+};
+
+// ------------------------------------------------------------ Le score d'un coup
+
+function payoff() {
+  const box = $("payoff"),
+    height = 220,
+    { svg, width } = sheet(box, height, t.payoff),
+    left = 40,
+    right = width - 14,
+    x = (a: number) => left + ((a + 180) / 360) * (right - left),
+    y = (v: number) => 92 - v * 72;
+  for (const v of [-1, 0, 1]) {
+    draw(svg, "line", {
+      x1: left,
+      x2: right,
+      y1: y(v),
+      y2: y(v),
+      stroke: v ? LINE : SOFT,
+    });
+    draw(
+      svg,
+      "text",
+      { x: left - 8, y: y(v) + 4, "text-anchor": "end", class: "tick" },
+      v ? signed(v, 0) : "0",
+    );
+  }
+  for (const a of [-180, -90, 0, 90, 180])
+    draw(
+      svg,
+      "text",
+      {
+        x: x(a),
+        y: 186,
+        "text-anchor": a === 180 ? "end" : a === -180 ? "start" : "middle",
+        class: "tick",
+      },
+      `${a < 0 ? "−" : ""}${Math.abs(a)}°`,
+    );
+  draw(
+    svg,
+    "text",
+    { x: (left + right) / 2, y: 212, "text-anchor": "middle" },
+    t.angle,
+  );
+  const d = Array.from({ length: 121 }, (_, i) => {
+    const a = -180 + i * 3;
+    return `${x(a).toFixed(1)},${y(Math.sin((a * Math.PI) / 180)).toFixed(1)}`;
+  }).join("L");
+  draw(svg, "path", {
+    d: `M${d}`,
+    fill: "none",
+    stroke: PAST,
+    "stroke-width": 2,
+  });
+  for (const a of [-90, 90])
+    draw(svg, "circle", {
+      cx: x(a),
+      cy: y(a / 90),
+      r: 4,
+      fill: PAST,
+      stroke: "#fff",
+      "stroke-width": 2,
+    });
+}
+
+// ------------------------------------------------------ Le tournoi entre générations
+
+/** `value(i, j)` : score de la génération i contre la génération j, de −1 à 1, ou null. */
+export function tournament(
+  id: string,
+  label: string,
+  value: (i: number, j: number) => number | null,
+) {
+  const box = $(id),
+    n = data.paths.first[0].length,
+    left = 46,
+    size = box.clientWidth - left,
+    cell = size / n,
+    { svg } = sheet(box, size + 44, label),
+    note = tip(box);
+  const squares = Array.from({ length: n * n }, (_, k) =>
+    draw(svg, "rect", {
+      x: left + (k % n) * cell,
+      y: size - (Math.floor(k / n) + 1) * cell,
+      width: cell - 0.75,
+      height: cell - 0.75,
+      fill: "#f7f8f9",
     }),
   );
-
-const INK = "#150f1f",
-  SOFT = "#5d556b",
-  LINE = "#cbc6d6",
-  BLUE = "#3237d6",
-  COLORS: Record<Kind, string> = {
-    site: SOFT,
-    empty: SOFT,
-    random: SOFT,
-    past: "#a3229b",
-    far: "#b86a00",
-  };
-
-type Attributes = Record<string, string | number>;
-function draw(
-  into: Element,
-  tag: string,
-  attributes: Attributes,
-  text?: string,
-) {
-  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, String(v));
-  if (text) e.textContent = text;
-  into.append(e);
-  return e;
-}
-/** Une figure à la taille de l'écran : le texte garde sa taille. */
-function sheet(box: HTMLElement, height: number, label: string) {
-  box.querySelector("svg")?.remove();
-  const width = box.clientWidth,
-    svg = draw(box, "svg", {
-      width,
-      height,
-      viewBox: `0 0 ${width} ${height}`,
-      role: "img",
-      "aria-label": label,
+  for (let i = 0; i < n; i += 5) {
+    const text = num(i * data.span);
+    draw(
+      svg,
+      "text",
+      {
+        x: left - 6,
+        y: size - (i + 0.5) * cell + 4,
+        "text-anchor": "end",
+        class: "tick",
+      },
+      text,
+    );
+    draw(
+      svg,
+      "text",
+      {
+        x: left + (i + 0.5) * cell,
+        y: size + 16,
+        "text-anchor": "middle",
+        class: "tick",
+      },
+      text,
+    );
+  }
+  draw(
+    svg,
+    "text",
+    { x: left + size / 2, y: size + 38, "text-anchor": "middle" },
+    t.faced,
+  );
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(),
+      x = e.clientX - r.left,
+      y = e.clientY - r.top,
+      j = Math.floor((x - left) / cell),
+      i = Math.floor((size - y) / cell),
+      v = i >= 0 && j >= 0 && i < n && j < n && i !== j ? value(i, j) : null;
+    if (v === null) return note.hide();
+    note.show(x, y, points(50 + 50 * v), [
+      t.cell(num(i * data.span), num(j * data.span), points(50 + 50 * v)),
+    ]);
+  });
+  svg.addEventListener("pointerleave", note.hide);
+  return () =>
+    squares.forEach((s, k) => {
+      const i = Math.floor(k / n),
+        v = i === k % n ? 0 : value(i, k % n);
+      s.setAttribute("fill", v === null ? "#f7f8f9" : balance(v, 0.2));
     });
-  box.prepend(svg);
-  return { svg, width };
 }
-function tip(box: HTMLElement) {
-  const p = box.querySelector<HTMLElement>(".tip")!;
-  return {
-    hide: () => (p.hidden = true),
-    show(x: number, y: number, title: string, lines: string[]) {
-      const b = document.createElement("strong");
-      b.textContent = title;
-      p.replaceChildren(
-        b,
-        ...lines.flatMap((l) => [document.createElement("br"), l]),
-      );
-      p.hidden = false;
-      p.style.left = `${Math.max(0, Math.min(box.clientWidth - p.offsetWidth, x + 14))}px`;
-      p.style.top = `${y + 14}px`;
+const average = (i: number, j: number): number =>
+  i < j ? -average(j, i) : data.matrix[(i * (i - 1)) / 2 + j] / 50 - 1;
+
+// ------------------------------------------------------------- Les deux paramètres
+
+function laws() {
+  const box = $("laws"),
+    reaches = [...new Set(data.laws.map((c) => c[0]))],
+    rates = [...new Set(data.laws.map((c) => c[1]))],
+    left = 92,
+    row = 46,
+    { svg, width } = sheet(
+      box,
+      rates.length * row + 46,
+      $("lawsTitle").textContent!,
+    ),
+    w = (width - left) / reaches.length,
+    note = tip(box);
+  for (const [r, k, v] of data.laws) {
+    const x = left + reaches.indexOf(r) * w,
+      y = (rates.length - 1 - rates.indexOf(k)) * row,
+      // Une seule teinte, du clair au foncé : plus c'est foncé, plus l'attaquant gagne.
+      mix = (a: number, b: number) => Math.round(a + (b - a) * v);
+    const square = draw(svg, "rect", {
+      x,
+      y,
+      width: w - 2,
+      height: row - 2,
+      fill: `rgb(${mix(238, 20)} ${mix(242, 52)} ${mix(249, 110)})`,
+    });
+    draw(
+      svg,
+      "text",
+      {
+        x: x + w / 2 - 1,
+        y: y + row / 2 + 4,
+        "text-anchor": "middle",
+        class: "value",
+        fill: v > 0.6 ? "#fff" : INK,
+        "pointer-events": "none",
+      },
+      num(v, 2),
+    );
+    square.addEventListener("pointermove", () =>
+      note.show(
+        x,
+        y + 20,
+        t.law(String(r), power(DEFAULTS.rate * k), num(v, 2)),
+      ),
+    );
+    square.addEventListener("pointerleave", note.hide);
+    if (r === DEFAULTS.reach && k === 1)
+      draw(svg, "rect", {
+        x: x - 1,
+        y: y - 1 + 1,
+        width: w,
+        height: row - 2,
+        fill: "none",
+        stroke: FAR,
+        "stroke-width": 2.5,
+      });
+  }
+  rates.forEach((k, i) =>
+    draw(
+      svg,
+      "text",
+      {
+        x: left - 8,
+        y: (rates.length - 1 - i) * row + row / 2 + 4,
+        "text-anchor": "end",
+        class: "tick",
+      },
+      power(DEFAULTS.rate * k),
+    ),
+  );
+  reaches.forEach((r, i) =>
+    draw(
+      svg,
+      "text",
+      {
+        x: left + (i + 0.5) * w,
+        y: rates.length * row + 16,
+        "text-anchor": "middle",
+        class: "tick",
+      },
+      String(r),
+    ),
+  );
+  draw(
+    svg,
+    "text",
+    {
+      x: left + (width - left) / 2,
+      y: rates.length * row + 40,
+      "text-anchor": "middle",
     },
-  };
+    t.reach,
+  );
 }
 
 // ----------------------------------------------- Les victoires selon l'âge
@@ -147,7 +296,7 @@ function ages() {
       points(v, 0),
     );
   }
-  draw(svg, "text", { x: left + 6, y: y(50) + 17, class: "tick" }, words.even);
+  draw(svg, "text", { x: left + 6, y: y(50) + 17, class: "tick" }, t.even);
   const every = width < 560 ? 7 : 3;
   for (let i = every === 7 ? 0 : 1; i < n; i += every)
     draw(
@@ -160,7 +309,7 @@ function ages() {
     svg,
     "text",
     { x: (left + right) / 2, y: height - 6, "text-anchor": "middle" },
-    words.age,
+    t.age,
   );
   const path = (v: number[]) => v.map((p, i) => `${x(i)},${y(p)}`).join("L");
   draw(svg, "path", {
@@ -168,14 +317,14 @@ function ages() {
       .map((p, i) => `${x(i)},${y(p[2])}`)
       .reverse()
       .join("L")}Z`,
-    fill: BLUE,
+    fill: PAST,
     opacity: 0.14,
   });
   draw(svg, "path", {
     d: `M${path(data.age.map((p) => p[0]))}`,
     fill: "none",
-    stroke: BLUE,
-    "stroke-width": 2.5,
+    stroke: PAST,
+    "stroke-width": 2,
     "stroke-linejoin": "round",
     "stroke-linecap": "round",
   });
@@ -189,8 +338,8 @@ function ages() {
     }),
     dot = draw(svg, "circle", {
       r: 5,
-      fill: BLUE,
-      stroke: "#eceaf2",
+      fill: PAST,
+      stroke: "#fff",
       "stroke-width": 2,
       visibility: "hidden",
     }),
@@ -204,8 +353,8 @@ function ages() {
     dot.setAttribute("cx", String(x(at)));
     dot.setAttribute("cy", String(y(data.age[at][0])));
     dot.setAttribute("visibility", "visible");
-    note.show(x(at), ty, words.older(num((at + 1) * data.span)), [
-      `${words.wins}${english ? ":" : " :"} ${full(data.age[at])}`,
+    note.show(x(at), ty, t.older(num((at + 1) * data.span)), [
+      `${t.wins}${t.colon} ${full(data.age[at])}`,
     ]);
   };
   const leave = () => {
@@ -277,7 +426,7 @@ function panel(id: keyof typeof PANELS) {
       svg,
       "text",
       { x: 0, y: cy - 15, class: "row" },
-      names[k],
+      t.names[k],
     ) as SVGTextElement;
     const size = name.getBBox();
     name.before(
@@ -286,7 +435,7 @@ function panel(id: keyof typeof PANELS) {
         y: size.y,
         width: size.width + 6,
         height: size.height,
-        fill: "#eceaf2",
+        fill: "#fff",
       }),
     );
     draw(svg, "line", {
@@ -302,7 +451,7 @@ function panel(id: keyof typeof PANELS) {
       cy,
       r: 6,
       fill: COLORS[k],
-      stroke: "#eceaf2",
+      stroke: "#fff",
       "stroke-width": 2,
     });
     const after = x(b) + 52 < width;
@@ -325,9 +474,7 @@ function panel(id: keyof typeof PANELS) {
       fill: "transparent",
     });
     hit.addEventListener("pointermove", () =>
-      note.show(x(v), cy, names[k], [
-        `${points(v)}, ${words.from(points(a), points(b))}`,
-      ]),
+      note.show(x(v), cy, t.names[k], [full(data.conditions[k][id])]),
     );
     hit.addEventListener("pointerleave", note.hide);
   });
@@ -391,7 +538,7 @@ function released() {
       svg,
       "text",
       { x: x(0) + 4, y: top, class: "value" },
-      `${names[k]}${english ? ":" : " :"} ${words.onAverage(points(mean, 0))}`,
+      `${t.names[k]}${t.colon} ${t.onAverage(points(mean, 0))}`,
     );
     for (const { v, dy } of dots) {
       const dot = draw(svg, "circle", {
@@ -402,7 +549,7 @@ function released() {
         opacity: 0.75,
       });
       dot.addEventListener("pointerenter", () =>
-        note.show(x(v), cy + dy, names[k], [points(v)]),
+        note.show(x(v), cy + dy, t.names[k], [points(v)]),
       );
       dot.addEventListener("pointerleave", note.hide);
     }
@@ -434,119 +581,55 @@ function table(into: string, head: string[], rows: string[][]) {
   $(into).replaceChildren(e);
 }
 const full = ([v, a, b]: number[]) =>
-  `${points(v)} (${words.from(points(a), points(b))})`;
+  `${points(v)} (${t.interval("95", points(a), points(b))})`;
 
 table(
   "agesTable",
-  [words.age, words.wins],
+  [t.age, t.wins],
   data.age.map((v, i) => [num((i + 1) * data.span), full(v)]),
 );
 const ids = Object.keys(PANELS) as (keyof typeof PANELS)[];
 table(
   "measuresTable",
-  [words.condition, ...ids.map((id) => $(`${id}Title`).textContent!)],
+  [t.condition, ...ids.map((id) => $(`${id}Title`).textContent!)],
   (Object.keys(data.conditions) as Kind[]).map((k) => [
-    names[k],
+    t.names[k],
     ...ids.map((id) => full(data.conditions[k][id])),
   ]),
 );
 
 table(
   "releasedTable",
-  [words.condition, words.average, words.largest],
+  [t.condition, t.average, t.largest],
   RELEASED.map((k) => [
-    names[k],
+    t.names[k],
     full(data.released[k].mean),
     points(Math.max(...data.released[k].peaks)),
   ]),
 );
 
-// -------------------------------------------------------------- Le bandeau
+table(
+  "plannedTable",
+  t.table,
+  data.planned.map(({ measure, against, gap, verdict }) => {
+    const score = measure === "exploitabilite",
+      f = (v: number) => signed(v, score ? 2 : 1);
+    return [
+      t.against[against as "site" | "far"],
+      t.measures[measure],
+      score ? f(gap[0]) : t.point(f(gap[0])),
+      `${f(gap[1])} ; ${f(gap[2])}`,
+      t.verdicts[verdict],
+    ];
+  }),
+);
 
-/** Un bandeau est trop étroit pour les lois du grand monde : un empire y prend tout. */
-const laws = { ...DEFAULTS, reach: 1, rate: DEFAULTS.rate * 8 };
-let strip: World | null = null;
-/** Une tranche du monde, avec le nom du site gravé dedans. */
-function banner() {
-  const link = $("banner"),
-    old = link.querySelector("canvas")!,
-    canvas = old.cloneNode() as HTMLCanvasElement,
-    cell = link.clientWidth < 700 ? 3 : 4,
-    w = Math.ceil(link.clientWidth / cell),
-    h = Math.ceil(link.clientHeight / cell),
-    wall = new Uint8Array(w * h),
-    margin = Math.round((link.clientWidth < 700 ? 20 : 32) / cell);
-  // Les lettres occupent presque toute la hauteur du bandeau, ou toute la largeur.
-  const probe = carve(
-      new Uint8Array(w * h),
-      w,
-      h,
-      ["METAMACHIA"],
-      margin,
-      5,
-      w - 2 * margin,
-    ),
-    wide = (w - 2 * margin) * Math.min(1, (h - 10) / probe);
-  carve(wall, w, h, ["METAMACHIA"], margin, 5, wide);
-  canvas.width = w;
-  canvas.height = h;
-  canvas.style.width = `${w * cell}px`;
-  canvas.style.height = `${h * cell}px`;
-  strip?.dispose();
-  old.replaceWith(canvas);
-  const world = createGpuWorld(
-    canvas,
-    w,
-    h,
-    wall,
-    (Math.random() * 2 ** 32) >>> 0,
-  );
-  strip = world;
-  if (!world) return;
-  link.classList.add("alive");
-  canvas.addEventListener("webglcontextlost", () => {
-    if (canvas.isConnected) link.classList.remove("alive");
-  });
-  for (let k = 0; k < 300; k++) world.step(laws);
-  world.draw(0);
-  if (calm) return;
-  let odd = false;
-  const frame = () => {
-    if (!canvas.isConnected) return;
-    requestAnimationFrame(frame);
-    odd = !odd;
-    if (odd || scrollY > link.clientHeight) return;
-    world.step(laws);
-    world.draw(0);
-  };
-  requestAnimationFrame(frame);
-}
-
-function figures() {
+/** Redessine tout à la largeur actuelle de la page. */
+export function figures() {
+  payoff();
+  tournament("matrix", $("matrixTitle").textContent!, average)();
   ages();
   ids.forEach(panel);
   released();
+  laws();
 }
-let wide = 0,
-  pending = 0;
-addEventListener("resize", () => {
-  clearTimeout(pending);
-  pending = window.setTimeout(() => {
-    if (innerWidth === wide) return;
-    wide = innerWidth;
-    figures();
-    start();
-  }, 200);
-});
-function start() {
-  try {
-    banner();
-  } catch (error) {
-    console.warn("Bandeau immobile.", error);
-  }
-}
-document.fonts.ready.then(() => {
-  wide = innerWidth;
-  figures();
-  start();
-});
