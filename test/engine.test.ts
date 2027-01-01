@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
 import { train } from "../src/attack.js";
+import { clean, decodeWar, encodeWar, halves, room } from "../src/war.js";
 import { census } from "../src/kin.js";
 import { champion, explain, match } from "../src/fossils.js";
 import {
@@ -229,4 +230,34 @@ test("une poche fermée ne fait pas partie du monde", () => {
   // Les bords se touchent : une bande murée ne coupe pas le monde en deux.
   for (let y = 0; y < h; y++) wall[y * w + 9] = 255;
   assert.equal(mainland(wall, w, h).length, w * h - 12 - h);
+});
+
+test("les deux camps d'une guerre sont égaux, et un prénom tient dans le sien", () => {
+  const w = 40,
+    h = 30,
+    wall = new Uint8Array(w * h);
+  for (let y = 18; y < h; y++) wall.fill(255, y * w, y * w + 14);
+  const living = mainland(wall, w, h);
+  for (const beside of [true, false]) {
+    const camps = halves(living, w, beside);
+    assert.ok(Math.abs(camps[0].length - camps[1].length) <= 1);
+    assert.equal(new Set(camps.flat()).size, living.length);
+    for (const cells of camps) {
+      const own = new Set(cells),
+        box = room(cells, w, h, 2);
+      assert.ok(box.h >= 5, `${box.h}`);
+      for (let y = box.y; y < box.y + box.h; y++)
+        for (let x = box.x; x < box.x + box.w; x++)
+          assert.ok(own.has(y * w + x));
+    }
+  }
+});
+
+test("un lien de guerre se relit, et refuse ce qui n'en est pas un", () => {
+  const names: [string, string] = ["Zoé & Cie", "Jean-Pierre"];
+  assert.deepEqual(decodeWar(`#${encodeWar(names)}`), names);
+  assert.equal(decodeWar("#guerre=L%C3%A9a"), null);
+  assert.equal(decodeWar("#guerre=%20%20&contre=Max"), null);
+  assert.equal(decodeWar(`#guerre=a&contre=${"b".repeat(500)}`), null);
+  assert.equal(clean("  Anne\u200b   Marie-Charlotte "), "Anne Marie-Cha");
 });

@@ -65,6 +65,17 @@ et à 12 un seul empire prend presque tout un petit monde. C'est aussi pourquoi 
 cases sont plus fines sur téléphone. Les mutations, elles, décident surtout de sa
 diversité et de sa résistance (`study/RAPPORT.md`).
 
+## La guerre des prénoms
+
+`src/war.ts`. Le monde du premier jour est coupé en deux moitiés égales, un prénom est écrit
+dans chacune, et le titre leur laisse la place. Tous les réseaux sont tirés au hasard : seul
+le hasard départage les camps, et la même paire de prénoms donne chaque fois une autre
+guerre. Elle s'arrête à 1 800 générations, trente secondes. Le lien ne contient que les deux
+prénoms, après le `#` : ils ne sont pas envoyés au serveur.
+
+Une première idée, un réseau par prénom ou par lettre, a été écartée par la mesure : sur 72
+essais, il n'en restait presque jamais rien après une seconde.
+
 ## Les familles
 
 Le bouton « Familles » (`src/kin.ts`) colore chaque case selon la case du premier jour dont

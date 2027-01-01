@@ -45,6 +45,12 @@ export const DEFAULTS: Params = {
  */
 export const SOWN = 100000;
 
+/**
+ * Les quatre lignées d'une guerre de prénoms : le sol puis les lettres du premier camp,
+ * le sol puis les lettres du second. Les réveils s'arrêtent à la lignée 2000.
+ */
+export const CAMPS = 2041;
+
 /** Un monde entier, copié pour être replanté dans un écran d'une autre taille. */
 export type Saved = {
   w: number;
@@ -65,6 +71,8 @@ export interface World {
   readonly time: number;
   reset(seed: number, spread?: number): void;
   step(p: Params): void;
+  /** Change les murs. Les cases qu'ils recouvrent ou découvrent gardent leur réseau. */
+  rewall(wall: Uint8Array): void;
   save(): Saved;
   /** Reprend un monde de mêmes dimensions, voir `replant`. */
   load(saved: Saved): void;
@@ -80,8 +88,8 @@ export interface World {
   ): void;
   /** Par case : coup moyen x, coup moyen y, conquête récente, lignée. */
   states(): Float32Array;
-  /** Compte les cases d'une lignée. La réponse peut arriver quelques images plus tard. */
-  count(tag: number, done: (cells: number) => void): void;
+  /** Compte les cases d'une lignée, ou de plusieurs à la suite. La réponse peut arriver quelques images plus tard. */
+  count(tag: number, done: (cells: number) => void, upTo?: number): void;
   /**
    * Par case, le numéro de sa famille : celui de la case du premier jour dont elle descend,
    * plus un. Un réseau semé ensuite fonde la sienne, numérotée SOWN + lignée. La réponse peut tarder comme `count`.
@@ -89,9 +97,9 @@ export interface World {
   families(done: (ids: Float32Array) => void): void;
   /**
    * Affiche le monde, en mettant en avant une lignée (0 : aucune), ou en donnant à chaque
-   * famille sa couleur.
+   * famille sa couleur. `camps` colore une guerre de prénoms, voir `campColor`.
    */
-  draw(tag: number, families?: boolean): void;
+  draw(tag: number, families?: boolean, camps?: number): void;
   dispose(): void;
 }
 
@@ -158,7 +166,12 @@ export function createCpuWorld(
   h: number,
   wall: Uint8Array,
   seed: number,
-  paint?: (states: Float32Array, tag: number, families?: Float32Array) => void,
+  paint?: (
+    states: Float32Array,
+    tag: number,
+    families?: Float32Array,
+    camps?: number,
+  ) => void,
 ): World {
   const n = w * h;
   let g = new Float32Array(n * STRIDE),
@@ -187,6 +200,9 @@ export function createCpuWorld(
       return time;
     },
     reset,
+    rewall(next) {
+      wall = next;
+    },
     step(p) {
       g2.set(g);
       s2.set(s);
@@ -278,14 +294,15 @@ export function createCpuWorld(
       }
     },
     states: () => s.slice(),
-    count(tag, done) {
+    count(tag, done, upTo = tag) {
       let cells = 0;
       for (let i = 0; i < n; i++)
-        if (!wall[i] && Math.round(s[i * 4 + 3]) === tag) cells++;
+        if (!wall[i] && s[i * 4 + 3] >= tag && s[i * 4 + 3] <= upTo) cells++;
       done(cells);
     },
     families: (done) => done(f.slice()),
-    draw: (tag, families) => paint?.(s, tag, families ? f : undefined),
+    draw: (tag, families, camps) =>
+      paint?.(s, tag, families ? f : undefined, camps),
     dispose() {},
   };
 }

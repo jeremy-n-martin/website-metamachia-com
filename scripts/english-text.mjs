@@ -27,8 +27,6 @@ export const EN = {
   "Des milliers de": "Thousands of",
   "réseaux de neurones se font la guerre sous vos yeux. Deviennent-ils meilleurs, ou tournent-ils en rond\u00a0?":
     "neural networks are at war before your eyes. Are they getting better, or going round in circles?",
-  "Chaque carré est un réseau de neurones. Sa couleur montre comment il joue. Vaincu, il est remplacé par le meilleur de ses voisins.":
-    "Each square is a neural network. Its colour shows how it plays. Once beaten, it is replaced by the best of its neighbours.",
   "Réveiller un ancêtre": "Wake an ancestor",
   "Retour au duel": "Back to the duel",
   "Choisissez l’époque à réveiller, par génération.":
@@ -43,7 +41,6 @@ export const EN = {
   "Le passé contre le présent": "The past against the present",
   "Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres. Alors, toutes les quelques secondes, ce site met de côté 64\u00a0réseaux intacts et fait jouer toutes les époques les unes contre les autres.":
     "Beating your neighbour does not prove you are better than your ancestors. So every few seconds this site sets 64\u00a0networks aside, untouched, and plays every era against every other.",
-  "Verdict à la 24e époque.": "Verdict at era 24.",
   Progrès: "Progress",
   "Le récent bat l’ancien.": "Newer beats older.",
   "Hauts et bas": "Ups and downs",
@@ -73,14 +70,6 @@ export const EN = {
   "gagne 2 fois sur 3": "wins 2 out of 3",
   "Voir les chiffres": "See the figures",
   "Prenez la place d’un réseau": "Take a network’s place",
-  "Un duel dure huit manches. À chaque manche, les deux adversaires choisissent en même temps une direction sur le cercle.":
-    "A duel lasts eight rounds. In each round, both opponents choose a direction on the ring at the same time.",
-  "Un coup bat ceux qui le suivent dans le sens des aiguilles d’une montre":
-    "A move beats those that follow it clockwise",
-  ", sur un demi-tour. L’idéal est de tomber un quart de tour avant l’autre.":
-    ", over half a turn. The ideal is to land a quarter turn ahead of the other.",
-  "Il n’existe donc pas de meilleur coup. Il faut lire l’adversaire, et ne pas se laisser lire. Les couleurs sont celles du monde\u00a0: chaque case a la couleur des coups qu’elle joue.":
-    "So there is no best move. You have to read your opponent, and not let yourself be read. The colours are those of the world: each square has the colour of the moves it plays.",
   "Le cercle des coups. Glissez pour viser, relâchez pour jouer. Au clavier, visez avec les flèches, comme sur un cadran d’horloge, puis Entrée.":
     "The ring of moves. Drag to aim, release to play. On a keyboard, aim with the arrow keys, as on a clock face, then press Enter.",
   "Les 52 poids de votre adversaire": "The 52 weights of your opponent",
@@ -167,8 +156,6 @@ export const EN = {
   "Retour au monde": "Back to the world",
   "Faut-il garder ses ancêtres comme adversaires\u00a0?":
     "Should you keep your ancestors as opponents?",
-  "Oui. Un monde qui affronte aussi ses fossiles, des ancêtres gardés intacts, oublie moins et se laisse moins piéger. Mais ce n’est pas grâce au passé\u00a0: des vivants venus de loin font aussi bien.":
-    "Yes. A world that also faces its fossils, ancestors kept intact, forgets less and is harder to exploit. But the past is not the reason: living opponents from far away do just as well.",
   "Une IA qui ne joue que contre elle-même peut apprendre à battre sa version d’hier et oublier comment battre celle d’avant-hier. AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, gardait donc ses anciennes versions parmi ses adversaires. Nous avons essayé l’idée sur les petits réseaux de ce site, dans 168\u00a0mondes simulés.":
     "An AI that only plays itself can learn to beat yesterday’s version and forget how to beat the one from the day before. So AlphaStar, DeepMind’s StarCraft\u00a0II AI, kept its former versions among its opponents. We tried the idea on this site’s small networks, in 168\u00a0simulated worlds.",
   "Bon contre hier, moins bon contre avant-hier":
@@ -208,8 +195,6 @@ export const EN = {
   "Le plan, écrit d’avance": "The plan, written in advance (in French)",
   "Le rapport complet": "The full report (in French)",
   "Le programme et les résultats": "The program and the results",
-  "La ligue d’AlphaStar, Vinyals et al., 2019":
-    "AlphaStar’s league, Vinyals et al., 2019",
   "Étude menée par Claude, l’IA d’Anthropic, pour Metamachia.":
     "Study carried out by Claude, Anthropic’s AI, for Metamachia.",
   "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond\u00a0: contre des ancêtres vieux de quelques milliers de générations, il n’en reste presque rien. Il fond aussi dans deux autres séries de mondes, plus lentement dans l’une.":
@@ -234,10 +219,7 @@ export const EN = {
     "An ancestor plays with what it knew. An attacker is made on purpose, against today’s inhabitants. Your browser tries 24\u00a0variants of a network, moves towards the best ones, and does it again 150\u00a0times. Meanwhile, the world stands still.",
   "Entraîner un attaquant": "Train an attacker",
   "Le lâcher dans ce monde": "Release it into this world",
-  "Il existe une parade. Dans": "There is a defence. In",
   "notre étude": "our study",
-  ", un monde résiste bien mieux quand un rival sur quatre vient de loin, au lieu d’être un voisin. Il faut qu’il ait grandi ainsi\u00a0: dans nos essais, changer la loi au dernier moment aide peu. Le hasard compte aussi\u00a0: lâchez plusieurs attaquants avant de juger.":
-    ", a world resists much better when one rival in four comes from far away instead of being a neighbour. It has to grow up that way: in our trials, changing the law at the last moment helped little. Luck matters too: release several attackers before you judge.",
   "Recommencer avec des rivaux venus de loin":
     "Start again with rivals from far away",
   "Duels gagnés pendant l’entraînement": "Duels won during training",
@@ -247,16 +229,41 @@ export const EN = {
   "Plus grande part du monde prise par vos attaquants":
     "Largest share of the world taken by your attackers",
   "en lâcher un dans votre propre monde": "release one into your own world",
-  "Un duel est un pierre-feuille-ciseaux sur un cercle, en huit manches\u00a0: aucun coup n’est le meilleur.":
-    "A duel is rock–paper–scissors on a ring, over eight rounds: no move is best.",
-  "Essayez-le": "Try it",
   Fermer: "Close",
-  "Et les ancêtres qu’on réveille\u00a0? Gagner ses duels aide à gagner du terrain, mais ne suffit pas. Dans nos mondes simulés, six fois sur dix, le meilleur réseau d’une époque s’éteint en moins de 480\u00a0générations. Environ une fois sur huit, il reprend un dixième du monde.":
-    "What about the ancestors you wake? Winning duels helps win ground, but it is not enough. In our simulated worlds, the best network of an era dies out within 480\u00a0generations six times out of ten. About one time in eight, it takes back a tenth of the world.",
   "Faut-il que le monde ait grandi ainsi\u00a0? Oui. Dans des mondes plus petits, de la taille d’un écran, un attaquant prend 58\u00a0% des cases en moyenne. Si les vivants lointains n’arrivent qu’au moment de l’attaque, il en prend encore 55\u00a0%. Si le monde a grandi avec eux, 18\u00a0%.":
     "Does the world have to grow up that way? Yes. In smaller worlds, the size of a screen, an attacker takes 58% of the squares on average. If the distant living networks only arrive when the attack begins, it still takes 55%. If the world grew up with them, 18%.",
   Familles: "Families",
   "Voir les familles": "See the families",
   "Au premier jour, chaque case fonde une famille. Quatre secondes plus tard, il en reste une cinquantaine. Au bout d’une minute, moins de dix. Au bout de cinq, une fois sur deux, toutes les cases descendent d’une seule. Elles ne se ressemblent pas pour autant\u00a0: les copies ont changé, et la guerre continue.":
     "On the first day, every square founds a family. Four seconds later, about fifty are left. After one minute, fewer than ten. After five, half the time, every square descends from a single one. That does not make them alike: the copies have changed, and the war goes on.",
+  "Chaque carré est un réseau de neurones. Tous jouent à une sorte de pierre-feuille-ciseaux, et la couleur montre leurs coups. Vaincu, un carré devient la copie du meilleur de ses voisins.":
+    "Each square is a neural network. They all play a kind of rock–paper–scissors, and the colour shows their moves. Once beaten, a square becomes a copy of its best neighbour.",
+  "Votre prénom": "Your name",
+  Contre: "Against",
+  "Que la guerre commence": "Start the war",
+  Annuler: "Cancel",
+  Revanche: "Rematch",
+  Envoyer: "Send",
+  Image: "Picture",
+  Quitter: "Leave",
+  "Guerre de prénoms": "War of names",
+  "Jouer contre un réseau": "Play against a network",
+  "À chaque manche, vous choisissez tous deux une direction, en même temps.":
+    "In each round, you both choose a direction, at the same time.",
+  "Placez-vous avant lui, dans le sens des aiguilles d’une montre.":
+    "Place yourself before it, going clockwise.",
+  "Un quart de tour avant, vous marquez 1\u00a0point. Un quart de tour après, c’est lui.":
+    "A quarter turn before, you score 1\u00a0point. A quarter turn after, it does.",
+  "Aucun coup n’est le meilleur\u00a0: il faut lire l’adversaire, et ne pas se laisser lire. Après quelques coups, un second réseau essaiera de prévoir les vôtres.":
+    "No move is best: you have to read your opponent, and not let it read you. After a few moves, a second network will try to predict yours.",
+  "Verdict dans une minute et demie.": "Verdict in a minute and a half.",
+  "Il existe une parade\u00a0: grandir en affrontant aussi des rivaux venus de loin, comme dans":
+    "There is a defence: growing up against rivals from far away too, as in",
+  ". Lâchez plusieurs attaquants avant de juger.":
+    ". Release several attackers before you judge.",
+  "Oui, mais rien ne montre que leur âge compte. Un monde qui affronte aussi ses ancêtres oublie moins et se laisse moins piéger. Des vivants venus de loin font aussi bien\u00a0: ce qui aide ici, c’est d’affronter autre chose que ses voisins.":
+    "Yes, but nothing shows that their age matters. A world that also faces its ancestors forgets less and is harder to trap. Living networks from far away do just as well: what helps here is facing something other than your neighbours.",
+  "Gagner ses duels ne suffit pas": "Winning duels is not enough",
+  "Gagner ses duels aide à gagner du terrain, sans le garantir. Six fois sur dix, le meilleur réseau d’une époque, réveillé plus tard, s’éteint en moins de 480\u00a0générations. Environ une fois sur huit, il reprend un dixième du monde.":
+    "Winning duels helps to win ground, without guaranteeing it. Six times out of ten, the best network of an era, woken later, dies out within 480\u00a0generations. About one time in eight, it takes back a tenth of the world.",
 };

@@ -40,22 +40,23 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=9bff0596ca7a" />
-    <link rel="modulepreload" href="assets/js/attack.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/siege.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/kin.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/charts.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/double.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/doubles.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/duel.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/fossils.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/lettering.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/palette.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/play.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/text.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/world-gpu.js?v=a9c65f273ea0" />
-    <link rel="modulepreload" href="assets/js/world.js?v=a9c65f273ea0" />
-    <script type="module" src="assets/js/main.js?v=a9c65f273ea0"></script>
+    <link rel="stylesheet" href="assets/site.css?v=651162a8fa8d" />
+    <link rel="modulepreload" href="assets/js/attack.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/siege.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/kin.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/charts.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/double.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/doubles.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/duel.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/fossils.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/lettering.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/palette.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/play.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/text.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/world-gpu.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/war.js?v=8ab6926fdf74" />
+    <link rel="modulepreload" href="assets/js/world.js?v=8ab6926fdf74" />
+    <script type="module" src="assets/js/main.js?v=8ab6926fdf74"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -73,8 +74,9 @@
         </p>
         <div class="now">
           <p id="hint">
-            Chaque carré est un réseau de neurones. Sa couleur montre comment il
-            joue. Vaincu, il est remplacé par le meilleur de ses voisins.
+            Chaque carré est un réseau de neurones. Tous jouent à une sorte de
+            pierre-feuille-ciseaux, et la couleur montre leurs coups. Vaincu, un
+            carré devient la copie du meilleur de ses voisins.
           </p>
           <div id="trial" hidden>
             <p class="share">
@@ -102,8 +104,58 @@
               aria-hidden="true"
             ></canvas>
           </div>
-          <div class="acts">
+          <div id="war" hidden>
+            <form id="warForm" hidden>
+              <div class="names">
+                <label
+                  >Votre prénom<input
+                    id="first"
+                    type="text"
+                    maxlength="14"
+                    autocomplete="off"
+                /></label>
+                <label
+                  >Contre<input
+                    id="second"
+                    type="text"
+                    maxlength="14"
+                    autocomplete="off"
+                /></label>
+              </div>
+              <div class="acts">
+                <button class="go" type="submit">Que la guerre commence</button>
+                <button id="warCancel" class="plain" type="button">
+                  Annuler
+                </button>
+              </div>
+            </form>
+            <div id="warLive" hidden>
+              <div class="versus">
+                <p><strong id="warA"></strong><span id="nameA"></span></p>
+                <p><strong id="warB"></strong><span id="nameB"></span></p>
+              </div>
+              <canvas
+                id="front"
+                class="spark"
+                width="640"
+                height="88"
+                aria-hidden="true"
+              ></canvas>
+              <p id="warText"></p>
+              <p class="unseen" id="sent" aria-live="polite"></p>
+              <div class="acts">
+                <button id="rematch2" type="button">Revanche</button>
+                <button id="sendWar" type="button">Envoyer</button>
+                <button id="keepWar" type="button">Image</button>
+                <button id="warQuit" class="plain" type="button">
+                  Quitter
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="acts" id="acts">
             <button id="wake" type="button">Réveiller un ancêtre</button>
+            <button id="toWar" type="button">Guerre de prénoms</button>
             <button id="toDuel" type="button" hidden>Retour au duel</button>
           </div>
         </div>
@@ -124,14 +176,17 @@
         ></div>
       </div>
       <div class="guide">
-        <a class="verdict" id="verdict" href="#tournoi"
-          ><span
-            >Deviennent-ils meilleurs ? Verdict dans une minute et demie</span
-          >&nbsp;↓</a
-        >
+        <div class="links">
+          <a href="#duel" id="toPlay">Jouer contre un réseau</a>
+          <a href="#attaque" id="toAttack">Attaquer ce monde</a>
+          <a class="verdict" id="verdict" href="#tournoi"
+            ><span
+              >Deviennent-ils meilleurs ? Verdict dans une minute et demie</span
+            >&nbsp;↓</a
+          >
+        </div>
         <div class="tools">
           <a id="lang" href="en/" hreflang="en" lang="en">English</a>
-          <a href="#attaque" id="toAttack">Attaquer ce monde</a>
           <button id="families" type="button" aria-pressed="false">
             Familles
           </button>
@@ -183,200 +238,23 @@
     </div>
 
     <main>
-      <section class="trialof" id="tournoi" tabindex="-1">
-        <div class="text">
-          <h2>Le passé contre le présent</h2>
-          <p>
-            Un duel est un pierre-feuille-ciseaux sur un cercle, en huit
-            manches&nbsp;: aucun coup n’est le meilleur.
-            <a href="#duel" id="toTry">Essayez-le</a>
-          </p>
-          <p>
-            Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres.
-            Alors, toutes les quelques secondes, ce site met de côté
-            64&nbsp;réseaux intacts et fait jouer toutes les époques les unes
-            contre les autres.
-          </p>
-          <p class="result" id="result">Verdict à la 24e époque.</p>
-          <div class="split" id="split" hidden>
-            <div class="split-bar" aria-hidden="true">
-              <i id="progressBar" class="progress"></i
-              ><i id="moodsBar" class="moods"></i
-              ><i id="cyclesBar" class="cycles"></i>
-            </div>
-            <dl>
-              <div>
-                <dt>
-                  <b class="key progress"></b>Progrès
-                  <strong id="progressOut"></strong>
-                </dt>
-                <dd>Le récent bat l’ancien.</dd>
-              </div>
-              <div>
-                <dt>
-                  <b class="key moods"></b>Hauts et bas
-                  <strong id="moodsOut"></strong>
-                </dt>
-                <dd>
-                  Certaines époques sont plus fortes, sans rapport avec le
-                  temps.
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <b class="key cycles"></b>Manège
-                  <strong id="cyclesOut"></strong>
-                </dt>
-                <dd>A bat B, B bat C, et C bat A. Personne n’avance.</dd>
-              </div>
-            </dl>
-            <p class="note">
-              Ces trois parts se partagent un petit écart&nbsp;: deux époques
-              sont le plus souvent presque à égalité.
-            </p>
-          </div>
-          <div class="models">
-            <figure>
-              <canvas
-                id="modelUp"
-                width="240"
-                height="240"
-                role="img"
-                aria-label="Deux triangles : le récent gagne toujours contre l’ancien."
-              ></canvas>
-              <figcaption>Un progrès parfait</figcaption>
-            </figure>
-            <figure>
-              <canvas
-                id="modelTurn"
-                width="240"
-                height="240"
-                role="img"
-                aria-label="Des bandes diagonales : victoires et défaites alternent avec le temps."
-              ></canvas>
-              <figcaption>Un manège parfait</figcaption>
-            </figure>
-          </div>
-          <details class="method">
-            <summary>Comment c’est mesuré</summary>
-            <p>
-              À chaque époque, 64&nbsp;réseaux tirés au hasard sont mis de côté,
-              en deux équipes de 32. Chaque équipe joue son propre tournoi. On
-              ne garde que ce que les deux tournois ont en commun, pour que la
-              chance du tirage ne passe pas pour un manège.
-            </p>
-            <p>
-              L’ancêtre réveillé est celui des&nbsp;64 qui bat le mieux le monde
-              actuel. Sa part de victoires est mesurée contre d’autres réseaux
-              que ceux qui ont servi à le choisir.
-            </p>
-            <p>
-              Le verdict attend la 24e&nbsp;époque. Il reste provisoire&nbsp;:
-              sur un même monde, deux tirages de 64&nbsp;réseaux donnent alors
-              la même réponse environ deux fois sur trois. Ensuite, le site
-              garde une époque sur deux et espace les suivantes. Un trait dans
-              le tableau marque un changement de lois.
-            </p>
-          </details>
-        </div>
-        <figure class="matrix">
-          <p class="axis-y">Génération qui combat</p>
-          <div class="plot">
-            <canvas
-              id="matrix"
-              width="1080"
-              height="1032"
-              role="img"
-              aria-label="Tableau des époques. Les mêmes chiffres sont dans la table ci-dessous."
-            ></canvas>
-            <p id="tip" class="tip" hidden></p>
-          </div>
-          <p class="axis-x">Génération affrontée</p>
-          <div class="scale">
-            <span>perd 2 fois sur 3</span><i></i><span>gagne 2 fois sur 3</span>
-          </div>
-          <details class="numbers">
-            <summary>Voir les chiffres</summary>
-            <div id="table"></div>
-          </details>
-        </figure>
-      </section>
-
-      <section class="assault" id="attaque" tabindex="-1">
-        <div class="text">
-          <h2>Attaquez ce monde</h2>
-          <p>
-            Un ancêtre joue avec ce qu’il savait. Un attaquant, lui, est
-            fabriqué exprès contre les habitants d’aujourd’hui. Votre navigateur
-            essaie 24&nbsp;variantes d’un réseau, se rapproche des meilleures,
-            et recommence 150&nbsp;fois. Pendant ce temps, le monde s’arrête.
-          </p>
-          <div class="buttons">
-            <button id="train" type="button">Entraîner un attaquant</button>
-            <button id="assault" class="go" type="button" hidden>
-              Le lâcher dans ce monde
-            </button>
-          </div>
-        </div>
-        <div class="siege">
-          <div>
-            <p class="axis">Duels gagnés pendant l’entraînement</p>
-            <canvas
-              id="climb"
-              width="1080"
-              height="440"
-              role="img"
-              aria-label="Courbe des victoires de l’attaquant pendant son entraînement"
-            ></canvas>
-            <div class="brain">
-              <canvas
-                id="siegeBrain"
-                width="208"
-                height="64"
-                role="img"
-                aria-label="Les 52 poids de l’attaquant"
-              ></canvas>
-              <p id="siegeText"></p>
-            </div>
-          </div>
-          <p class="unseen" id="siegeNews" aria-live="polite"></p>
-          <h3 id="siegesTitle" hidden>
-            Plus grande part du monde prise par vos attaquants
-          </h3>
-          <ul class="sieges" id="sieges"></ul>
-        </div>
-        <div class="text parade">
-          <p>
-            Il existe une parade. Dans <a href="etude/">notre étude</a>, un
-            monde résiste bien mieux quand un rival sur quatre vient de loin, au
-            lieu d’être un voisin. Il faut qu’il ait grandi ainsi&nbsp;: dans
-            nos essais, changer la loi au dernier moment aide peu. Le hasard
-            compte aussi&nbsp;: lâchez plusieurs attaquants avant de juger.
-          </p>
-          <div class="buttons">
-            <button id="reopen" type="button">
-              Recommencer avec des rivaux venus de loin
-            </button>
-          </div>
-        </div>
-      </section>
-
       <section class="arena" id="duel" tabindex="-1">
         <div class="text">
           <h2>Prenez la place d’un réseau</h2>
           <p>
-            Un duel dure huit manches. À chaque manche, les deux adversaires
-            choisissent en même temps une direction sur le cercle.
+            À chaque manche, vous choisissez tous deux une direction, en même
+            temps.
             <strong
-              >Un coup bat ceux qui le suivent dans le sens des aiguilles d’une
-              montre</strong
-            >, sur un demi-tour. L’idéal est de tomber un quart de tour avant
-            l’autre.
+              >Placez-vous avant lui, dans le sens des aiguilles d’une
+              montre.</strong
+            >
+            Un quart de tour avant, vous marquez 1&nbsp;point. Un quart de tour
+            après, c’est lui.
           </p>
           <p>
-            Il n’existe donc pas de meilleur coup. Il faut lire l’adversaire, et
-            ne pas se laisser lire. Les couleurs sont celles du monde&nbsp;:
-            chaque case a la couleur des coups qu’elle joue.
+            Aucun coup n’est le meilleur&nbsp;: il faut lire l’adversaire, et ne
+            pas se laisser lire. Après quelques coups, un second réseau essaiera
+            de prévoir les vôtres.
           </p>
         </div>
         <div class="side">
@@ -458,6 +336,177 @@
           <button id="forget" class="plain" type="button">
             Effacer ce qu’il a appris
           </button>
+        </div>
+      </section>
+
+      <section class="trialof" id="tournoi" tabindex="-1">
+        <div class="text">
+          <h2>Le passé contre le présent</h2>
+          <p>
+            Battre son voisin ne prouve pas qu’on est meilleur que ses ancêtres.
+            Alors, toutes les quelques secondes, ce site met de côté
+            64&nbsp;réseaux intacts et fait jouer toutes les époques les unes
+            contre les autres.
+          </p>
+          <p class="result" id="result">Verdict dans une minute et demie.</p>
+          <div class="models">
+            <figure>
+              <canvas
+                id="modelUp"
+                width="240"
+                height="240"
+                role="img"
+                aria-label="Deux triangles : le récent gagne toujours contre l’ancien."
+              ></canvas>
+              <figcaption>Un progrès parfait</figcaption>
+            </figure>
+            <figure>
+              <canvas
+                id="modelTurn"
+                width="240"
+                height="240"
+                role="img"
+                aria-label="Des bandes diagonales : victoires et défaites alternent avec le temps."
+              ></canvas>
+              <figcaption>Un manège parfait</figcaption>
+            </figure>
+          </div>
+          <details class="method">
+            <summary>Comment c’est mesuré</summary>
+            <div class="split" id="split" hidden>
+              <div class="split-bar" aria-hidden="true">
+                <i id="progressBar" class="progress"></i
+                ><i id="moodsBar" class="moods"></i
+                ><i id="cyclesBar" class="cycles"></i>
+              </div>
+              <dl>
+                <div>
+                  <dt>
+                    <b class="key progress"></b>Progrès
+                    <strong id="progressOut"></strong>
+                  </dt>
+                  <dd>Le récent bat l’ancien.</dd>
+                </div>
+                <div>
+                  <dt>
+                    <b class="key moods"></b>Hauts et bas
+                    <strong id="moodsOut"></strong>
+                  </dt>
+                  <dd>
+                    Certaines époques sont plus fortes, sans rapport avec le
+                    temps.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <b class="key cycles"></b>Manège
+                    <strong id="cyclesOut"></strong>
+                  </dt>
+                  <dd>A bat B, B bat C, et C bat A. Personne n’avance.</dd>
+                </div>
+              </dl>
+              <p class="note">
+                Ces trois parts se partagent un petit écart&nbsp;: deux époques
+                sont le plus souvent presque à égalité.
+              </p>
+            </div>
+            <p>
+              À chaque époque, 64&nbsp;réseaux tirés au hasard sont mis de côté,
+              en deux équipes de 32. Chaque équipe joue son propre tournoi. On
+              ne garde que ce que les deux tournois ont en commun, pour que la
+              chance du tirage ne passe pas pour un manège.
+            </p>
+            <p>
+              L’ancêtre réveillé est celui des&nbsp;64 qui bat le mieux le monde
+              actuel. Sa part de victoires est mesurée contre d’autres réseaux
+              que ceux qui ont servi à le choisir.
+            </p>
+            <p>
+              Le verdict attend la 24e&nbsp;époque. Il reste provisoire&nbsp;:
+              sur un même monde, deux tirages de 64&nbsp;réseaux donnent alors
+              la même réponse environ deux fois sur trois. Ensuite, le site
+              garde une époque sur deux et espace les suivantes. Un trait dans
+              le tableau marque un changement de lois.
+            </p>
+          </details>
+        </div>
+        <figure class="matrix" hidden>
+          <p class="axis-y">Génération qui combat</p>
+          <div class="plot">
+            <canvas
+              id="matrix"
+              width="1080"
+              height="1032"
+              role="img"
+              aria-label="Tableau des époques. Les mêmes chiffres sont dans la table ci-dessous."
+            ></canvas>
+            <p id="tip" class="tip" hidden></p>
+          </div>
+          <p class="axis-x">Génération affrontée</p>
+          <div class="scale">
+            <span>perd 2 fois sur 3</span><i></i><span>gagne 2 fois sur 3</span>
+          </div>
+          <details class="numbers">
+            <summary>Voir les chiffres</summary>
+            <div id="table"></div>
+          </details>
+        </figure>
+      </section>
+
+      <section class="assault" id="attaque" tabindex="-1">
+        <div class="text">
+          <h2>Attaquez ce monde</h2>
+          <p>
+            Un ancêtre joue avec ce qu’il savait. Un attaquant, lui, est
+            fabriqué exprès contre les habitants d’aujourd’hui. Votre navigateur
+            essaie 24&nbsp;variantes d’un réseau, se rapproche des meilleures,
+            et recommence 150&nbsp;fois. Pendant ce temps, le monde s’arrête.
+          </p>
+          <div class="buttons">
+            <button id="train" type="button">Entraîner un attaquant</button>
+            <button id="assault" class="go" type="button" hidden>
+              Le lâcher dans ce monde
+            </button>
+          </div>
+        </div>
+        <div class="siege">
+          <div>
+            <p class="axis">Duels gagnés pendant l’entraînement</p>
+            <canvas
+              id="climb"
+              width="1080"
+              height="440"
+              role="img"
+              aria-label="Courbe des victoires de l’attaquant pendant son entraînement"
+            ></canvas>
+            <div class="brain">
+              <canvas
+                id="siegeBrain"
+                width="208"
+                height="64"
+                role="img"
+                aria-label="Les 52 poids de l’attaquant"
+              ></canvas>
+              <p id="siegeText"></p>
+            </div>
+          </div>
+          <p class="unseen" id="siegeNews" aria-live="polite"></p>
+          <h3 id="siegesTitle" hidden>
+            Plus grande part du monde prise par vos attaquants
+          </h3>
+          <ul class="sieges" id="sieges"></ul>
+        </div>
+        <div class="text parade">
+          <p>
+            Il existe une parade&nbsp;: grandir en affrontant aussi des rivaux
+            venus de loin, comme dans <a href="etude/">notre étude</a>. Lâchez
+            plusieurs attaquants avant de juger.
+          </p>
+          <div class="buttons">
+            <button id="reopen" type="button">
+              Recommencer avec des rivaux venus de loin
+            </button>
+          </div>
         </div>
       </section>
 
@@ -563,67 +612,18 @@
               StarCraft&nbsp;II, s’entraînait contre toute une ligue où ses
               anciennes versions restaient en jeu.
             </p>
+          </div>
+          <div>
             <p>
               Et ici&nbsp;? Dans 24&nbsp;mondes simulés par réglage, affronter
               aussi ses ancêtres aide à moins oublier. Mais des vivants venus de
               loin font aussi bien. <a href="etude/">Lire l’étude</a>
             </p>
             <p>
-              Et les ancêtres qu’on réveille&nbsp;? Gagner ses duels aide à
-              gagner du terrain, mais ne suffit pas. Dans nos mondes simulés,
-              six fois sur dix, le meilleur réseau d’une époque s’éteint en
-              moins de 480&nbsp;générations. Environ une fois sur huit, il
-              reprend un dixième du monde.
-            </p>
-            <p>
               C’est une expérience miniature, pas une preuve. Le résultat change
               d’un monde à l’autre, et c’est pour cela qu’il y a un bouton
               «&nbsp;Nouveau monde&nbsp;».
             </p>
-          </div>
-          <div class="refs">
-            <h3>À lire</h3>
-            <ul>
-              <li>
-                <a href="https://doi.org/10.1038/s41586-019-1724-z"
-                  >Grandmaster level in StarCraft II using multi-agent
-                  reinforcement learning</a
-                ><span>Vinyals et al., 2019. La ligue d’AlphaStar.</span>
-              </li>
-              <li>
-                <a href="https://arxiv.org/abs/1901.08106"
-                  >Open-ended Learning in Symmetric Zero-sum Games</a
-                ><span
-                  >Balduzzi et al., 2019. Séparer hiérarchie et cycles.</span
-                >
-              </li>
-              <li>
-                <a href="https://doi.org/10.1038/nature06095"
-                  >Mobility promotes and jeopardizes biodiversity in
-                  rock–paper–scissors games</a
-                ><span
-                  >Reichenbach, Mobilia et Frey, 2007. Les spirales, et ce qui
-                  les détruit.</span
-                >
-              </li>
-              <li>
-                <a href="https://doi.org/10.1038/nature00823"
-                  >Local dispersal promotes biodiversity in a real-life game of
-                  rock–paper–scissors</a
-                ><span
-                  >Kerr et al., 2002. Un jeu du même genre, joué par des
-                  bactéries.</span
-                >
-              </li>
-              <li>
-                <a href="https://doi.org/10.1007/3-540-59496-5_300"
-                  >Tracking the Red Queen</a
-                ><span
-                  >Cliff et Miller, 1995. Faire jouer le présent contre le
-                  passé.</span
-                >
-              </li>
-            </ul>
           </div>
         </div>
       </section>

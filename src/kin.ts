@@ -28,7 +28,7 @@ export function createKin(host: {
   /** Les cases habitées. */
   living(): number[];
   /** Le panneau montre les familles, ou revient à ce qu'il disait. */
-  shown(on: boolean): void;
+  shown(): void;
   /** Montre la case où vivait l'ancêtre commun. */
   point(x: number, y: number): void;
 }) {
@@ -72,8 +72,7 @@ export function createKin(host: {
     on = next;
     pointed = 0;
     $("families").setAttribute("aria-pressed", String(on));
-    $("kin").hidden = !on;
-    host.shown(on);
+    host.shown();
     paint();
     if (on) ask();
   }
@@ -97,6 +96,8 @@ export function createKin(host: {
 
   return {
     on: () => on,
+    /** Il ne reste qu'une famille. */
+    alone: () => last?.families === 1,
     toggle,
     /** Un monde neuf : chaque case refonde sa famille. */
     reset(cells: number) {

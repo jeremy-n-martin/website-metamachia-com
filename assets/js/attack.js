@@ -1,7 +1,7 @@
 // Un attaquant : un réseau du même format, entraîné exprès contre des habitants.
 // La méthode est MA-ES (Beyer et Sendhoff, 2017), la même que dans study/src/measure.rs :
 // à chaque tour, on tire des variantes du réseau et l'on se rapproche des meilleures.
-import { LIMIT, SPREAD, STRIDE, WEIGHTS, duel, gauss, } from "./duel.js?v=a9c65f273ea0";
+import { LIMIT, SPREAD, STRIDE, WEIGHTS, duel, gauss, } from "./duel.js?v=8ab6926fdf74";
 const N = WEIGHTS, TRIES = 24, BEST = TRIES / 2;
 /** S'entraîne contre `targets`. Rend la main après chaque essai, pour ne pas bloquer la page. */
 export function* train(targets, rounds, turns, r) {

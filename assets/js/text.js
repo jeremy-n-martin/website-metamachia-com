@@ -1,11 +1,31 @@
 // Tout ce que le code écrit à l'écran, dans les deux langues de la page.
 // Le texte fixe est dans index.html et en/index.html.
 const ofName = (name) => /^[aeiouyàâäéèêëîïôöùûü]/i.test(name) ? `d’${name}` : `de ${name}`;
+const delay = (seconds) => seconds > 75
+    ? "une minute et demie"
+    : seconds > 50
+        ? "une minute"
+        : seconds > 15
+            ? `${Math.round(seconds / 10) * 10} secondes`
+            : "quelques secondes";
+const wait = (seconds) => seconds > 75
+    ? "a minute and a half"
+    : seconds > 50
+        ? "a minute"
+        : seconds > 15
+            ? `${Math.round(seconds / 10) * 10} seconds`
+            : "a few seconds";
+const dying = (wins, strong) => strong
+    ? `Il gagnait pourtant ${wins} de ses duels : ici, cela ne suffit pas.`
+    : `Il gagnait ${wins} de ses duels contre le présent.`;
+const dyingOut = (wins, strong) => strong
+    ? `Yet it was winning ${wins} of its duels: here, that is not enough.`
+    : `It was winning ${wins} of its duels against the present.`;
 const fr = {
     locale: "fr-FR",
     percent: (v) => `${v}\u00a0%`,
-    rules: "Chaque carré est un réseau de neurones. Sa couleur montre comment il joue. Vaincu, il est remplacé par le meilleur de ses voisins.",
-    invite: (time, touch) => `Chaque carré est un réseau de neurones ; sa couleur montre comment il joue. ${touch ? "Touchez" : "Cliquez dans"} le monde pour réveiller un ancêtre de la génération ${time}. Battra-t-il ses descendants ?`,
+    rules: "Chaque carré est un réseau de neurones. Tous jouent à une sorte de pierre-feuille-ciseaux, et la couleur montre leurs coups. Vaincu, un carré devient la copie du meilleur de ses voisins.",
+    invite: (time, touch) => `${touch ? "Touchez" : "Cliquez dans"} le monde pour réveiller un ancêtre de la génération ${time}. Battra-t-il ses descendants ?`,
     forming: "Le monde se forme. Il restera ensuite immobile.",
     still: "Le monde est en pause. Réveiller un ancêtre le relance.",
     eraLabel: (time) => `Choisir la génération ${time}`,
@@ -17,21 +37,15 @@ const fr = {
         : `du monde. ${copies} copies de lui, contre tous les autres.`,
     alive: (age) => `du monde descend de votre ancêtre, ${age} générations après son réveil.`,
     fell: (age, peak) => `Éteint après ${age} générations. Il a pourtant tenu jusqu’à ${peak} du monde.`,
-    died: (age, wins) => `Éteint après ${age} générations. Il gagnait ${wins} de ses duels contre le présent.`,
+    died: (age, wins, strong) => `Éteint après ${age} générations. ${dying(wins, strong)}`,
     empire: (time) => `du monde lui appartient. Venu de la génération ${time}, il s’est refait un empire.`,
     survived: (wins) => `du monde : il survit, sans conquérir. Il gagnait ${wins} de ses duels au réveil.`,
     pause: "Pause",
     resume: "Reprendre",
-    waiting: (n, all) => n > 0
-        ? `Verdict à la ${all}e époque. Encore ${n > 1 ? n : "une"}. Plus tôt, il changerait d’avis au hasard.`
-        : "Le tournoi se joue.",
-    teaser: (seconds) => `Deviennent-ils meilleurs ? Verdict dans ${seconds > 75
-        ? "une minute et demie"
-        : seconds > 50
-            ? "une minute"
-            : seconds > 15
-                ? `${Math.round(seconds / 10) * 10} secondes`
-                : "quelques secondes"}`,
+    waiting: (seconds) => `Verdict dans ${delay(seconds)}. Plus tôt, le hasard pourrait l’inverser.`,
+    played: "Le tournoi se joue.",
+    stopped: "Le monde est arrêté. Relancez-le pour avoir un verdict.",
+    teaser: (seconds) => `Deviennent-ils meilleurs ? Verdict dans ${delay(seconds)}`,
     halted: "Deviennent-ils meilleurs ? Relancez le monde pour le savoir",
     verdict: {
         progress: "Il progresse.",
@@ -46,6 +60,7 @@ const fr = {
         none: "Verdict provisoire : pas de réponse nette",
     },
     first: (wins, even) => `Aujourd’hui, ce monde gagne ${wins} de ses duels contre son premier jour${even ? ", presque un pile ou face" : ""}.`,
+    ahead: (wins) => `Il bat encore son premier jour (${wins} des duels), mais une époque récente ne bat pas forcément une plus ancienne.`,
     mixed: "Attention, les lois ont changé en cours de route.",
     corner: "victoires %",
     tip: (a, wins, b) => `La génération ${a} gagne ${wins} de ses duels contre la génération ${b}.`,
@@ -67,6 +82,15 @@ const fr = {
     kin: (all, top) => `familles restent, sur ${all} au départ. Une couleur, une famille. La plus grande tient ${top} du monde.`,
     kinOne: (all, ring) => `famille reste, sur ${all}. Toutes les cases descendent d’une seule${ring ? ", qui vivait là où l’anneau se referme" : " du premier jour"}.`,
     kinLate: "famille reste. Tout ce monde descend d’un réseau semé après le premier jour.",
+    warNames: ["Vous", "Eux"],
+    warStart: "Deux moitiés égales, des réseaux au hasard.",
+    warLead: (who, age) => `Génération ${age}. ${who} mène.`,
+    warTied: (age) => `Génération ${age}. Égalité.`,
+    warWon: (who, age) => `${who} gagne, au bout de ${age} générations.`,
+    warAll: (who, age) => `${who} a tout pris, en ${age} générations.`,
+    warEven: "Égalité parfaite. Il faut une revanche.",
+    warCopied: "Lien copié. Chez qui l’ouvrira, la guerre recommencera.",
+    warShare: (a, b) => `${a} contre ${b} : une guerre de réseaux de neurones.`,
     toSiege: "Entraînement",
     wait: "Il grandit encore quelques secondes.",
     grown: "Ce monde est prêt. Comment résistera-t-il à un attaquant ?",
@@ -92,7 +116,7 @@ const fr = {
         if (s.dead)
             return s.great
                 ? `Éteint après ${since}. Il avait pris jusqu’à ${s.peak} du monde.`
-                : `Éteint après ${since}. Il gagnait ${s.wins} de ses duels contre le présent.`;
+                : `Éteint après ${since}. ${dying(s.wins, s.strong)}`;
         if (s.age === "0")
             return `du monde descend ${of}, à son arrivée.`;
         if (!s.over)
@@ -111,11 +135,15 @@ const fr = {
     youHere: "vous",
     expected: "votre double vous attendait ici",
     roundBar: (n, v) => `Manche ${n} : ${v}`,
-    won: (sum, max) => `Duel gagné, ${sum} sur ${max}. Dans le monde, vous prendriez l’avantage sur sa case.`,
-    lost: (sum, max) => `Duel perdu, ${sum} sur ${max}. Il n’a que 52 nombres pour jouer.`,
-    even: (sum, max) => `Duel nul, ${sum} sur ${max}.`,
-    enters: (n, v) => `Manche ${n} : ${v}. Un second réseau, votre double, parie maintenant sur vos coups.`,
-    round: (n, who, v, sum, max) => `Manche ${n} : ${who > 0 ? "vous marquez" : who < 0 ? "il marque" : "égalité"} (${v}). Total ${sum} sur ${max}.`,
+    won: (by) => `Duel gagné, de ${by}. Dans le monde, vous prendriez l’avantage sur sa case.`,
+    lost: (by) => `Duel perdu, de ${by}. Il n’a que 52 nombres pour jouer.`,
+    even: () => "Duel nul.",
+    points: (v) => `${v} ${Number(v.replace(",", ".")) < 2 ? "point" : "points"}`,
+    enters: (round) => `${round} Un second réseau, votre double, parie maintenant sur vos coups.`,
+    /** `who` a marqué la manche, `lead` mène ; 0 : personne. */
+    round: (n, who, by, lead, ahead) => `Manche ${n} : ${who ? `${by} pour ${who > 0 ? "vous" : "lui"}` : "égalité"}. ${lead
+        ? `${lead > 0 ? "Vous menez" : "Il mène"} de ${ahead}.`
+        : "Vous êtes à égalité."}`,
     foreseen: " Votre double l’avait prévu.",
     missed: " Votre double vous attendait ailleurs.",
     first4: "Choisissez votre premier coup sur le cercle.",
@@ -139,8 +167,8 @@ const fr = {
 const en = {
     locale: "en-GB",
     percent: (v) => `${v}%`,
-    rules: "Each square is a neural network. Its colour shows how it plays. Once beaten, it is replaced by the best of its neighbours.",
-    invite: (time, touch) => `Each square is a neural network; its colour shows how it plays. ${touch ? "Tap" : "Click"} the world to wake an ancestor from generation ${time}. Will it beat its descendants?`,
+    rules: "Each square is a neural network. They all play a kind of rock–paper–scissors, and the colour shows their moves. Once beaten, a square becomes a copy of its best neighbour.",
+    invite: (time, touch) => `${touch ? "Tap" : "Click"} the world to wake an ancestor from generation ${time}. Will it beat its descendants?`,
     forming: "The world is taking shape. It will then stay still.",
     still: "The world is paused. Waking an ancestor starts it again.",
     eraLabel: (time) => `Choose generation ${time}`,
@@ -152,21 +180,15 @@ const en = {
         : `of the world. ${copies} copies of it, against everyone else.`,
     alive: (age) => `of the world descends from your ancestor, ${age} generations after it woke.`,
     fell: (age, peak) => `Extinct after ${age} generations. It did hold up to ${peak} of the world.`,
-    died: (age, wins) => `Extinct after ${age} generations. It was winning ${wins} of its duels against the present.`,
+    died: (age, wins, strong) => `Extinct after ${age} generations. ${dyingOut(wins, strong)}`,
     empire: (time) => `of the world is its own. Out of generation ${time}, it rebuilt an empire.`,
     survived: (wins) => `of the world: it survives without conquering. It won ${wins} of its duels on waking.`,
     pause: "Pause",
     resume: "Resume",
-    waiting: (n, all) => n > 0
-        ? `Verdict at era ${all}. ${n > 1 ? n : "One"} to go. Any sooner, luck alone could flip it.`
-        : "The tournament is being played.",
-    teaser: (seconds) => `Are they getting better? Verdict in ${seconds > 75
-        ? "a minute and a half"
-        : seconds > 50
-            ? "a minute"
-            : seconds > 15
-                ? `${Math.round(seconds / 10) * 10} seconds`
-                : "a few seconds"}`,
+    waiting: (seconds) => `Verdict in ${wait(seconds)}. Any sooner, luck alone could flip it.`,
+    played: "The tournament is being played.",
+    stopped: "The world is stopped. Resume it to get a verdict.",
+    teaser: (seconds) => `Are they getting better? Verdict in ${wait(seconds)}`,
     halted: "Are they getting better? Resume the world to find out",
     verdict: {
         progress: "It is making progress.",
@@ -181,6 +203,7 @@ const en = {
         none: "Verdict so far: no clear answer",
     },
     first: (wins, even) => `Today this world wins ${wins} of its duels against its first day${even ? ", close to a coin toss" : ""}.`,
+    ahead: (wins) => `It still beats its first day (${wins} of duels), but a recent era does not always beat an older one.`,
     mixed: "Note that the laws changed along the way.",
     corner: "wins %",
     tip: (a, wins, b) => `Generation ${a} wins ${wins} of its duels against generation ${b}.`,
@@ -202,6 +225,15 @@ const en = {
     kin: (all, top) => `families left, out of ${all} at the start. One colour, one family. The largest holds ${top} of the world.`,
     kinOne: (all, ring) => `family left, out of ${all}. Every square descends from a single one${ring ? ", which lived where the ring closes" : " of the first day"}.`,
     kinLate: "family left. This whole world descends from a network sown after the first day.",
+    warNames: ["You", "Them"],
+    warStart: "Two equal halves, networks drawn at random.",
+    warLead: (who, age) => `Generation ${age}. ${who} leads.`,
+    warTied: (age) => `Generation ${age}. All square.`,
+    warWon: (who, age) => `${who} wins, after ${age} generations.`,
+    warAll: (who, age) => `${who} took everything, in ${age} generations.`,
+    warEven: "A perfect tie. This calls for a rematch.",
+    warCopied: "Link copied. Whoever opens it gets a new war.",
+    warShare: (a, b) => `${a} against ${b}: a war of neural networks.`,
     toSiege: "Training",
     wait: "It needs a few more seconds to grow.",
     grown: "This world is ready. How will it stand up to an attacker?",
@@ -226,7 +258,7 @@ const en = {
         if (s.dead)
             return s.great
                 ? `Extinct after ${since}. It had taken up to ${s.peak} of the world.`
-                : `Extinct after ${since}. It was winning ${s.wins} of its duels against the present.`;
+                : `Extinct after ${since}. ${dyingOut(s.wins, s.strong)}`;
         if (s.age === "0")
             return `of the world descends from ${who}, on arrival.`;
         if (!s.over)
@@ -245,11 +277,14 @@ const en = {
     youHere: "you",
     expected: "your double expected you here",
     roundBar: (n, v) => `Round ${n}: ${v}`,
-    won: (sum, max) => `Duel won, ${sum} out of ${max}. In the world, you would have the edge on its square.`,
-    lost: (sum, max) => `Duel lost, ${sum} out of ${max}. It has only 52 numbers to play with.`,
-    even: (sum, max) => `Drawn duel, ${sum} out of ${max}.`,
-    enters: (n, v) => `Round ${n}: ${v}. A second network, your double, now bets on your moves.`,
-    round: (n, who, v, sum, max) => `Round ${n}: ${who > 0 ? "you score" : who < 0 ? "it scores" : "a draw"} (${v}). Total ${sum} out of ${max}.`,
+    won: (by) => `Duel won, by ${by}. In the world, you would have the edge on its square.`,
+    lost: (by) => `Duel lost, by ${by}. It has only 52 numbers to play with.`,
+    even: () => "Drawn duel.",
+    points: (v) => `${v} points`,
+    enters: (round) => `${round} A second network, your double, now bets on your moves.`,
+    round: (n, who, by, lead, ahead) => `Round ${n}: ${who ? `${by} to ${who > 0 ? "you" : "it"}` : "a draw"}. ${lead
+        ? `${lead > 0 ? "You lead" : "It leads"} by ${ahead}.`
+        : "You are level."}`,
     foreseen: " Your double saw it coming.",
     missed: " Your double expected you elsewhere.",
     first4: "Choose your first move on the ring.",

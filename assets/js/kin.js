@@ -1,8 +1,8 @@
 // Les familles : chaque case du premier jour fonde la sienne, et le monde les perd une à une.
 // main.ts ne connaît que l'objet rendu par createKin.
-import { drawFall } from "./charts.js?v=a9c65f273ea0";
-import { num, percent, t } from "./text.js?v=a9c65f273ea0";
-import { SOWN } from "./world.js?v=a9c65f273ea0";
+import { drawFall } from "./charts.js?v=8ab6926fdf74";
+import { num, percent, t } from "./text.js?v=8ab6926fdf74";
+import { SOWN } from "./world.js?v=8ab6926fdf74";
 const $ = (id) => document.getElementById(id);
 /** Compte les familles des cases habitées. Les numéros sont des entiers positifs. */
 export function census(ids, living) {
@@ -53,8 +53,7 @@ export function createKin(host) {
         on = next;
         pointed = 0;
         $("families").setAttribute("aria-pressed", String(on));
-        $("kin").hidden = !on;
-        host.shown(on);
+        host.shown();
         paint();
         if (on)
             ask();
@@ -80,6 +79,8 @@ export function createKin(host) {
     $("families").addEventListener("click", () => toggle(!on));
     return {
         on: () => on,
+        /** Il ne reste qu'une famille. */
+        alone: () => last?.families === 1,
         toggle,
         /** Un monde neuf : chaque case refonde sa famille. */
         reset(cells) {

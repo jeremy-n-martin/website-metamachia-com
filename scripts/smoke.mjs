@@ -171,6 +171,26 @@ try {
   );
   check("les familles ont fondu", families > 0, families);
 
+  // Un lien reçu : la guerre commence seule, et finit sur un score qui fait 100.
+  await send("Page.navigate", { url: `${site}en/#guerre=Zo%C3%A9&contre=Max` });
+  await pause(1500);
+  await js("document.getElementById('speed').click()");
+  const war = await until(
+    "document.getElementById('rematch2').classList.contains('go') && ['warA', 'warB', 'nameA', 'nameB', 'warText'].map(id => document.getElementById(id).innerText)",
+    90,
+  );
+  check(
+    "une guerre de prénoms va à son terme",
+    war && parseInt(war[0]) + parseInt(war[1]) === 100 && war[2] === "Zoé",
+    war,
+  );
+  await js("document.getElementById('warQuit').click()");
+  await pause(500);
+  const peace = await js(
+    "[document.getElementById('hint').hidden, document.getElementById('acts').hidden, location.hash].join()",
+  );
+  check("on en sort par « Quitter »", peace === "false,false,", peace);
+
   await send("Page.navigate", { url: `${site}en/etude/` });
   await pause(1500);
   const charts = await until("document.querySelectorAll('.chart svg').length");

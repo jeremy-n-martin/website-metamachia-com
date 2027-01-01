@@ -114,6 +114,29 @@ export function drawFall(
   c.stroke();
 }
 
+/** La frontière entre deux camps, de gauche à droite : le premier au-dessus, le second en dessous. */
+export function drawFront(
+  canvas: HTMLCanvasElement,
+  past: [time: number, share: number][],
+  length: number,
+  colors: [string, string],
+) {
+  const c = canvas.getContext("2d")!,
+    { width: w, height: h } = canvas,
+    end = Math.max(length, past.at(-1)![0]);
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = "#3a3348";
+  c.fillRect(0, h / 2 - 1, w, 2);
+  for (const [k, color] of colors.entries()) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0, k ? h : 0);
+    for (const [time, share] of past) c.lineTo((time / end) * w, share * h);
+    c.lineTo((past.at(-1)![0] / end) * w, k ? h : 0);
+    c.fill();
+  }
+}
+
 /** Les poids d'un réseau : un carré par nombre, plus il est foncé, plus il pèse. */
 export function drawWeights(canvas: HTMLCanvasElement, g: Float32Array) {
   const c = canvas.getContext("2d")!,

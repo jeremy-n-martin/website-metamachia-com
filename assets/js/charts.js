@@ -1,7 +1,7 @@
 // Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
-import { WEIGHTS } from "./duel.js?v=a9c65f273ea0";
-import { INK, css } from "./palette.js?v=a9c65f273ea0";
-import { percent } from "./text.js?v=a9c65f273ea0";
+import { WEIGHTS } from "./duel.js?v=8ab6926fdf74";
+import { INK, css } from "./palette.js?v=8ab6926fdf74";
+import { percent } from "./text.js?v=8ab6926fdf74";
 const WIN = [0.886, 0.239, 0.09], LOSE = [0.196, 0.216, 0.839], EVEN = [0.839, 0.824, 0.878];
 /** Bilan à partir duquel la couleur est pleine : deux victoires sur trois. */
 const FULL = 1 / 3;
@@ -80,6 +80,22 @@ export function drawFall(canvas, past, start) {
     for (const [time, families] of past)
         c.lineTo(2 + (Math.log(time) / end) * (w - 4), h - 4 - (Math.log(families) / Math.log(start)) * (h - 8));
     c.stroke();
+}
+/** La frontière entre deux camps, de gauche à droite : le premier au-dessus, le second en dessous. */
+export function drawFront(canvas, past, length, colors) {
+    const c = canvas.getContext("2d"), { width: w, height: h } = canvas, end = Math.max(length, past.at(-1)[0]);
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#3a3348";
+    c.fillRect(0, h / 2 - 1, w, 2);
+    for (const [k, color] of colors.entries()) {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(0, k ? h : 0);
+        for (const [time, share] of past)
+            c.lineTo((time / end) * w, share * h);
+        c.lineTo((past.at(-1)[0] / end) * w, k ? h : 0);
+        c.fill();
+    }
 }
 /** Les poids d'un réseau : un carré par nombre, plus il est foncé, plus il pèse. */
 export function drawWeights(canvas, g) {

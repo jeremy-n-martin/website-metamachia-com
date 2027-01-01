@@ -2,7 +2,7 @@
 // neurones. À chaque pas, chaque case est défiée par une autre et peut être conquise.
 import { SIDE, STRIDE, TEXELS, LIMIT, RIVALS, SPREAD } from "./duel.js";
 import { PALETTE_GLSL } from "./palette.js";
-import { SOWN, type Params, type World } from "./world.js";
+import { CAMPS, SOWN, type Params, type World } from "./world.js";
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;`;
@@ -103,7 +103,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), me = p/uScale, q = p%uScale;
   o = texelFetch(uSeeds, ivec2(q.y*${SIDE}+q.x, k), 0); }`;
 
 const SHOW = `${HEAD}
-uniform sampler2D uState, uWall, uFamily; uniform ivec2 uSize; uniform vec2 uView; uniform float uTag; uniform bool uFamilies;
+uniform sampler2D uState, uWall, uFamily; uniform ivec2 uSize; uniform vec2 uView; uniform float uTag, uCamps; uniform bool uFamilies;
 layout(location=0) out vec4 o;
 ${PALETTE_GLSL}
 void main(){
@@ -112,16 +112,21 @@ void main(){
   if(texelFetch(uWall, c, 0).r > .5){ o = vec4(INK,1.); return; }
   vec4 s = texelFetch(uState, c, 0);
   if(uFamilies){ o = vec4(familyColor(texelFetch(uFamily, c, 0).x, s.z), 1.); return; }
-  o = vec4(cellColor(s, uTag > 0. ? (abs(s.w-uTag) < .5 ? 1. : -1.) : 0.), 1.);
+  if(uCamps > 0. && s.w > ${CAMPS}.-.5){ o = vec4(campColor(s, s.w-${CAMPS}., uCamps), 1.); return; }
+  bool kin = uTag > 0. && abs(s.w-uTag) < .5;
+  o = vec4(cellColor(s, uTag > 0. ? (kin ? 1. : -1.) : 0.), 1.);
+  // Le bord d'une lignée est blanc : on la suit sans éteindre le reste du monde.
+  if(kin) for(int k=0;k<4;k++){ ivec2 n = (c+ivec2(k%2*(k-2), (1-k%2)*(k-1))+uSize)%uSize;
+    if(texelFetch(uWall, n, 0).r < .5 && abs(texelFetch(uState, n, 0).w-uTag) > .5) o = vec4(1.); }
 }`;
 
 /** Côté de l'image où l'on compte une lignée : chaque pixel compte un morceau du monde. */
 const TALLY = 16;
 const COUNT = `${HEAD}
-uniform sampler2D uState, uWall; uniform ivec2 uSize; uniform float uTag; layout(location=0) out vec4 o;
+uniform sampler2D uState, uWall; uniform ivec2 uSize; uniform float uTag, uUpTo; layout(location=0) out vec4 o;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy), a = p*uSize/${TALLY}, b = (p+1)*uSize/${TALLY}; float n = 0.;
   for(int y=a.y;y<b.y;y++) for(int x=a.x;x<b.x;x++)
-    if(texelFetch(uWall, ivec2(x,y), 0).r < .5 && abs(texelFetch(uState, ivec2(x,y), 0).w-uTag) < .5) n++;
+    if(texelFetch(uWall, ivec2(x,y), 0).r < .5){ float t = texelFetch(uState, ivec2(x,y), 0).w; if(t > uTag-.5 && t < uUpTo+.5) n++; }
   o = vec4(n); }`;
 
 /** Le premier nombre de chaque pixel. Une boucle : `filter` est vingt fois plus lent. */
@@ -365,6 +370,21 @@ export function createGpuWorld(
       return time;
     },
     reset: init,
+    rewall(next) {
+      gl.bindTexture(gl.TEXTURE_2D, wallT);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        w,
+        h,
+        gl.RED,
+        gl.UNSIGNED_BYTE,
+        next,
+      );
+    },
     step(p: Params) {
       const next = 1 - now;
       run(pFight, fFight[next], w, h, {
@@ -458,17 +478,18 @@ export function createGpuWorld(
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, out);
       return out;
     },
-    count(tag, done) {
+    count(tag, done, upTo = tag) {
       run(pCount, fCount, TALLY, TALLY, {
         uState: state[now],
         uWall: wallT,
         uSize: size,
         uTag: tag,
+        uUpTo: upTo,
       });
       ask(fCount, TALLY, TALLY, (out) => done(out.reduce((a, v) => a + v, 0)));
     },
     families: (done) => ask(fFamily[now], w, h, done),
-    draw(tag, families = false) {
+    draw(tag, families = false, camps = 0) {
       answer();
       run(pShow, null, canvas.width, canvas.height, {
         uState: state[now],
@@ -478,6 +499,7 @@ export function createGpuWorld(
         uTag: tag,
         uFamily: family[now],
         uFamilies: families ? 1 : 0,
+        uCamps: camps,
       });
     },
     dispose() {

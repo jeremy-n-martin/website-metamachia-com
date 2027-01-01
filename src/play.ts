@@ -38,6 +38,10 @@ function fmt(v: number): string {
   return (v > 0 ? "+" : "−") + text.replace(".", t.decimal);
 }
 
+/** Un écart de points, sans signe : le texte dit qui mène. */
+const amount = (v: number) =>
+  t.points(Math.abs(v).toFixed(1).replace(".", t.decimal));
+
 /** Une direction, dite comme sur un cadran, à la demi-heure près : « 4 h 30, vert ». */
 function name(angle: number): string {
   const turn = (((angle / TURN) % 1) + 1) % 1,
@@ -249,6 +253,8 @@ export function createPlay(
   // -------------------------------------------------------------- Le texte
 
   function show() {
+    // Ses 52 nombres se découvrent après coup : on vient de jouer contre eux.
+    $("foe").hidden = !over();
     list.replaceChildren(
       ...Array.from({ length: rounds }, (_, k) => {
         const li = document.createElement("li"),
@@ -268,14 +274,16 @@ export function createPlay(
       bet = n ? now.bet[n - 1] : null;
     if (over()) {
       const end = Math.abs(sum) < 0.05 ? t.even : sum > 0 ? t.won : t.lost;
-      text.textContent = end(fmt(sum), rounds);
+      text.textContent = end(amount(sum));
     } else if (n) {
       const v = played[n - 1],
         who = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
+      const lead = sum > 0.05 ? 1 : sum < -0.05 ? -1 : 0,
+        round = t.round(n, who, amount(v), lead, amount(sum));
       text.textContent =
         seen() === QUIET
-          ? t.enters(n, fmt(v))
-          : t.round(n, who, fmt(v), fmt(sum), rounds) +
+          ? t.enters(round)
+          : round +
             (bet === null
               ? ""
               : right(bet, now.you[n - 1])
@@ -340,7 +348,6 @@ export function createPlay(
 
   function challenge(next: Float32Array, label: string) {
     genome = next.slice();
-    $("foe").hidden = false;
     drawWeights($<HTMLCanvasElement>("brain"), genome);
     $("brainText").textContent = t.foe(label);
     restart();

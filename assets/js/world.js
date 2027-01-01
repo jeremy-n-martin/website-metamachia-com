@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=a9c65f273ea0";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=8ab6926fdf74";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
@@ -14,6 +14,11 @@ export const DEFAULTS = {
  * du premier jour : un monde n'en compte jamais plus de 91 000.
  */
 export const SOWN = 100000;
+/**
+ * Les quatre lignées d'une guerre de prénoms : le sol puis les lettres du premier camp,
+ * le sol puis les lettres du second. Les réveils s'arrêtent à la lignée 2000.
+ */
+export const CAMPS = 2041;
 /**
  * Les cases du plus grand territoire d'un seul tenant. Les autres, comme le trou d'un A
  * dans le titre, sont hors d'atteinte : elles ne participent pas au monde.
@@ -87,6 +92,9 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             return time;
         },
         reset,
+        rewall(next) {
+            wall = next;
+        },
         step(p) {
             g2.set(g);
             s2.set(s);
@@ -180,15 +188,15 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             }
         },
         states: () => s.slice(),
-        count(tag, done) {
+        count(tag, done, upTo = tag) {
             let cells = 0;
             for (let i = 0; i < n; i++)
-                if (!wall[i] && Math.round(s[i * 4 + 3]) === tag)
+                if (!wall[i] && s[i * 4 + 3] >= tag && s[i * 4 + 3] <= upTo)
                     cells++;
             done(cells);
         },
         families: (done) => done(f.slice()),
-        draw: (tag, families) => paint?.(s, tag, families ? f : undefined),
+        draw: (tag, families, camps) => paint?.(s, tag, families ? f : undefined, camps),
         dispose() { },
     };
 }

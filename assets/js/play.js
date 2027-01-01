@@ -1,11 +1,11 @@
 // Le duel jouable : le visiteur prend la place d’un réseau, et un second réseau
 // apprend à jouer comme lui. Voir double.ts pour l’apprentissage.
-import { open, points, think } from "./duel.js?v=a9c65f273ea0";
-import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=a9c65f273ea0";
-import { drawWeights } from "./charts.js?v=a9c65f273ea0";
-import { PLACES } from "./doubles.js?v=a9c65f273ea0";
-import { css, wheel } from "./palette.js?v=a9c65f273ea0";
-import { t } from "./text.js?v=a9c65f273ea0";
+import { open, points, think } from "./duel.js?v=8ab6926fdf74";
+import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=8ab6926fdf74";
+import { drawWeights } from "./charts.js?v=8ab6926fdf74";
+import { PLACES } from "./doubles.js?v=8ab6926fdf74";
+import { css, wheel } from "./palette.js?v=8ab6926fdf74";
+import { t } from "./text.js?v=8ab6926fdf74";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 const INK = "#150f1f", PAPER = "#eceaf2";
@@ -23,6 +23,8 @@ function fmt(v) {
         return "0";
     return (v > 0 ? "+" : "−") + text.replace(".", t.decimal);
 }
+/** Un écart de points, sans signe : le texte dit qui mène. */
+const amount = (v) => t.points(Math.abs(v).toFixed(1).replace(".", t.decimal));
 /** Une direction, dite comme sur un cadran, à la demi-heure près : « 4 h 30, vert ». */
 function name(angle) {
     const turn = (((angle / TURN) % 1) + 1) % 1, half = (Math.round(turn * 24) + 6) % 24;
@@ -183,6 +185,8 @@ export function createPlay(rounds, opponent, world) {
     }
     // -------------------------------------------------------------- Le texte
     function show() {
+        // Ses 52 nombres se découvrent après coup : on vient de jouer contre eux.
+        $("foe").hidden = !over();
         list.replaceChildren(...Array.from({ length: rounds }, (_, k) => {
             const li = document.createElement("li"), v = played[k];
             if (v !== undefined) {
@@ -198,14 +202,15 @@ export function createPlay(rounds, opponent, world) {
         const n = played.length, bet = n ? now.bet[n - 1] : null;
         if (over()) {
             const end = Math.abs(sum) < 0.05 ? t.even : sum > 0 ? t.won : t.lost;
-            text.textContent = end(fmt(sum), rounds);
+            text.textContent = end(amount(sum));
         }
         else if (n) {
             const v = played[n - 1], who = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
+            const lead = sum > 0.05 ? 1 : sum < -0.05 ? -1 : 0, round = t.round(n, who, amount(v), lead, amount(sum));
             text.textContent =
                 seen() === QUIET
-                    ? t.enters(n, fmt(v))
-                    : t.round(n, who, fmt(v), fmt(sum), rounds) +
+                    ? t.enters(round)
+                    : round +
                         (bet === null
                             ? ""
                             : right(bet, now.you[n - 1])
@@ -262,7 +267,6 @@ export function createPlay(rounds, opponent, world) {
     }
     function challenge(next, label) {
         genome = next.slice();
-        $("foe").hidden = false;
         drawWeights($("brain"), genome);
         $("brainText").textContent = t.foe(label);
         restart();

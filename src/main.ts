@@ -1,19 +1,22 @@
 import { STRIDE } from "./duel.js";
 import { champion, explain, match } from "./fossils.js";
 import { carve } from "./lettering.js";
-import { INK, cellColor, familyColor } from "./palette.js";
+import { INK, campColor, cellColor, familyColor } from "./palette.js";
 import { drawMatrix, drawSpark, type Grid } from "./charts.js";
 import { createDoubles } from "./doubles.js";
 import { createKin } from "./kin.js";
 import { createPlay } from "./play.js";
 import { OPEN, createSiege } from "./siege.js";
 import { num, percent, t } from "./text.js";
+import { WAR, createWar } from "./war.js";
 import {
+  CAMPS,
   DEFAULTS,
   createCpuWorld,
   mainland,
   replant,
   type Params,
+  type Saved,
   type World,
 } from "./world.js";
 import { createGpuWorld } from "./world-gpu.js";
@@ -74,6 +77,10 @@ let world: World,
   wall: Uint8Array,
   living: number[] = [],
   cell = 4,
+  /** Sur processeur, une case du monde en couvre plusieurs de la grille des murs. */
+  shrink = 1,
+  /** Largeur et hauteur de cette grille. */
+  ground: [number, number] = [0, 0],
   eras: Era[] = [],
   /** Deux tournois séparés ; null tant que le duel n’a pas été joué. */
   results: (number | null)[][][] = [[], []],
@@ -113,12 +120,8 @@ function build(keep = false) {
   while ((width / cell) * (height / cell) > 90000) cell++;
   const w = Math.ceil(width / cell),
     h = Math.ceil(height / cell);
-  wall = new Uint8Array(w * h);
-  const top = Math.floor(panel.offsetTop / cell),
-    right = Math.min(w, Math.ceil(panel.offsetWidth / cell));
-  title(w, h, top, right, Math.round((width < 700 ? 20 : 32) / cell));
-  for (let y = top; y < h; y++) wall.fill(255, y * w, y * w + right);
-  living = mainland(wall, w, h);
+  shrink = 1;
+  raise(w, h);
 
   world?.dispose();
   const fresh = canvas.cloneNode() as HTMLCanvasElement;
@@ -141,7 +144,6 @@ function build(keep = false) {
     );
   }
   world = made ?? slowWorld(seed);
-  $("count").textContent = num(living.length);
   if (saved && world.kind === kind) {
     world.load(replant(saved, oldWall, world.w, world.h, wall));
     kin.resized();
@@ -149,8 +151,35 @@ function build(keep = false) {
   } else restart();
 }
 
+/** Élève les murs : le panneau, et le titre, qui laisse sa place aux prénoms en guerre. */
+function raise(w: number, h: number) {
+  const full = new Uint8Array(w * h),
+    size = cell / shrink,
+    top = Math.floor(panel.offsetTop / size),
+    right = Math.min(w, Math.ceil(panel.offsetWidth / size)),
+    margin = Math.round((stage.clientWidth < 700 ? 20 : 32) / size);
+  if (!war.fought()) title(full, w, h, top, right, margin);
+  for (let y = top; y < h; y++) full.fill(255, y * w, y * w + right);
+  const sw = Math.floor(w / shrink),
+    sh = Math.floor(h / shrink);
+  wall = Uint8Array.from(
+    { length: sw * sh },
+    (_, i) => full[Math.floor(i / sw) * shrink * w + (i % sw) * shrink],
+  );
+  ground = [w, h];
+  living = mainland(wall, sw, sh);
+  $("count").textContent = num(living.length);
+}
+
+/** Le titre s'efface ou revient, sans changer de monde. */
+function rewall() {
+  raise(...ground);
+  world.rewall(wall);
+}
+
 /** Grave le titre au-dessus du panneau, ou à sa droite s'il n'y tient pas. */
 function title(
+  wall: Uint8Array,
   w: number,
   h: number,
   top: number,
@@ -187,13 +216,10 @@ function slowWorld(seed: number): World {
   const old = { w: canvas.width, h: canvas.height },
     k = Math.max(1, Math.ceil(Math.sqrt((old.w * old.h) / 3500))),
     w = Math.floor(old.w / k),
-    h = Math.floor(old.h / k),
-    small = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) small[y * w + x] = wall[y * k * old.w + x * k];
-  wall = small;
-  living = mainland(wall, w, h);
+    h = Math.floor(old.h / k);
+  shrink = k;
   cell *= k;
+  raise(old.w, old.h);
   const fresh = canvas.cloneNode() as HTMLCanvasElement;
   canvas.replaceWith(fresh);
   canvas = fresh;
@@ -204,21 +230,25 @@ function slowWorld(seed: number): World {
   canvas.style.height = `${h * cell}px`;
   const c = canvas.getContext("2d", { alpha: false })!,
     image = c.createImageData(w, h);
-  return createCpuWorld(w, h, wall, seed, (s, tag, families) => {
+  return createCpuWorld(w, h, wall, seed, (s, tag, families, camps) => {
     for (let i = 0; i < w * h; i++) {
-      const focus = tag ? (Math.round(s[i * 4 + 3]) === tag ? 1 : -1) : 0,
+      const [x, y, heat, kin] = s.subarray(i * 4, i * 4 + 4),
         o = wall[i]
           ? INK
           : families
-            ? familyColor(families[i], s[i * 4 + 2])
-            : cellColor(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], focus);
+            ? familyColor(families[i], heat)
+            : camps && kin >= CAMPS
+              ? campColor(x, y, heat, kin - CAMPS, camps)
+              : cellColor(x, y, heat, tag ? (kin === tag ? 1 : -1) : 0);
       image.data.set([o[0] * 255, o[1] * 255, o[2] * 255, 255], i * 4);
     }
     c.putImageData(image, 0, 0);
   });
 }
 
-function restart() {
+/** `atWar` : ce monde neuf porte deux prénoms. Sinon, leur guerre s'efface avec l'ancien. */
+function restart(atWar = false) {
+  if (!atWar && world.time === 0) war.leave();
   eras = [];
   results = [[], []];
   span = world.kind === "gpu" ? FIRST_SPAN : FIRST_SPAN / 4;
@@ -240,7 +270,7 @@ function restart() {
   keepEra();
   if (!still) return;
   // Animations réduites : on montre un monde déjà formé, à l'arrêt.
-  hurry = world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
+  hurry = atWar ? WAR : world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
   tell(t.forming, true);
 }
 
@@ -346,12 +376,21 @@ const invitation = () =>
 /** Pour les lecteurs d'écran : seulement ce qui commence et ce qui finit. */
 const announce = (message: string) => ($("news").textContent = message);
 
-/** `aside` : le message attend derrière la vue des familles, si elle est ouverte. */
+/** Le panneau n'a qu'un visage à la fois. */
+function face() {
+  const now = kin.on() ? "kin" : war.on() ? "war" : trial ? "trial" : "hint";
+  for (const id of ["kin", "war", "trial", "hint"]) $(id).hidden = id !== now;
+  $("acts").hidden = now === "war";
+}
+
+/** `aside` : le message attend derrière les familles ou la guerre, si on les regarde. */
 function tell(message: string, aside = false) {
-  if (!aside) kin.toggle(false);
-  $("trial").hidden = true;
-  $("hint").hidden = kin.on();
+  if (!aside) {
+    kin.toggle(false);
+    war.leave();
+  }
   $("hint").textContent = message;
+  face();
   $("wake").textContent = doubles.chosen()
     ? t.release
     : luring
@@ -360,7 +399,8 @@ function tell(message: string, aside = false) {
 }
 
 function onWorldClick(e: MouseEvent) {
-  if (performance.now() < deaf) return;
+  // Une guerre se regarde : un clic égaré n'y envoie personne.
+  if (performance.now() < deaf || war.live()) return;
   const r = canvas.getBoundingClientRect(),
     place = nearest((e.clientX - r.left) / cell, (e.clientY - r.top) / cell);
   if (place) wake([place], false);
@@ -455,8 +495,8 @@ function wake(places: [number, number][], aimed: boolean, ready = champ()) {
     done: false,
   };
   kin.toggle(false);
-  $("hint").hidden = true;
-  $("trial").hidden = false;
+  war.leave();
+  face();
   $("wake").textContent = double ? t.releaseAgain : t.another;
   hurry = 0;
   luring = false;
@@ -494,7 +534,7 @@ function report(trial: Trial, age: number, n: number) {
     text =
       peak >= 0.05
         ? t.fell(num(age), percent(peak))
-        : t.died(num(age), percent(trial.wins));
+        : t.died(num(age), percent(trial.wins), trial.wins >= 0.55);
     if (!trial.who) $("wake").textContent = t.again;
   } else if (age >= TRIAL_LENGTH) {
     trial.done = true;
@@ -507,6 +547,7 @@ function report(trial: Trial, age: number, n: number) {
       one: age <= 1,
       peak: percent(peak),
       wins: percent(trial.wins),
+      strong: trial.wins >= 0.55,
       great: peak >= 0.1,
       empire: share >= 0.1,
       ebbed: peak > 1.5 * share,
@@ -570,11 +611,12 @@ function paintMatrix() {
   );
   if ($<HTMLDetailsElement>("table").closest("details")!.open) paintTable();
   const waiting = n < ENOUGH || all.flat().includes(null);
+  // Un tableau de trois époques ne montre rien : il attend d'en avoir huit.
+  $("matrix").closest("figure")!.hidden = n < 8 && $("split").hidden;
   if (waiting && !$("split").hidden) return;
   const shares =
     !waiting && explain(results[0] as number[][], results[1] as number[][]);
   if (!shares) {
-    $("result").textContent = t.waiting(ENOUGH - n, ENOUGH);
     tease();
     return;
   }
@@ -591,7 +633,9 @@ function paintMatrix() {
     verdict = most - next > 0.1 ? name : "none";
   $("result").textContent = [
     t.verdict[verdict],
-    t.first(percent(first), Math.abs(first - 0.5) < 0.05),
+    verdict === "cycles" && first > 0.55
+      ? t.ahead(percent(first))
+      : t.first(percent(first), Math.abs(first - 0.5) < 0.05),
     eras[0].laws === eras[n - 1].laws ? "" : t.mixed,
   ]
     .filter(Boolean)
@@ -621,6 +665,11 @@ function tease() {
   $("verdict").firstElementChild!.textContent = running
     ? t.teaser(left / speed())
     : t.halted;
+  $("result").textContent = !running
+    ? t.stopped
+    : left
+      ? t.waiting(left / speed())
+      : t.played;
 }
 
 function paintTable() {
@@ -676,18 +725,31 @@ function setRunning(on: boolean) {
   tease();
 }
 $("pause").addEventListener("click", () => {
-  if (!siege.busy()) setRunning(!running);
+  if (siege.busy()) return;
+  // La guerre s'est arrêtée sur son score : la suite est une autre histoire.
+  if (!running && war.over()) return peace();
+  setRunning(!running);
 });
+/** Après une guerre, le monde reprend sa vie et ses couleurs. */
+function peace() {
+  war.leave();
+  setRunning(true);
+  tell(invitation());
+}
 $("speed").addEventListener("click", () => {
   fast = !fast;
   $("speed").setAttribute("aria-pressed", String(fast));
   tease();
 });
-function again() {
+function again(plant?: (saved: Saved) => Saved) {
   world.reset((Math.random() * 2 ** 32) >>> 0);
-  restart();
+  if (plant) rewall();
+  restart(!!plant);
+  if (!plant) return;
+  world.load(plant(world.save()));
+  world.draw(0, false, 1);
 }
-$("again").addEventListener("click", again);
+$("again").addEventListener("click", () => again());
 function lawChanged() {
   // Un ancien résultat ne dit rien du monde qui vient.
   if (trial?.done && !trial.who && chosen) {
@@ -744,7 +806,7 @@ function release() {
   );
 }
 // Sans toucher à l'adresse : elle porte peut-être un double, que « Retour » relancerait.
-for (const id of ["verdict", "toAttack", "toTry"])
+for (const id of ["verdict", "toAttack", "toPlay"])
   $<HTMLAnchorElement>(id).addEventListener("click", (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -828,11 +890,24 @@ const doubles = createDoubles({
 const kin = createKin({
   world: () => world,
   living: () => living,
-  shown(on) {
-    $("hint").hidden = on || !!trial;
-    $("trial").hidden = on || !trial;
-  },
+  shown: face,
   point: (x, y) => mark(x, y, patch()),
+});
+
+const war = createWar({
+  world: () => world,
+  living: () => living,
+  canvas: () => canvas,
+  begin: (plant) => {
+    kin.toggle(false);
+    doubles.leave();
+    again(plant);
+  },
+  shown: face,
+  title: rewall,
+  finish: () => setRunning(false),
+  leave: peace,
+  announce,
 });
 
 const siege = createSiege({
@@ -883,6 +958,7 @@ function advance() {
     if (age < 24 || age % TRIAL_EVERY === 0) measure();
   }
   kin.advance(world.time);
+  war.advance(world.time);
   if (world.time % span === 0) {
     keepEra();
     if (eras.length === 3) play.ready();
@@ -891,6 +967,7 @@ function advance() {
 
 /** Un réveil commence au ralenti : il faut voir l'ancêtre avant de le voir tomber. */
 function pace() {
+  if (war.live()) return war.pace(before);
   if (!trial || trial.done) return 1;
   const age = (before - trial.at) / 1000;
   return age < 0.7 ? 0 : Math.min(1, 0.12 + (age - 0.7) / 2.5);
@@ -919,6 +996,7 @@ function frame(now: number) {
     eras.length > 1 &&
     !trial &&
     !kin.on() &&
+    !war.on() &&
     running &&
     !doubles.chosen()
   ) {
@@ -939,7 +1017,12 @@ function frame(now: number) {
   // La lignée reste éclairée un moment après le verdict, et son absence aussi.
   const left = trial?.shares.at(-1) ? 12000 : 3000,
     lit = trial && (!trial.done || now - trial.ended < left);
-  world.draw(lit ? trial!.tag : 0, kin.on());
+  world.draw(
+    lit ? trial!.tag : 0,
+    // Une seule famille : le monde retrouve les couleurs du jeu.
+    kin.on() && !kin.alone(),
+    war.contrast(),
+  );
 }
 
 /** Trois petits mondes, identiques sauf la portée des attaques. */
@@ -1035,7 +1118,7 @@ Promise.race([
   models();
   play.redraw();
   fit();
-  doubles.welcome();
+  if (!doubles.welcome()) war.welcome();
   if (world.kind === "gpu") drawSamples = samples();
   else hideSamples();
   requestAnimationFrame(frame);

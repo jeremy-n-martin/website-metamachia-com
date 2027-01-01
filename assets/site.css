@@ -133,7 +133,8 @@ button {
   line-height: 1.4;
 }
 #trial,
-#kin {
+#kin,
+#war {
   width: 100%;
 }
 .share {
@@ -171,6 +172,79 @@ button {
   height: 40px;
   margin-top: 6px;
 }
+/* La guerre des prénoms prend toute la place du texte et des boutons. */
+#war {
+  flex: 1;
+  min-height: 0;
+}
+#warForm,
+#warLive {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  font-size: 0.94rem;
+}
+.names input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+}
+.versus {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.versus p {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.versus p + p {
+  text-align: right;
+}
+.versus strong {
+  font-size: 2.1rem;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+.versus span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+#warText {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: #c9c1d8;
+}
+.acts button {
+  padding-inline: 0.7rem;
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.acts .plain {
+  border: 0;
+  padding-inline: 0.3rem;
+  color: #c9c1d8;
+}
 .panel button,
 .bar button {
   color: #f4f1fa;
@@ -191,6 +265,7 @@ button {
 }
 #wake,
 .panel #wake,
+.panel .go,
 .go {
   background: var(--go);
   border-color: var(--go);
@@ -318,8 +393,12 @@ button {
   align-items: flex-end;
   gap: 14px;
 }
-.verdict {
+.links {
+  display: flex;
+  gap: 22px;
   font-size: 0.94rem;
+}
+.verdict {
   font-weight: 650;
 }
 .tools {
@@ -737,6 +816,9 @@ dd {
   max-width: 44rem;
   margin-top: 20px;
 }
+.wide + .buttons {
+  margin-top: 18px;
+}
 .samples {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -908,12 +990,15 @@ footer button {
   }
 }
 @media (max-width: 340px) {
+  .acts {
+    gap: 5px;
+  }
   .acts button {
-    padding-inline: 0.5rem;
-    font-size: 0.88rem;
+    padding-inline: 0.3rem;
+    font-size: 0.78rem;
   }
 }
-@media (min-width: 861px) and (max-width: 920px) {
+@media (min-width: 861px) and (max-width: 1180px) {
   /* La place manque : la section est juste en dessous. */
   #toAttack {
     display: none;
@@ -940,6 +1025,10 @@ footer button {
     height: 158px;
     margin-top: 10px;
   }
+  .acts button {
+    padding-inline: 0.55rem;
+    font-size: 0.86rem;
+  }
   .spark {
     height: 24px;
     margin-top: 2px;
@@ -962,9 +1051,12 @@ footer button {
   .now {
     height: auto;
   }
+  .acts {
+    gap: 6px;
+  }
   .acts button {
-    padding-inline: 0.7rem;
-    white-space: nowrap;
+    padding-inline: 0.45rem;
+    font-size: 0.84rem;
   }
   .lead {
     font-size: 1.05rem;
