@@ -70,7 +70,8 @@ canvas {
 .bar :focus-visible {
   outline-color: #fff;
 }
-button {
+button,
+.button {
   font: inherit;
   font-weight: 650;
   color: var(--ink);
@@ -230,7 +231,7 @@ button {
   font-weight: 650;
 }
 #warText {
-  margin-top: 4px;
+  margin-block: 4px 5px;
   font-size: 0.9rem;
   line-height: 1.25;
   color: #c9c1d8;
@@ -240,18 +241,70 @@ button {
   font-size: 0.94rem;
   white-space: nowrap;
 }
+/* Le bouton principal d'abord, quel qu'il soit. */
+.acts .go {
+  order: -1;
+}
+/* Le titre d'une guerre, sa règle, et la sortie dans le coin. */
+#warLead {
+  padding-right: 64px;
+}
+#warRule {
+  margin: 8px -64px 0 0;
+  font-size: 0.94rem;
+  line-height: 1.36;
+  color: #c9c1d8;
+}
+#warQuit {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  color: #c9c1d8;
+}
+.over .spark {
+  flex: 1;
+  height: auto;
+  margin-block: 8px;
+}
+.over .acts {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+/* À la fin, l'invitation passe au-dessus des boutons. */
+.over #warNames {
+  order: -2;
+  flex-basis: 100%;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.at-end #warRule {
+  font-weight: 600;
+  color: #f4f1fa;
+}
+.at-war .strata {
+  visibility: hidden;
+}
+.at-war .verdict {
+  display: none;
+}
 .acts .plain {
   border: 0;
   padding-inline: 0.3rem;
   color: #c9c1d8;
 }
 .panel button,
-.bar button {
+.bar button,
+.bar .button {
   color: #f4f1fa;
 }
 @media (hover: hover) {
   .panel button:hover,
-  .bar button:hover {
+  .bar button:hover,
+  .bar .button:hover {
     background: #f4f1fa;
     border-color: #f4f1fa;
     color: var(--ink);
@@ -263,8 +316,6 @@ button {
   margin-top: auto;
   margin-bottom: 6px;
 }
-#wake,
-.panel #wake,
 .panel .go,
 .go {
   background: var(--go);
@@ -407,8 +458,10 @@ button {
   gap: 20px;
   font-size: 0.9rem;
 }
-#families {
+#families,
+#toAttack {
   padding: 0.3rem 0.8rem;
+  text-decoration: none;
 }
 .bar #families[aria-pressed="true"] {
   background: #f4f1fa;
@@ -952,9 +1005,20 @@ footer button {
     width: 100%;
     align-items: flex-start;
   }
-  .tools {
+  .tools,
+  .links {
     flex-wrap: wrap;
     width: 100%;
+  }
+  .links {
+    gap: 2px 22px;
+  }
+  .acts button {
+    padding-inline: 0.6rem;
+  }
+  #warQuit {
+    top: 12px;
+    right: 20px;
   }
   .strata {
     width: 100%;
@@ -987,6 +1051,15 @@ footer button {
   footer {
     width: calc(100% - 40px);
     margin-top: 76px;
+  }
+}
+@media (max-width: 380px) {
+  .now {
+    height: 178px;
+  }
+  .acts button {
+    padding-inline: 0.5rem;
+    font-size: 0.84rem;
   }
 }
 @media (max-width: 340px) {

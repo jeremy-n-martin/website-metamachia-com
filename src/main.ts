@@ -8,7 +8,7 @@ import { createKin } from "./kin.js";
 import { createPlay } from "./play.js";
 import { OPEN, createSiege } from "./siege.js";
 import { num, percent, t } from "./text.js";
-import { WAR, createWar } from "./war.js";
+import { createWar, lasts } from "./war.js";
 import {
   CAMPS,
   DEFAULTS,
@@ -144,6 +144,8 @@ function build(keep = false) {
     );
   }
   world = made ?? slowWorld(seed);
+  // Coupés ou répétés, les deux camps ne seraient plus égaux.
+  if (war.live()) return war.again();
   if (saved && world.kind === kind) {
     world.load(replant(saved, oldWall, world.w, world.h, wall));
     kin.resized();
@@ -270,7 +272,11 @@ function restart(atWar = false) {
   keepEra();
   if (!still) return;
   // Animations réduites : on montre un monde déjà formé, à l'arrêt.
-  hurry = atWar ? WAR : world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
+  hurry = atWar
+    ? lasts(world)
+    : world.kind === "gpu"
+      ? (ENOUGH - 1) * span
+      : 2 * span;
   tell(t.forming, true);
 }
 
@@ -380,7 +386,12 @@ const announce = (message: string) => ($("news").textContent = message);
 function face() {
   const now = kin.on() ? "kin" : war.on() ? "war" : trial ? "trial" : "hint";
   for (const id of ["kin", "war", "trial", "hint"]) $(id).hidden = id !== now;
-  $("acts").hidden = now === "war";
+  $("acts").hidden = now === "war" || war.fought();
+  // Un réseau attend d'être lâché, ou vient de l'être : son bouton passe devant.
+  const ready = !!doubles.chosen() || luring;
+  $("toWar").hidden = ready;
+  $("wake").classList.toggle("go", ready || !!trial);
+  $("toWar").classList.toggle("go", !trial);
 }
 
 /** `aside` : le message attend derrière les familles ou la guerre, si on les regarde. */
@@ -539,7 +550,7 @@ function report(trial: Trial, age: number, n: number) {
   } else if (age >= TRIAL_LENGTH) {
     trial.done = true;
     text =
-      share >= 0.1 ? t.empire(num(trial.era)) : t.survived(percent(trial.wins));
+      share >= 0.1 ? t.empire(num(age), num(trial.era)) : t.survived(num(age));
   }
   if (trial.who)
     text = t.story(trial.who, {
@@ -727,14 +738,14 @@ function setRunning(on: boolean) {
 $("pause").addEventListener("click", () => {
   if (siege.busy()) return;
   // La guerre s'est arrêtée sur son score : la suite est une autre histoire.
-  if (!running && war.over()) return peace();
+  if (!running && war.over()) return peace(true);
   setRunning(!running);
 });
-/** Après une guerre, le monde reprend sa vie et ses couleurs. */
-function peace() {
+/** Après une guerre, le monde retrouve ses couleurs. Animations réduites : sans bouger. */
+function peace(run = !still) {
   war.leave();
-  setRunning(true);
-  tell(invitation());
+  setRunning(run);
+  tell(run ? t.rules : t.still);
 }
 $("speed").addEventListener("click", () => {
   fast = !fast;
@@ -898,15 +909,25 @@ const war = createWar({
   world: () => world,
   living: () => living,
   canvas: () => canvas,
+  hole: () => ({
+    x: 0,
+    y: panel.offsetTop / cell,
+    w: Math.min(canvas.width, Math.ceil(panel.offsetWidth / cell)),
+    h: panel.offsetHeight / cell,
+  }),
+  front: () => kin.toggle(false),
   begin: (plant) => {
-    kin.toggle(false);
     doubles.leave();
     again(plant);
   },
   shown: face,
   title: rewall,
-  finish: () => setRunning(false),
-  leave: peace,
+  finish() {
+    kin.toggle(false);
+    hurry = 0;
+    setRunning(false);
+  },
+  leave: () => peace(),
   announce,
 });
 
@@ -915,7 +936,11 @@ const siege = createSiege({
   sample,
   armed: (genome, id) => doubles.armed(genome, id),
   release: () => doubles.release("attacker"),
-  hold: () => setRunning(false),
+  hold() {
+    // L'attaquant étudie le monde, pas une guerre : le titre reprend sa place.
+    war.leave();
+    setRunning(false);
+  },
   restart(open) {
     setStrangers(open);
     again();
@@ -980,7 +1005,13 @@ function frame(now: number) {
   // Un appareil lent garde une page fluide : le monde y avance moins vite.
   slow = slow * 0.95 + (dt > 45 ? 0.05 : 0);
   if (hurry > 0) {
-    for (let k = 0; k < 40 && hurry > 0; k++, hurry--) advance();
+    // Sur processeur, une génération est longue : la page doit rester vivante.
+    const until = performance.now() + 30;
+    for (let k = 0; k < 40 && hurry > 0 && !war.due(); k++, hurry--) {
+      advance();
+      if (performance.now() > until) break;
+    }
+    if (war.due()) hurry = 0;
     playPending();
     if (hurry > 0) return;
     setRunning(false);
@@ -991,22 +1022,14 @@ function frame(now: number) {
       tell(double ? t.how(double.who, double.places) : t.still, true);
     }
   }
-  if (
-    now - opened > 9000 &&
-    eras.length > 1 &&
-    !trial &&
-    !kin.on() &&
-    !war.on() &&
-    running &&
-    !doubles.chosen()
-  ) {
+  if (luring && now - opened > 9000 && eras.length > 1 && !trial && running) {
     opened = Infinity;
-    tell(luring ? t.grown : invitation());
+    tell(t.grown);
   }
   if (running && !(slow > 0.5 && Math.random() < 0.6)) {
     const most = world.kind === "cpu" ? 1 : fast ? 8 : 2;
     owed = Math.min(most, owed + (dt / 1000) * pace() * speed());
-    while (owed >= 1) {
+    while (owed >= 1 && !war.due()) {
       owed--;
       advance();
     }

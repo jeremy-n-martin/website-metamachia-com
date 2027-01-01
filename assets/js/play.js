@@ -1,11 +1,11 @@
 // Le duel jouable : le visiteur prend la place d’un réseau, et un second réseau
 // apprend à jouer comme lui. Voir double.ts pour l’apprentissage.
-import { open, points, think } from "./duel.js?v=8ab6926fdf74";
-import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=8ab6926fdf74";
-import { drawWeights } from "./charts.js?v=8ab6926fdf74";
-import { PLACES } from "./doubles.js?v=8ab6926fdf74";
-import { css, wheel } from "./palette.js?v=8ab6926fdf74";
-import { t } from "./text.js?v=8ab6926fdf74";
+import { open, points, think } from "./duel.js?v=6d8f7c0de9d6";
+import { BET, READY, encode, expect, learn, pack, right, tally, unpack, } from "./double.js?v=6d8f7c0de9d6";
+import { drawWeights } from "./charts.js?v=6d8f7c0de9d6";
+import { PLACES } from "./doubles.js?v=6d8f7c0de9d6";
+import { css, wheel } from "./palette.js?v=6d8f7c0de9d6";
+import { t } from "./text.js?v=6d8f7c0de9d6";
 const $ = (id) => document.getElementById(id);
 const TURN = 2 * Math.PI;
 const INK = "#150f1f", PAPER = "#eceaf2";
@@ -51,6 +51,8 @@ const recall = () => {
 };
 export function createPlay(rounds, opponent, world) {
     const ring = $("ring"), c = ring.getContext("2d"), text = $("duelText"), list = $("rounds");
+    /** Qui joue en face, en une phrase. */
+    let facing = "";
     let genome = null, me = new Float64Array(4), it = new Float64Array(4), played = [], aim = null, games = recall(), now = { you: [], it: [], bet: [] }, double = learn(games), 
     /** Part affichée du dernier pari, de 0 à 1 : il s’ouvre après le coup. */
     opened = 1;
@@ -206,7 +208,7 @@ export function createPlay(rounds, opponent, world) {
         }
         else if (n) {
             const v = played[n - 1], who = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
-            const lead = sum > 0.05 ? 1 : sum < -0.05 ? -1 : 0, round = t.round(n, who, amount(v), lead, amount(sum));
+            const lead = sum > 0.05 ? 1 : sum < -0.05 ? -1 : 0, round = t.round(n, rounds, who, amount(v), lead, amount(sum));
             text.textContent =
                 seen() === QUIET
                     ? t.enters(round)
@@ -218,7 +220,7 @@ export function createPlay(rounds, opponent, world) {
                                 : t.missed);
         }
         else
-            text.textContent = t.first4;
+            text.textContent = t.first4(facing).trim();
         showDouble();
         draw();
     }
@@ -268,6 +270,7 @@ export function createPlay(rounds, opponent, world) {
     function challenge(next, label) {
         genome = next.slice();
         drawWeights($("brain"), genome);
+        facing = label;
         $("brainText").textContent = t.foe(label);
         restart();
     }

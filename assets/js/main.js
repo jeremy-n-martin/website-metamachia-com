@@ -1,16 +1,16 @@
-import { STRIDE } from "./duel.js?v=8ab6926fdf74";
-import { champion, explain, match } from "./fossils.js?v=8ab6926fdf74";
-import { carve } from "./lettering.js?v=8ab6926fdf74";
-import { INK, campColor, cellColor, familyColor } from "./palette.js?v=8ab6926fdf74";
-import { drawMatrix, drawSpark } from "./charts.js?v=8ab6926fdf74";
-import { createDoubles } from "./doubles.js?v=8ab6926fdf74";
-import { createKin } from "./kin.js?v=8ab6926fdf74";
-import { createPlay } from "./play.js?v=8ab6926fdf74";
-import { OPEN, createSiege } from "./siege.js?v=8ab6926fdf74";
-import { num, percent, t } from "./text.js?v=8ab6926fdf74";
-import { WAR, createWar } from "./war.js?v=8ab6926fdf74";
-import { CAMPS, DEFAULTS, createCpuWorld, mainland, replant, } from "./world.js?v=8ab6926fdf74";
-import { createGpuWorld } from "./world-gpu.js?v=8ab6926fdf74";
+import { STRIDE } from "./duel.js?v=6d8f7c0de9d6";
+import { champion, explain, match } from "./fossils.js?v=6d8f7c0de9d6";
+import { carve } from "./lettering.js?v=6d8f7c0de9d6";
+import { INK, campColor, cellColor, familyColor } from "./palette.js?v=6d8f7c0de9d6";
+import { drawMatrix, drawSpark } from "./charts.js?v=6d8f7c0de9d6";
+import { createDoubles } from "./doubles.js?v=6d8f7c0de9d6";
+import { createKin } from "./kin.js?v=6d8f7c0de9d6";
+import { createPlay } from "./play.js?v=6d8f7c0de9d6";
+import { OPEN, createSiege } from "./siege.js?v=6d8f7c0de9d6";
+import { num, percent, t } from "./text.js?v=6d8f7c0de9d6";
+import { createWar, lasts } from "./war.js?v=6d8f7c0de9d6";
+import { CAMPS, DEFAULTS, createCpuWorld, mainland, replant, } from "./world.js?v=6d8f7c0de9d6";
+import { createGpuWorld } from "./world-gpu.js?v=6d8f7c0de9d6";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -77,6 +77,9 @@ function build(keep = false) {
         console.warn("Carte graphique indisponible, calcul sur le processeur.", error);
     }
     world = made ?? slowWorld(seed);
+    // Coupés ou répétés, les deux camps ne seraient plus égaux.
+    if (war.live())
+        return war.again();
     if (saved && world.kind === kind) {
         world.load(replant(saved, oldWall, world.w, world.h, wall));
         kin.resized();
@@ -181,7 +184,11 @@ function restart(atWar = false) {
     if (!still)
         return;
     // Animations réduites : on montre un monde déjà formé, à l'arrêt.
-    hurry = atWar ? WAR : world.kind === "gpu" ? (ENOUGH - 1) * span : 2 * span;
+    hurry = atWar
+        ? lasts(world)
+        : world.kind === "gpu"
+            ? (ENOUGH - 1) * span
+            : 2 * span;
     tell(t.forming, true);
 }
 const cellAt = (i) => [
@@ -279,7 +286,12 @@ function face() {
     const now = kin.on() ? "kin" : war.on() ? "war" : trial ? "trial" : "hint";
     for (const id of ["kin", "war", "trial", "hint"])
         $(id).hidden = id !== now;
-    $("acts").hidden = now === "war";
+    $("acts").hidden = now === "war" || war.fought();
+    // Un réseau attend d'être lâché, ou vient de l'être : son bouton passe devant.
+    const ready = !!doubles.chosen() || luring;
+    $("toWar").hidden = ready;
+    $("wake").classList.toggle("go", ready || !!trial);
+    $("toWar").classList.toggle("go", !trial);
 }
 /** `aside` : le message attend derrière les familles ou la guerre, si on les regarde. */
 function tell(message, aside = false) {
@@ -423,7 +435,7 @@ function report(trial, age, n) {
     else if (age >= TRIAL_LENGTH) {
         trial.done = true;
         text =
-            share >= 0.1 ? t.empire(num(trial.era)) : t.survived(percent(trial.wins));
+            share >= 0.1 ? t.empire(num(age), num(trial.era)) : t.survived(num(age));
     }
     if (trial.who)
         text = t.story(trial.who, {
@@ -581,14 +593,14 @@ $("pause").addEventListener("click", () => {
         return;
     // La guerre s'est arrêtée sur son score : la suite est une autre histoire.
     if (!running && war.over())
-        return peace();
+        return peace(true);
     setRunning(!running);
 });
-/** Après une guerre, le monde reprend sa vie et ses couleurs. */
-function peace() {
+/** Après une guerre, le monde retrouve ses couleurs. Animations réduites : sans bouger. */
+function peace(run = !still) {
     war.leave();
-    setRunning(true);
-    tell(invitation());
+    setRunning(run);
+    tell(run ? t.rules : t.still);
 }
 $("speed").addEventListener("click", () => {
     fast = !fast;
@@ -755,15 +767,25 @@ const war = createWar({
     world: () => world,
     living: () => living,
     canvas: () => canvas,
+    hole: () => ({
+        x: 0,
+        y: panel.offsetTop / cell,
+        w: Math.min(canvas.width, Math.ceil(panel.offsetWidth / cell)),
+        h: panel.offsetHeight / cell,
+    }),
+    front: () => kin.toggle(false),
     begin: (plant) => {
-        kin.toggle(false);
         doubles.leave();
         again(plant);
     },
     shown: face,
     title: rewall,
-    finish: () => setRunning(false),
-    leave: peace,
+    finish() {
+        kin.toggle(false);
+        hurry = 0;
+        setRunning(false);
+    },
+    leave: () => peace(),
     announce,
 });
 const siege = createSiege({
@@ -771,7 +793,11 @@ const siege = createSiege({
     sample,
     armed: (genome, id) => doubles.armed(genome, id),
     release: () => doubles.release("attacker"),
-    hold: () => setRunning(false),
+    hold() {
+        // L'attaquant étudie le monde, pas une guerre : le titre reprend sa place.
+        war.leave();
+        setRunning(false);
+    },
     restart(open) {
         setStrangers(open);
         again();
@@ -836,8 +862,15 @@ function frame(now) {
     // Un appareil lent garde une page fluide : le monde y avance moins vite.
     slow = slow * 0.95 + (dt > 45 ? 0.05 : 0);
     if (hurry > 0) {
-        for (let k = 0; k < 40 && hurry > 0; k++, hurry--)
+        // Sur processeur, une génération est longue : la page doit rester vivante.
+        const until = performance.now() + 30;
+        for (let k = 0; k < 40 && hurry > 0 && !war.due(); k++, hurry--) {
             advance();
+            if (performance.now() > until)
+                break;
+        }
+        if (war.due())
+            hurry = 0;
         playPending();
         if (hurry > 0)
             return;
@@ -849,20 +882,14 @@ function frame(now) {
             tell(double ? t.how(double.who, double.places) : t.still, true);
         }
     }
-    if (now - opened > 9000 &&
-        eras.length > 1 &&
-        !trial &&
-        !kin.on() &&
-        !war.on() &&
-        running &&
-        !doubles.chosen()) {
+    if (luring && now - opened > 9000 && eras.length > 1 && !trial && running) {
         opened = Infinity;
-        tell(luring ? t.grown : invitation());
+        tell(t.grown);
     }
     if (running && !(slow > 0.5 && Math.random() < 0.6)) {
         const most = world.kind === "cpu" ? 1 : fast ? 8 : 2;
         owed = Math.min(most, owed + (dt / 1000) * pace() * speed());
-        while (owed >= 1) {
+        while (owed >= 1 && !war.due()) {
             owed--;
             advance();
         }

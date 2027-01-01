@@ -30,7 +30,7 @@ export const EN = {
   "Réveiller un ancêtre": "Wake an ancestor",
   "Retour au duel": "Back to the duel",
   "Choisissez l’époque à réveiller, par génération.":
-    "Choose the era to wake, by generation.",
+    "Pick the generation your ancestor comes from.",
   "Deviennent-ils meilleurs ? Verdict dans une minute et demie":
     "Are they getting better? Verdict in a minute and a half",
   English: "Français",
@@ -54,10 +54,10 @@ export const EN = {
   "Un progrès parfait": "Perfect progress",
   "Des bandes diagonales : victoires et défaites alternent avec le temps.":
     "Diagonal bands: wins and losses alternate over time.",
-  "Un manège parfait": "Pure going in circles",
+  "Un manège parfait": "Nothing but circles",
   "Comment c’est mesuré": "How this is measured",
   "À chaque époque, 64\u00a0réseaux tirés au hasard sont mis de côté, en deux équipes de 32. Chaque équipe joue son propre tournoi. On ne garde que ce que les deux tournois ont en commun, pour que la chance du tirage ne passe pas pour un manège.":
-    "At each era, 64\u00a0networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that the luck of the draw does not pass for circles.",
+    "At each era, 64\u00a0networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that luck is not mistaken for circles.",
   "L’ancêtre réveillé est celui des\u00a064 qui bat le mieux le monde actuel. Sa part de victoires est mesurée contre d’autres réseaux que ceux qui ont servi à le choisir.":
     "The ancestor that wakes is the one of the\u00a064 that best beats the current world. Its share of wins is measured against networks other than those used to choose it.",
   "Le verdict attend la 24e\u00a0époque. Il reste provisoire\u00a0: sur un même monde, deux tirages de 64\u00a0réseaux donnent alors la même réponse environ deux fois sur trois. Ensuite, le site garde une époque sur deux et espace les suivantes. Un trait dans le tableau marque un changement de lois.":
@@ -104,7 +104,7 @@ export const EN = {
   "De rares poids changent au passage. Rien d’autre n’invente de nouvelles stratégies.":
     "Once in a while, a weight changes along the way. Nothing else invents new strategies.",
   "Les spirales, les empires et les enclaves ne sont écrits nulle part.":
-    "The spirals, the empires and the enclaves are written nowhere.",
+    "None of the spirals, empires or enclaves are scripted.",
   "Voici le même monde trois fois. Une seule loi change\u00a0: jusqu’où l’on peut attaquer.":
     "Here is the same world three times. Only one law changes: how far you can attack.",
   "Un monde en labyrinthes": "A world of mazes",
@@ -124,10 +124,10 @@ export const EN = {
   "Pour l’éviter, AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, s’entraînait contre toute une ligue où ses anciennes versions restaient en jeu.":
     "To avoid this, AlphaStar, DeepMind’s StarCraft\u00a0II AI, trained against a whole league in which its former versions stayed in play.",
   "Et ici\u00a0? Dans 24\u00a0mondes simulés par réglage, affronter aussi ses ancêtres aide à moins oublier. Mais des vivants venus de loin font aussi bien.":
-    "What about here? In 24\u00a0simulated worlds per setting, facing ancestors as well helps networks forget less. But living opponents from far away do just as well.",
+    "What about here? In 24\u00a0simulated worlds per setting, networks that also face their ancestors forget less. But living opponents from far away do just as well.",
   "Lire l’étude": "Read the study",
-  "C’est une expérience miniature, pas une preuve. Le résultat change d’un monde à l’autre, et c’est pour cela qu’il y a un bouton «\u00a0Nouveau monde\u00a0».":
-    "This is a miniature experiment, not a proof. The result changes from one world to the next, which is why there is a “New world” button.",
+  "C’est une expérience miniature, pas une preuve. Le résultat change d’un monde à l’autre.":
+    "This is a miniature experiment, not a proof. The result changes from one world to the next.",
   "À lire": "Further reading",
   "Vinyals et al., 2019. La ligue d’AlphaStar.":
     "Vinyals et al., 2019. AlphaStar’s league.",
@@ -148,14 +148,14 @@ export const EN = {
   "Cette expérience a besoin de JavaScript.":
     "This experiment needs JavaScript.",
   "Faut-il garder ses ancêtres comme adversaires ? — Metamachia":
-    "Should you keep your ancestors as opponents? — Metamachia",
+    "Should networks keep fighting their ancestors? — Metamachia",
   "Une expérience sur 168 mondes de réseaux de neurones : affronter ses ancêtres aide à moins oublier, mais pas parce qu’ils viennent du passé.":
     "An experiment on 168 worlds of neural networks: facing your ancestors helps you forget less, but not because they come from the past.",
   "Faut-il garder ses ancêtres comme adversaires ?":
-    "Should you keep your ancestors as opponents?",
+    "Should networks keep fighting their ancestors?",
   "Retour au monde": "Back to the world",
   "Faut-il garder ses ancêtres comme adversaires\u00a0?":
-    "Should you keep your ancestors as opponents?",
+    "Should networks keep fighting their ancestors?",
   "Une IA qui ne joue que contre elle-même peut apprendre à battre sa version d’hier et oublier comment battre celle d’avant-hier. AlphaStar, l’IA de DeepMind qui joue à StarCraft\u00a0II, gardait donc ses anciennes versions parmi ses adversaires. Nous avons essayé l’idée sur les petits réseaux de ce site, dans 168\u00a0mondes simulés.":
     "An AI that only plays itself can learn to beat yesterday’s version and forget how to beat the one from the day before. So AlphaStar, DeepMind’s StarCraft\u00a0II AI, kept its former versions among its opponents. We tried the idea on this site’s small networks, in 168\u00a0simulated worlds.",
   "Bon contre hier, moins bon contre avant-hier":
@@ -198,7 +198,7 @@ export const EN = {
   "Étude menée par Claude, l’IA d’Anthropic, pour Metamachia.":
     "Study carried out by Claude, Anthropic’s AI, for Metamachia.",
   "Dans le monde du site, un réseau bat les époques qui viennent de passer. Puis l’avantage fond\u00a0: contre des ancêtres vieux de quelques milliers de générations, il n’en reste presque rien. Il fond aussi dans deux autres séries de mondes, plus lentement dans l’une.":
-    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away: against ancestors a few thousand generations old, almost nothing is left of it. It also melts away in two other sets of worlds, more slowly in one.",
+    "In the site’s world, networks beat the eras that have just gone by. Then the edge melts away: against ancestors a few thousand generations old, it has all but gone. It also melts away in two other sets of worlds, more slowly in one.",
   "Moyenne de 24\u00a0mondes, et marge d’erreur à 95\u00a0%. Le premier jour, tiré au hasard, ne compte pas. L’échelle est resserrée\u00a0: tout se joue à quelques points de l’égalité. Cette mesure n’était pas prévue au plan. Les fossiles semblaient freiner cette perte\u00a0; ailleurs, cela ne s’est pas confirmé.":
     "Average of 24\u00a0worlds, with 95% margins of error. The first day, drawn at random, is left out. The scale is tight: everything happens within a few points of even. This measure was not in the plan. Fossils seemed to slow this loss; elsewhere, that was not confirmed.",
   "L’attaquant, lâché dans le monde": "The attacker, released into the world",
@@ -216,7 +216,7 @@ export const EN = {
   "Attaquez ce monde": "Attack this world",
   "Un rival sur quatre vient de loin": "One rival in four comes from far away",
   "Un ancêtre joue avec ce qu’il savait. Un attaquant, lui, est fabriqué exprès contre les habitants d’aujourd’hui. Votre navigateur essaie 24\u00a0variantes d’un réseau, se rapproche des meilleures, et recommence 150\u00a0fois. Pendant ce temps, le monde s’arrête.":
-    "An ancestor plays with what it knew. An attacker is made on purpose, against today’s inhabitants. Your browser tries 24\u00a0variants of a network, moves towards the best ones, and does it again 150\u00a0times. Meanwhile, the world stands still.",
+    "An ancestor plays with what it knew. An attacker is purpose-built to beat today’s inhabitants. Your browser tries 24\u00a0variants of a network, homes in on the best, and repeats this 150\u00a0times. Meanwhile, the world stands still.",
   "Entraîner un attaquant": "Train an attacker",
   "Le lâcher dans ce monde": "Release it into this world",
   "notre étude": "our study",
@@ -234,8 +234,8 @@ export const EN = {
     "Does the world have to grow up that way? Yes. In smaller worlds, the size of a screen, an attacker takes 58% of the squares on average. If the distant living networks only arrive when the attack begins, it still takes 55%. If the world grew up with them, 18%.",
   Familles: "Families",
   "Voir les familles": "See the families",
-  "Au premier jour, chaque case fonde une famille. Quatre secondes plus tard, il en reste une cinquantaine. Au bout d’une minute, moins de dix. Au bout de cinq, une fois sur deux, toutes les cases descendent d’une seule. Elles ne se ressemblent pas pour autant\u00a0: les copies ont changé, et la guerre continue.":
-    "On the first day, every square founds a family. Four seconds later, about fifty are left. After one minute, fewer than ten. After five, half the time, every square descends from a single one. That does not make them alike: the copies have changed, and the war goes on.",
+  "Au premier jour, chaque case fonde une famille. Au bout d’une minute, il en reste moins de dix. Au bout de cinq, une fois sur deux, toutes les cases descendent d’une seule.":
+    "On the first day, every square founds a family. After one minute, fewer than ten are left. After five, half the time, every square descends from a single one.",
   "Chaque carré est un réseau de neurones. Tous jouent à une sorte de pierre-feuille-ciseaux, et la couleur montre leurs coups. Vaincu, un carré devient la copie du meilleur de ses voisins.":
     "Each square is a neural network. They all play a kind of rock–paper–scissors, and the colour shows their moves. Once beaten, a square becomes a copy of its best neighbour.",
   "Votre prénom": "Your name",
@@ -244,21 +244,22 @@ export const EN = {
   Annuler: "Cancel",
   Revanche: "Rematch",
   Envoyer: "Send",
-  Image: "Picture",
-  Quitter: "Leave",
-  "Guerre de prénoms": "War of names",
+  Image: "Save image",
+  Quitter: "Exit",
+  "Vos prénoms": "Use your names",
+  "Guerre de prénoms": "Battle of the names",
   "Jouer contre un réseau": "Play against a network",
   "À chaque manche, vous choisissez tous deux une direction, en même temps.":
     "In each round, you both choose a direction, at the same time.",
   "Placez-vous avant lui, dans le sens des aiguilles d’une montre.":
-    "Place yourself before it, going clockwise.",
+    "Aim just anticlockwise of it.",
   "Un quart de tour avant, vous marquez 1\u00a0point. Un quart de tour après, c’est lui.":
-    "A quarter turn before, you score 1\u00a0point. A quarter turn after, it does.",
+    "A quarter turn behind it, you score 1\u00a0point. A quarter turn ahead, it does.",
   "Aucun coup n’est le meilleur\u00a0: il faut lire l’adversaire, et ne pas se laisser lire. Après quelques coups, un second réseau essaiera de prévoir les vôtres.":
     "No move is best: you have to read your opponent, and not let it read you. After a few moves, a second network will try to predict yours.",
   "Verdict dans une minute et demie.": "Verdict in a minute and a half.",
   "Il existe une parade\u00a0: grandir en affrontant aussi des rivaux venus de loin, comme dans":
-    "There is a defence: growing up against rivals from far away too, as in",
+    "There is a defence: growing up with distant rivals in the mix, as in",
   ". Lâchez plusieurs attaquants avant de juger.":
     ". Release several attackers before you judge.",
   "Oui, mais rien ne montre que leur âge compte. Un monde qui affronte aussi ses ancêtres oublie moins et se laisse moins piéger. Des vivants venus de loin font aussi bien\u00a0: ce qui aide ici, c’est d’affronter autre chose que ses voisins.":

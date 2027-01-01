@@ -1,26 +1,32 @@
 // La guerre des prénoms : au premier jour, le monde est coupé en deux moitiés égales, et
 // un prénom est écrit dans chacune. Tous les réseaux sont tirés au hasard : les deux camps
 // ont les mêmes chances. main.ts ne connaît que l'objet rendu par createWar.
-import { drawFront } from "./charts.js?v=8ab6926fdf74";
-import { CAMP, css } from "./palette.js?v=8ab6926fdf74";
-import { num, percent, t } from "./text.js?v=8ab6926fdf74";
-import { CAMPS } from "./world.js?v=8ab6926fdf74";
+import { drawFront } from "./charts.js?v=6d8f7c0de9d6";
+import { CAMP, INK, css } from "./palette.js?v=6d8f7c0de9d6";
+import { num, percent, t } from "./text.js?v=6d8f7c0de9d6";
+import { CAMPS } from "./world.js?v=6d8f7c0de9d6";
 const $ = (id) => document.getElementById(id);
 /** Durée d'une guerre, en générations : trente secondes à vitesse normale. */
-export const WAR = 1800;
-const LONGEST = 14;
+export const lasts = (world) => (world.kind === "cpu" ? 360 : 1800);
+const LONGEST = 18;
 /** Ni caractère invisible, ni prénom trop long pour son camp. */
-export const clean = (name) => [...name.replace(/[\p{C}\p{Z}\s]+/gu, " ").trim()]
+export const clean = (name) => [...name.replace(/[\p{C}\p{Z}\s\ufffd]+/gu, " ").trim()]
     .slice(0, LONGEST)
     .join("")
     .trim();
-export const encodeWar = ([a, b]) => `guerre=${encodeURIComponent(a)}&contre=${encodeURIComponent(b)}`;
-/** Lit un lien reçu. Il faut deux prénoms. */
+/** `score` : la part du premier, en pour cent, chez celui qui envoie le lien. */
+export const encodeWar = ([a, b], score) => `guerre=${encodeURIComponent(a)}&contre=${encodeURIComponent(b)}${score === undefined ? "" : `&score=${score}`}`;
+/** Lit un lien reçu. Il faut deux prénoms ; un score abîmé est ignoré. */
 export function decodeWar(hash) {
     if (hash.length > 400)
         return null;
     const q = new URLSearchParams(hash.replace(/^#/, "")), names = [q.get("guerre"), q.get("contre")].map((n) => clean(n ?? ""));
-    return names[0] && names[1] ? names : null;
+    if (!names[0] || !names[1])
+        return null;
+    const score = /^(\d{1,2}|100)$/.test(q.get("score") ?? "")
+        ? Number(q.get("score"))
+        : null;
+    return { names: names, score };
 }
 /** Coupe les cases habitées en deux moitiés égales, côte à côte ou l'une sur l'autre. */
 export function halves(living, w, beside) {
@@ -113,23 +119,50 @@ export function plant(saved, living, names) {
 export function createWar(host) {
     let state = "off", names = ["", ""], past = [], asked = null, 
     /** Heure réelle du début : les prénoms se lisent avant de se défaire. */
-    at = 0;
+    at = 0, 
+    /** La hauteur du titre et de la règle, pour que le panneau garde sa taille. */
+    tall = 0, 
+    /** Le monde tel qu'il était au dernier décompte. */
+    last = null, 
+    /** Les prénoms encore lisibles, pour l'image à garder. */
+    poster = null, 
+    /** Le score de celui qui a envoyé le lien. */
+    theirs = null;
+    const space = $("war").parentElement;
     const colors = CAMP.map(([a, b]) => css(a.map((v, i) => v * 0.55 + b[i] * 0.45)));
     ["warA", "warB"].forEach((id, k) => ($(id).style.color = colors[k]));
     const on = () => state !== "off", fought = () => state === "live" || state === "over";
+    /** De combien les lettres ressortent sur leur camp ; 0 s'il n'y a pas de guerre. */
+    const contrast = () => fought() ? Math.max(0.28, 1 - host.world().time / 500) : 0;
     function show(next) {
         state = next;
         $("warForm").hidden = state !== "form";
         $("warLive").hidden = state === "form" || state === "off";
-        $("rematch2").classList.toggle("go", state === "over");
+        const over = state === "over";
+        for (const id of ["rematch2", "sendWar", "keepWar"])
+            $(id).hidden = !over;
+        if (!over)
+            space.style.height = "";
+        $("warText").hidden = over;
+        $("warLive").classList.toggle("over", over);
+        $("warNames").textContent = over ? t.warTry : t.warYours;
+        $("warLead").hidden = !fought();
+        $("lead").hidden = fought();
+        document.body.classList.toggle("at-war", fought());
+        document.body.classList.toggle("at-end", over);
         host.shown();
     }
-    function paint() {
-        const [time, share] = past.at(-1), tied = Math.abs(share - 0.5) < 0.005, leader = names[share > 0.5 ? 0 : 1], 
-        // Les deux nombres affichés font toujours 100.
-        a = share > 0 && share < 1
+    /** La part du premier, en centièmes. Un camp vivant n'est jamais à 0. */
+    function score() {
+        const share = past.at(-1)[1];
+        return share > 0 && share < 1
             ? Math.min(0.99, Math.max(0.01, Math.round(share * 100) / 100))
             : share;
+    }
+    function paint() {
+        const [time, share] = past.at(-1), a = score(), 
+        // À égalité d'affichage, personne ne mène.
+        tied = a === 0.5, leader = names[a > 0.5 ? 0 : 1];
         $("warA").textContent = percent(a);
         $("warB").textContent = percent(1 - a);
         $("nameA").textContent = names[0];
@@ -146,23 +179,35 @@ export function createWar(host) {
                 : tied
                     ? t.warTied(num(time))
                     : t.warLead(leader, num(time));
-        drawFront($("front"), past, WAR, colors);
+        drawFront($("front"), past, lasts(host.world()), colors);
+    }
+    /** Une phrase sous le titre, puis le score de celui qui a envoyé le lien. */
+    function rule(first) {
+        $("warRule").textContent =
+            theirs === null
+                ? first
+                : `${first} ${(state === "over" ? t.warSender : t.warTheirs)(names[0], percent(theirs / 100), names[1], percent(1 - theirs / 100))}`;
     }
     function start(next) {
         names = next;
         past = [[0, 0.5]];
         asked = null;
+        last = null;
         at = performance.now();
+        $("warTitle").textContent = t.warTitle(...names);
+        rule(t.warRule(num(lasts(host.world()))));
+        host.front();
         history.replaceState(null, "", `#${encodeWar(names)}`);
         $("lang").hash = location.hash;
         $("sent").textContent = "";
         show("live");
         host.begin((saved) => plant(saved, host.living(), names));
+        poster = snapshot();
         paint();
-        host.announce(`${names.join(" – ")}. ${t.warStart}`);
+        host.announce(`${$("warTitle").textContent} ${$("warRule").textContent}`);
     }
-    function ask(last) {
-        if (asked && !last)
+    function ask(final) {
+        if (asked && !final)
             return;
         const mine = (asked = {}), time = host.world().time;
         host.world().count(CAMPS, (cells) => {
@@ -172,14 +217,20 @@ export function createWar(host) {
             const share = cells / host.living().length;
             if (time > past.at(-1)[0])
                 past.push([time, share]);
-            const done = last || share === 0 || share === 1;
+            const done = final || share === 0 || share === 1;
             if (done) {
+                last = snapshot();
+                tall = $("warLead").offsetHeight;
                 show("over");
                 host.finish();
             }
             paint();
-            if (done)
-                host.announce(`${$("warText").textContent} ${names[0]} ${$("warA").textContent}, ${names[1]} ${$("warB").textContent}.`);
+            if (!done)
+                return;
+            host.announce(`${$("warText").textContent} ${names[0]} ${$("warA").textContent}, ${names[1]} ${$("warB").textContent}.`);
+            // La règle a servi : le résultat prend sa place, et la courbe ce qui reste.
+            rule($("warText").textContent);
+            space.style.height = `${space.offsetHeight + tall - $("warLead").offsetHeight}px`;
         }, CAMPS + 1);
     }
     /** L'adresse ne porte plus cette guerre : recharger la page ne la relance pas. */
@@ -199,49 +250,80 @@ export function createWar(host) {
         if (fought)
             host.title();
     }
-    const link = () => `${location.origin}${location.pathname}#${encodeWar(names)}`;
-    /** L'image à garder : le monde tel qu'il est, et le score dessous. */
+    const link = () => `${location.origin}${location.pathname}#${encodeWar(names, Math.round(score() * 100))}`;
+    /** Une copie du monde, sans ce que la page pose dessus. */
+    function snapshot() {
+        const from = host.canvas(), copy = document.createElement("canvas");
+        host.world().draw(0, false, contrast());
+        copy.width = from.width;
+        copy.height = from.height;
+        copy.getContext("2d").drawImage(from, 0, 0);
+        return copy;
+    }
+    /**
+     * L'image à garder : les prénoms au départ, puis le monde à la fin, et le score là où
+     * était le panneau. Sur téléphone, il tenait toute la largeur : le score passe dessous.
+     */
     function picture() {
-        const big = document.createElement("canvas"), c = big.getContext("2d"), from = host.canvas(), W = (big.width = 1200), H = (big.height = 1200), top = 850, k = Math.max(W / from.width, top / from.height);
-        c.fillStyle = "#150f1f";
-        c.fillRect(0, 0, W, H);
+        const big = document.createElement("canvas"), c = big.getContext("2d"), views = [poster ?? snapshot(), last ?? snapshot()], { width: w, height: h } = views[1], hole = host.hole(), side = hole.w >= w, W = side ? 1200 : 1400, k = (side ? W / 2 - 6 : W) / w, tall = Math.round((side ? hole.y : h) * k), 
+        // Deux cadres pour écrire : le vainqueur, puis la courbe.
+        frames = side
+            ? [0, 1].map((n) => ({ x: (n * W) / 2, y: tall, w: W / 2, h: 330 }))
+            : [0, 1].map((n) => ({
+                x: 0,
+                y: n * (tall + 12) + hole.y * k,
+                w: hole.w * k,
+                h: hole.h * k,
+            }));
+        big.width = W;
+        big.height = side ? tall + 330 : 2 * tall + 12;
+        c.fillStyle = css(INK);
+        c.fillRect(0, 0, big.width, big.height);
         c.imageSmoothingEnabled = false;
-        c.save();
-        c.beginPath();
-        c.rect(0, 0, W, top);
-        c.clip();
-        // Le panneau est à gauche : s'il faut couper, on garde la droite.
-        c.drawImage(from, W - from.width * k, (top - from.height * k) * (from.height * k > top ? 0.5 : 0), from.width * k, from.height * k);
-        c.restore();
-        const share = $("warA").textContent, other = $("warB").textContent;
-        [
-            { name: names[0], share, x: 48, align: "left" },
-            { name: names[1], share: other, x: W - 48, align: "right" },
-        ].forEach(({ name, share, x, align }, k) => {
+        views.forEach((v, n) => c.drawImage(v, 0, 0, w, side ? hole.y : h, side ? n * (W / 2 + 6) : 0, side ? 0 : n * (tall + 12), w * k, tall));
+        frames.forEach((f) => c.fillRect(f.x, f.y, f.w, f.h));
+        const write = (text, n, [x, y], size, color, align = "left", room = 0.88) => {
+            const f = frames[n], 
+            // Sur une seule ligne, quitte à écrire plus petit.
+            fit = (px) => {
+                c.font = `${px > 40 ? "expanded " : ""}800 ${px}px Archivo, sans-serif`;
+                return c.measureText(text).width;
+            }, most = f.w * room, px = Math.min(size, (size * most) / fit(size));
+            fit(px);
             c.textAlign = align;
-            c.fillStyle = colors[k];
-            c.font = "expanded 800 104px Archivo, sans-serif";
-            c.fillText(share, x, top + 130);
-            c.fillStyle = "#f4f1fa";
-            c.font = "700 46px Archivo, sans-serif";
-            c.fillText(name, x, top + 190, W / 2 - 70);
-        });
-        const front = $("front");
-        c.drawImage(front, 48, top + 220, W - 96, 70);
-        c.textAlign = "left";
-        c.fillStyle = "#c9c1d8";
-        c.font = "500 26px Archivo, sans-serif";
-        c.fillText("metamachia.com", 48, H - 20);
+            c.fillStyle = color;
+            c.fillText(text, f.x + x * f.w, f.y + y * f.h);
+        };
+        const a = score(), tied = a === 0.5, first = a > 0.5, size = Math.min(frames[0].h / 4.4, frames[0].w / 5), plain = "#f4f1fa";
+        write(tied ? t.warTie : t.warVictory(names[first ? 0 : 1]), 0, [0.06, 0.34], size * 1.2, tied ? plain : colors[first ? 0 : 1]);
+        write(percent(a), 0, [0.06, 0.66], size, colors[0], "left", 0.42);
+        write(percent(1 - a), 0, [0.94, 0.66], size, colors[1], "right", 0.42);
+        write(names[0], 0, [0.06, 0.82], size * 0.42, plain, "left", 0.42);
+        write(names[1], 0, [0.94, 0.82], size * 0.42, plain, "right", 0.42);
+        const f = frames[1];
+        c.drawImage($("front"), f.x + 0.06 * f.w, f.y + 0.14 * f.h, 0.88 * f.w, 0.3 * f.h);
+        write(t.warCaption(num(past.at(-1)[0])), 1, [0.06, 0.62], size * 0.34, plain);
+        write("metamachia.com", 1, [0.06, 0.82], size * 0.5, "#ffb800");
         return big;
     }
-    $("toWar").addEventListener("click", () => {
+    /** Un nouveau duo : on quitte la guerre en cours, et le titre revient. */
+    function form() {
+        if (fought()) {
+            leave();
+            host.leave();
+        }
+        host.front();
+        theirs = null;
         show("form");
         $("first").focus({ preventScroll: true });
-    });
+    }
+    ["first", "second"].forEach((id, k) => ($(id).placeholder = t.warNames[k]));
+    $("toWar").addEventListener("click", form);
+    $("warNames").addEventListener("click", form);
     $("warForm").addEventListener("submit", (e) => {
         e.preventDefault();
         start(["first", "second"].map((id, k) => clean($(id).value) || t.warNames[k]));
-        $("rematch2").focus({ preventScroll: true });
+        $("warNames").focus({ preventScroll: true });
     });
     $("warForm").addEventListener("keydown", (e) => {
         if (e.key === "Escape")
@@ -251,21 +333,34 @@ export function createWar(host) {
         show("off");
         $("toWar").focus({ preventScroll: true });
     });
-    $("rematch2").addEventListener("click", () => start(names));
+    $("rematch2").addEventListener("click", () => {
+        start(names);
+        $("warNames").focus({ preventScroll: true });
+    });
+    // La touche qui valide le formulaire peut être encore tenue.
+    for (const id of ["rematch2", "warNames"])
+        $(id).addEventListener("keydown", (e) => {
+            if (e.repeat && e.key === "Enter")
+                e.preventDefault();
+        });
     $("warQuit").addEventListener("click", () => {
         leave();
         host.leave();
         $("toWar").focus({ preventScroll: true });
     });
+    let thanks = 0;
     $("sendWar").addEventListener("click", async () => {
-        const text = t.warShare(...names);
+        const a = score(), text = t.warShare(names[0], percent(a), names[1], percent(1 - a));
         try {
             // Sur un téléphone, la feuille de partage ; ailleurs, le presse-papiers.
             if (navigator.share && matchMedia("(pointer: coarse)").matches)
                 await navigator.share({ text, url: link() });
             else {
                 await navigator.clipboard.writeText(link());
-                $("warText").textContent = $("sent").textContent = t.warCopied;
+                $("sent").textContent = t.warCopied;
+                $("sendWar").textContent = t.warSent;
+                clearTimeout(thanks);
+                thanks = window.setTimeout(() => ($("sendWar").textContent = t.warSend), 2000);
             }
         }
         catch (error) {
@@ -287,9 +382,8 @@ export function createWar(host) {
         const next = decodeWar(location.hash);
         if (!next)
             return false;
-        $("first").value = next[0];
-        $("second").value = next[1];
-        start(next);
+        theirs = next.score;
+        start(next.names);
         return true;
     }
     addEventListener("hashchange", () => welcome() && scrollTo({ top: 0 }));
@@ -302,9 +396,17 @@ export function createWar(host) {
         welcome,
         /** À appeler à chaque génération. */
         advance(time) {
-            if (state === "live" && (time % 8 === 0 || time >= WAR))
-                ask(time === WAR);
+            if (state !== "live")
+                return;
+            if (time >= lasts(host.world()))
+                ask(true);
+            else if (time % 8 === 0)
+                ask(false);
         },
+        /** Le temps est écoulé : le monde attend son dernier décompte sans bouger. */
+        due: () => state === "live" && host.world().time >= lasts(host.world()),
+        /** L'écran a changé de taille : les camps aussi, la guerre repart de zéro. */
+        again: () => start(names),
         over: () => state === "over",
         /** Les prénoms restent lisibles un instant, puis tout s'accélère. */
         pace(now) {
@@ -313,7 +415,6 @@ export function createWar(host) {
             const age = (now - at) / 1000;
             return age < 1.6 ? 0 : Math.min(1, 0.06 + ((age - 1.6) / 5) ** 2);
         },
-        /** De combien les lettres ressortent sur leur camp ; 0 s'il n'y a pas de guerre. */
-        contrast: () => fought() ? Math.max(0.28, 1 - host.world().time / 500) : 0,
+        contrast,
     };
 }

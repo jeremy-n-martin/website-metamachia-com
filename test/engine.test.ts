@@ -255,9 +255,11 @@ test("les deux camps d'une guerre sont égaux, et un prénom tient dans le sien"
 
 test("un lien de guerre se relit, et refuse ce qui n'en est pas un", () => {
   const names: [string, string] = ["Zoé & Cie", "Jean-Pierre"];
-  assert.deepEqual(decodeWar(`#${encodeWar(names)}`), names);
+  assert.deepEqual(decodeWar(`#${encodeWar(names)}`), { names, score: null });
+  assert.deepEqual(decodeWar(`#${encodeWar(names, 18)}`), { names, score: 18 });
+  assert.equal(decodeWar(`#${encodeWar(names)}&score=180`)?.score, null);
   assert.equal(decodeWar("#guerre=L%C3%A9a"), null);
   assert.equal(decodeWar("#guerre=%20%20&contre=Max"), null);
   assert.equal(decodeWar(`#guerre=a&contre=${"b".repeat(500)}`), null);
-  assert.equal(clean("  Anne\u200b   Marie-Charlotte "), "Anne Marie-Cha");
+  assert.equal(clean("  Anne\u200b   Marie-Charlotte "), "Anne Marie-Charlot");
 });

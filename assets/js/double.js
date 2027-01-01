@@ -4,7 +4,7 @@
 // Les poids sont calculés directement, sans descente de gradient. Sur des joueurs
 // simulés, corriger ensuite les 52 poids par gradient faisait moins bien tant qu'il
 // y avait moins de cent manches : trop de poids, trop peu d'exemples.
-import { LIMIT, STRIDE, WEIGHTS, open, think } from "./duel.js?v=8ab6926fdf74";
+import { LIMIT, STRIDE, WEIGHTS, open, think } from "./duel.js?v=6d8f7c0de9d6";
 const TURN = 2 * Math.PI;
 /** Un pari porte sur un quart de cercle : au hasard, il est juste une fois sur quatre. */
 export const BET = TURN / 4;

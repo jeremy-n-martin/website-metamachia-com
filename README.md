@@ -70,8 +70,10 @@ diversité et de sa résistance (`study/RAPPORT.md`).
 `src/war.ts`. Le monde du premier jour est coupé en deux moitiés égales, un prénom est écrit
 dans chacune, et le titre leur laisse la place. Tous les réseaux sont tirés au hasard : seul
 le hasard départage les camps, et la même paire de prénoms donne chaque fois une autre
-guerre. Elle s'arrête à 1 800 générations, trente secondes. Le lien ne contient que les deux
-prénoms, après le `#` : ils ne sont pas envoyés au serveur.
+guerre. Elle s'arrête à 1 800 générations, trente secondes (360 sur processeur) : le monde se
+fige, et le score affiché est celui de cette carte. Le lien contient les deux prénoms et le
+score de l'expéditeur, après le `#` : rien n'est envoyé au serveur. Si l'écran tourne, la
+guerre repart de zéro, car des camps coupés ne seraient plus égaux.
 
 Une première idée, un réseau par prénom ou par lettre, a été écartée par la mesure : sur 72
 essais, il n'en restait presque jamais rien après une seconde.

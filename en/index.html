@@ -40,23 +40,23 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../assets/site.css?v=651162a8fa8d" />
-    <link rel="modulepreload" href="../assets/js/attack.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/siege.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/kin.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/charts.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/double.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/doubles.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/duel.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/fossils.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/lettering.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/palette.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/play.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/text.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/war.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="../assets/js/world.js?v=8ab6926fdf74" />
-    <script type="module" src="../assets/js/main.js?v=8ab6926fdf74"></script>
+    <link rel="stylesheet" href="../assets/site.css?v=c797ba564406" />
+    <link rel="modulepreload" href="../assets/js/attack.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/siege.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/kin.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/charts.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/double.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/doubles.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/duel.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/fossils.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/lettering.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/palette.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/play.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/text.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/war.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="../assets/js/world.js?v=6d8f7c0de9d6" />
+    <script type="module" src="../assets/js/main.js?v=6d8f7c0de9d6"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -67,9 +67,14 @@
       ></canvas>
       <h1 class="unseen">Metamachia</h1>
       <div class="panel" id="panel">
-        <p class="lead">
+        <p class="lead" id="lead">
           <span id="count">Thousands of</span> neural networks are at war before your eyes. Are they getting better, or going round in circles?
         </p>
+        <div id="warLead" hidden>
+          <p class="lead" id="warTitle"></p>
+          <p id="warRule"></p>
+          <button id="warQuit" class="plain" type="button">Exit</button>
+        </div>
         <div class="now">
           <p id="hint">
             Each square is a neural network. They all play a kind of rock–paper–scissors, and the colour shows their moves. Once beaten, a square becomes a copy of its best neighbour.
@@ -107,14 +112,14 @@
                   >Your name<input
                     id="first"
                     type="text"
-                    maxlength="14"
+                    maxlength="18"
                     autocomplete="off"
                 /></label>
                 <label
                   >Against<input
                     id="second"
                     type="text"
-                    maxlength="14"
+                    maxlength="18"
                     autocomplete="off"
                 /></label>
               </div>
@@ -140,18 +145,18 @@
               <p id="warText"></p>
               <p class="unseen" id="sent" aria-live="polite"></p>
               <div class="acts">
-                <button id="rematch2" type="button">Rematch</button>
+                <button id="rematch2" class="go" type="button">Rematch</button>
                 <button id="sendWar" type="button">Send</button>
-                <button id="keepWar" type="button">Picture</button>
-                <button id="warQuit" class="plain" type="button">
-                  Leave
-                </button>
+                <button id="keepWar" type="button">Save image</button>
+                <button id="warNames" type="button">Use your names</button>
               </div>
             </div>
           </div>
           <div class="acts" id="acts">
+            <button id="toWar" class="go" type="button">
+              Battle of the names
+            </button>
             <button id="wake" type="button">Wake an ancestor</button>
-            <button id="toWar" type="button">War of names</button>
             <button id="toDuel" type="button" hidden>Back to the duel</button>
           </div>
         </div>
@@ -162,7 +167,7 @@
     <div class="bar">
       <div class="strata">
         <p class="caption" id="strataLabel">
-          Choose the era to wake, by generation.
+          Pick the generation your ancestor comes from.
         </p>
         <div
           class="tiles"
@@ -174,7 +179,6 @@
       <div class="guide">
         <div class="links">
           <a href="#duel" id="toPlay">Play against a network</a>
-          <a href="#attaque" id="toAttack">Attack this world</a>
           <a class="verdict" id="verdict" href="#tournoi"
             ><span
               >Are they getting better? Verdict in a minute and a half</span
@@ -183,6 +187,7 @@
         </div>
         <div class="tools">
           <a id="lang" href="../" hreflang="fr" lang="fr">Français</a>
+          <a href="#attaque" id="toAttack" class="button">Attack this world</a>
           <button id="families" type="button" aria-pressed="false">
             Families
           </button>
@@ -240,9 +245,9 @@
           <p>
             In each round, you both choose a direction, at the same time.
             <strong
-              >Place yourself before it, going clockwise.</strong
+              >Aim just anticlockwise of it.</strong
             >
-            A quarter turn before, you score 1&nbsp;point. A quarter turn after, it does.
+            A quarter turn behind it, you score 1&nbsp;point. A quarter turn ahead, it does.
           </p>
           <p>
             No move is best: you have to read your opponent, and not let it read you. After a few moves, a second network will try to predict yours.
@@ -354,7 +359,7 @@
                 role="img"
                 aria-label="Diagonal bands: wins and losses alternate over time."
               ></canvas>
-              <figcaption>Pure going in circles</figcaption>
+              <figcaption>Nothing but circles</figcaption>
             </figure>
           </div>
           <details class="method">
@@ -395,7 +400,7 @@
               </p>
             </div>
             <p>
-              At each era, 64&nbsp;networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that the luck of the draw does not pass for circles.
+              At each era, 64&nbsp;networks drawn at random are set aside, in two teams of 32. Each team plays its own tournament. Only what the two tournaments share is kept, so that luck is not mistaken for circles.
             </p>
             <p>
               The ancestor that wakes is the one of the&nbsp;64 that best beats the current world. Its share of wins is measured against networks other than those used to choose it.
@@ -432,7 +437,7 @@
         <div class="text">
           <h2>Attack this world</h2>
           <p>
-            An ancestor plays with what it knew. An attacker is made on purpose, against today’s inhabitants. Your browser tries 24&nbsp;variants of a network, moves towards the best ones, and does it again 150&nbsp;times. Meanwhile, the world stands still.
+            An ancestor plays with what it knew. An attacker is purpose-built to beat today’s inhabitants. Your browser tries 24&nbsp;variants of a network, homes in on the best, and repeats this 150&nbsp;times. Meanwhile, the world stands still.
           </p>
           <div class="buttons">
             <button id="train" type="button">Train an attacker</button>
@@ -468,9 +473,9 @@
           </h3>
           <ul class="sieges" id="sieges"></ul>
         </div>
-        <div class="text parade">
+        <div class="text parade" id="parade" hidden>
           <p>
-            There is a defence: growing up against rivals from far away too, as in <a href="etude/">our study</a>. Release several attackers before you judge.
+            There is a defence: growing up with distant rivals in the mix, as in <a href="etude/">our study</a>. Release several attackers before you judge.
           </p>
           <div class="buttons">
             <button id="reopen" type="button">
@@ -509,7 +514,7 @@
           </div>
         </dl>
         <p class="wide">
-          The spirals, the empires and the enclaves are written nowhere.
+          None of the spirals, empires or enclaves are scripted.
           <span id="samplesIntro"
             >Here is the same world three times. Only one law changes: how far you can attack.</span
           >
@@ -548,7 +553,7 @@
           </figure>
         </div>
         <p class="wide">
-          On the first day, every square founds a family. Four seconds later, about fifty are left. After one minute, fewer than ten. After five, half the time, every square descends from a single one. That does not make them alike: the copies have changed, and the war goes on.
+          On the first day, every square founds a family. After one minute, fewer than ten are left. After five, half the time, every square descends from a single one.
         </p>
         <p class="buttons">
           <button id="toKin" type="button">See the families</button>
@@ -571,10 +576,10 @@
           </div>
           <div>
             <p>
-              What about here? In 24&nbsp;simulated worlds per setting, facing ancestors as well helps networks forget less. But living opponents from far away do just as well. <a href="etude/">Read the study</a>
+              What about here? In 24&nbsp;simulated worlds per setting, networks that also face their ancestors forget less. But living opponents from far away do just as well. <a href="etude/">Read the study</a>
             </p>
             <p>
-              This is a miniature experiment, not a proof. The result changes from one world to the next, which is why there is a “New world” button.
+              This is a miniature experiment, not a proof. The result changes from one world to the next.
             </p>
           </div>
         </div>

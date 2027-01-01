@@ -38,11 +38,11 @@ const wait = (seconds: number) =>
         : "a few seconds";
 const dying = (wins: string, strong: boolean) =>
   strong
-    ? `Il gagnait pourtant ${wins} de ses duels : ici, cela ne suffit pas.`
+    ? `Il gagnait ${wins} de ses duels, mais une case ne se prend qu’à plusieurs.`
     : `Il gagnait ${wins} de ses duels contre le présent.`;
 const dyingOut = (wins: string, strong: boolean) =>
   strong
-    ? `Yet it was winning ${wins} of its duels: here, that is not enough.`
+    ? `It was winning ${wins} of its duels, but it takes several to capture a square.`
     : `It was winning ${wins} of its duels against the present.`;
 
 const fr = {
@@ -68,10 +68,10 @@ const fr = {
     `Éteint après ${age} générations. Il a pourtant tenu jusqu’à ${peak} du monde.`,
   died: (age: string, wins: string, strong: boolean) =>
     `Éteint après ${age} générations. ${dying(wins, strong)}`,
-  empire: (time: string) =>
-    `du monde lui appartient. Venu de la génération ${time}, il s’est refait un empire.`,
-  survived: (wins: string) =>
-    `du monde : il survit, sans conquérir. Il gagnait ${wins} de ses duels au réveil.`,
+  empire: (age: string, time: string) =>
+    `du monde, ${age} générations après son réveil. Venu de la génération ${time}, il s’est refait un empire.`,
+  survived: (age: string) =>
+    `du monde, ${age} générations après son réveil. Il survivait, sans conquérir.`,
   pause: "Pause",
   resume: "Reprendre",
   waiting: (seconds: number) =>
@@ -125,7 +125,14 @@ const fr = {
     `famille reste, sur ${all}. Toutes les cases descendent d’une seule${ring ? ", qui vivait là où l’anneau se referme" : " du premier jour"}.`,
   kinLate:
     "famille reste. Tout ce monde descend d’un réseau semé après le premier jour.",
-  warNames: ["Vous", "Eux"],
+  warNames: ["Rouge", "Bleu"],
+  warTitle: (a: string, b: string) => `${a} contre ${b}.`,
+  warRule: (end: string) =>
+    `Chaque carré est un réseau de neurones. Chaque camp a la moitié du monde. À la génération ${end}, le plus grand gagne.`,
+  warTheirs: (a: string, x: string, b: string, y: string) =>
+    `Chez l’expéditeur : ${a} ${x}, ${b} ${y}. Et chez vous ?`,
+  warSender: (a: string, x: string, b: string, y: string) =>
+    `Chez l’expéditeur : ${a} ${x}, ${b} ${y}.`,
   warStart: "Deux moitiés égales, des réseaux au hasard.",
   warLead: (who: string, age: string) => `Génération ${age}. ${who} mène.`,
   warTied: (age: string) => `Génération ${age}. Égalité.`,
@@ -133,10 +140,18 @@ const fr = {
     `${who} gagne, au bout de ${age} générations.`,
   warAll: (who: string, age: string) =>
     `${who} a tout pris, en ${age} générations.`,
-  warEven: "Égalité parfaite. Il faut une revanche.",
+  warEven: "Égalité. Il faut une revanche.",
+  warYours: "Vos prénoms",
+  warTry: "Essayer avec vos prénoms",
+  warTie: "ÉGALITÉ",
+  warVictory: (who: string) => `${who.toLocaleUpperCase("fr")} GAGNE`,
+  warCaption: (age: string) =>
+    `Deux camps de réseaux de neurones, ${age} générations`,
+  warSend: "Envoyer",
+  warSent: "Copié",
   warCopied: "Lien copié. Chez qui l’ouvrira, la guerre recommencera.",
-  warShare: (a: string, b: string) =>
-    `${a} contre ${b} : une guerre de réseaux de neurones.`,
+  warShare: (a: string, x: string, b: string, y: string) =>
+    `${a} ${x}, ${b} ${y} : deux camps de réseaux de neurones en guerre. Et chez vous ?`,
   toSiege: "Entraînement",
   wait: "Il grandit encore quelques secondes.",
   grown: "Ce monde est prêt. Comment résistera-t-il à un attaquant ?",
@@ -169,10 +184,10 @@ const fr = {
     if (s.age === "0") return `du monde descend ${of}, à son arrivée.`;
     if (!s.over) return `du monde descend ${of}, ${since} après son arrivée.`;
     if (s.great && s.ebbed)
-      return `du monde descend encore ${of}. Il en avait pris jusqu’à ${s.peak}.`;
+      return `du monde, ${since} après son arrivée. Il en avait pris jusqu’à ${s.peak}.`;
     return s.empire
-      ? `du monde descend ${of}. Il s’est fait un empire.`
-      : `du monde descend encore ${of}. Il survit, sans conquérir.`;
+      ? `du monde, ${since} après son arrivée. Il s’est fait un empire.`
+      : `du monde, ${since} après son arrivée. Il survivait, sans conquérir.`;
   },
   decimal: ",",
   colors: ["rouge", "jaune", "vert", "turquoise", "bleu", "rose"],
@@ -193,15 +208,23 @@ const fr = {
   enters: (round: string) =>
     `${round} Un second réseau, votre double, parie maintenant sur vos coups.`,
   /** `who` a marqué la manche, `lead` mène ; 0 : personne. */
-  round: (n: number, who: number, by: string, lead: number, ahead: string) =>
-    `Manche ${n} : ${who ? `${by} pour ${who > 0 ? "vous" : "lui"}` : "égalité"}. ${
+  round: (
+    n: number,
+    all: number,
+    who: number,
+    by: string,
+    lead: number,
+    ahead: string,
+  ) =>
+    `Manche ${n} sur ${all} : ${who ? `${by} pour ${who > 0 ? "vous" : "lui"}` : "égalité"}. ${
       lead
         ? `${lead > 0 ? "Vous menez" : "Il mène"} de ${ahead}.`
         : "Vous êtes à égalité."
     }`,
   foreseen: " Votre double l’avait prévu.",
   missed: " Votre double vous attendait ailleurs.",
-  first4: "Choisissez votre premier coup sur le cercle.",
+  first4: (who: string) =>
+    `${who} Choisissez votre premier coup sur le cercle.`,
   learning: (left: number) =>
     `Votre double : 52 nombres, réglés sur vos coups. Encore ${left} manche${left > 1 ? "s" : ""} et vous pourrez le lâcher dans le monde.`,
   readyDouble: (places: number) =>
@@ -244,7 +267,7 @@ const en: Text = {
   another: "Wake another one",
   sown: (copies, aimed) =>
     aimed
-      ? `of the world. ${copies} copies of it, sown where it beats its neighbours.`
+      ? `of the world. ${copies} copies, planted where it beats its neighbours.`
       : `of the world. ${copies} copies of it, against everyone else.`,
   alive: (age) =>
     `of the world descends from your ancestor, ${age} generations after it woke.`,
@@ -252,10 +275,10 @@ const en: Text = {
     `Extinct after ${age} generations. It did hold up to ${peak} of the world.`,
   died: (age, wins, strong) =>
     `Extinct after ${age} generations. ${dyingOut(wins, strong)}`,
-  empire: (time) =>
-    `of the world is its own. Out of generation ${time}, it rebuilt an empire.`,
-  survived: (wins) =>
-    `of the world: it survives without conquering. It won ${wins} of its duels on waking.`,
+  empire: (age, time) =>
+    `of the world, ${age} generations after it woke. Out of generation ${time}, it rebuilt an empire.`,
+  survived: (age) =>
+    `of the world, ${age} generations after it woke. It was surviving, not conquering.`,
   pause: "Pause",
   resume: "Resume",
   waiting: (seconds) =>
@@ -308,15 +331,29 @@ const en: Text = {
     `family left, out of ${all}. Every square descends from a single one${ring ? ", which lived where the ring closes" : " of the first day"}.`,
   kinLate:
     "family left. This whole world descends from a network sown after the first day.",
-  warNames: ["You", "Them"],
-  warStart: "Two equal halves, networks drawn at random.",
+  warNames: ["Red", "Blue"],
+  warTitle: (a, b) => `${a} vs ${b}.`,
+  warRule: (end) =>
+    `Every square is a neural network. Each side starts with half the world. At generation ${end}, the bigger one wins.`,
+  warTheirs: (a, x, b, y) =>
+    `On the sender’s screen: ${a} ${x}, ${b} ${y}. What about yours?`,
+  warSender: (a, x, b, y) => `On the sender’s screen: ${a} ${x}, ${b} ${y}.`,
+  warStart: "Equal halves, random networks.",
   warLead: (who, age) => `Generation ${age}. ${who} leads.`,
   warTied: (age) => `Generation ${age}. All square.`,
   warWon: (who, age) => `${who} wins, after ${age} generations.`,
   warAll: (who, age) => `${who} took everything, in ${age} generations.`,
-  warEven: "A perfect tie. This calls for a rematch.",
+  warEven: "A tie. This calls for a rematch.",
+  warYours: "Use your names",
+  warTry: "Try it with your names",
+  warTie: "A TIE",
+  warVictory: (who) => `${who.toLocaleUpperCase("en")} WINS`,
+  warCaption: (age) => `Two sides of neural networks, ${age} generations`,
+  warSend: "Send",
+  warSent: "Copied",
   warCopied: "Link copied. Whoever opens it gets a new war.",
-  warShare: (a, b) => `${a} against ${b}: a war of neural networks.`,
+  warShare: (a, x, b, y) =>
+    `${a} ${x}, ${b} ${y}: two sides of neural networks at war. What about yours?`,
   toSiege: "Training",
   wait: "It needs a few more seconds to grow.",
   grown: "This world is ready. How will it stand up to an attacker?",
@@ -348,10 +385,10 @@ const en: Text = {
     if (!s.over)
       return `of the world descends from ${who}, ${since} after it arrived.`;
     if (s.great && s.ebbed)
-      return `of the world still descends from ${who}. It had taken up to ${s.peak}.`;
+      return `of the world, ${since} after it arrived. It had taken up to ${s.peak}.`;
     return s.empire
-      ? `of the world descends from ${who}. It built an empire.`
-      : `of the world still descends from ${who}. It survives without conquering.`;
+      ? `of the world, ${since} after it arrived. It built an empire.`
+      : `of the world, ${since} after it arrived. It was surviving, not conquering.`;
   },
   decimal: ".",
   colors: ["red", "yellow", "green", "teal", "blue", "pink"],
@@ -362,21 +399,21 @@ const en: Text = {
   expected: "your double expected you here",
   roundBar: (n, v) => `Round ${n}: ${v}`,
   won: (by) =>
-    `Duel won, by ${by}. In the world, you would have the edge on its square.`,
-  lost: (by) => `Duel lost, by ${by}. It has only 52 numbers to play with.`,
+    `You won by ${by}. In the world, you would have the edge on its square.`,
+  lost: (by) => `You lost by ${by}. It has only 52 numbers to play with.`,
   even: () => "Drawn duel.",
   points: (v) => `${v} points`,
   enters: (round) =>
     `${round} A second network, your double, now bets on your moves.`,
-  round: (n, who, by, lead, ahead) =>
-    `Round ${n}: ${who ? `${by} to ${who > 0 ? "you" : "it"}` : "a draw"}. ${
+  round: (n, all, who, by, lead, ahead) =>
+    `Round ${n} of ${all}: ${who ? `${by} to ${who > 0 ? "you" : "it"}` : "a draw"}. ${
       lead
         ? `${lead > 0 ? "You lead" : "It leads"} by ${ahead}.`
         : "You are level."
     }`,
   foreseen: " Your double saw it coming.",
   missed: " Your double expected you elsewhere.",
-  first4: "Choose your first move on the ring.",
+  first4: (who) => `${who} Choose your first move on the ring.`,
   learning: (left) =>
     `Your double: 52 numbers, tuned to your moves. ${left} more round${left > 1 ? "s" : ""} and you can release it into the world.`,
   readyDouble: (places) =>

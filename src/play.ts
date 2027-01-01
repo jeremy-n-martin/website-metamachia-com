@@ -83,6 +83,8 @@ export function createPlay(
     c = ring.getContext("2d")!,
     text = $("duelText"),
     list = $("rounds");
+  /** Qui joue en face, en une phrase. */
+  let facing = "";
   let genome: Float32Array | null = null,
     me: Four = new Float64Array(4),
     it: Four = new Float64Array(4),
@@ -279,7 +281,7 @@ export function createPlay(
       const v = played[n - 1],
         who = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
       const lead = sum > 0.05 ? 1 : sum < -0.05 ? -1 : 0,
-        round = t.round(n, who, amount(v), lead, amount(sum));
+        round = t.round(n, rounds, who, amount(v), lead, amount(sum));
       text.textContent =
         seen() === QUIET
           ? t.enters(round)
@@ -289,7 +291,7 @@ export function createPlay(
               : right(bet, now.you[n - 1])
                 ? t.foreseen
                 : t.missed);
-    } else text.textContent = t.first4;
+    } else text.textContent = t.first4(facing).trim();
     showDouble();
     draw();
   }
@@ -349,6 +351,7 @@ export function createPlay(
   function challenge(next: Float32Array, label: string) {
     genome = next.slice();
     drawWeights($<HTMLCanvasElement>("brain"), genome);
+    facing = label;
     $("brainText").textContent = t.foe(label);
     restart();
   }

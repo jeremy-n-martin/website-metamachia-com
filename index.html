@@ -40,23 +40,23 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/site.css?v=651162a8fa8d" />
-    <link rel="modulepreload" href="assets/js/attack.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/siege.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/kin.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/charts.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/double.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/doubles.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/duel.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/fossils.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/lettering.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/palette.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/play.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/text.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/world-gpu.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/war.js?v=8ab6926fdf74" />
-    <link rel="modulepreload" href="assets/js/world.js?v=8ab6926fdf74" />
-    <script type="module" src="assets/js/main.js?v=8ab6926fdf74"></script>
+    <link rel="stylesheet" href="assets/site.css?v=c797ba564406" />
+    <link rel="modulepreload" href="assets/js/attack.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/siege.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/kin.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/charts.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/double.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/doubles.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/duel.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/fossils.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/lettering.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/palette.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/play.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/text.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/world-gpu.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/war.js?v=6d8f7c0de9d6" />
+    <link rel="modulepreload" href="assets/js/world.js?v=6d8f7c0de9d6" />
+    <script type="module" src="assets/js/main.js?v=6d8f7c0de9d6"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -67,11 +67,16 @@
       ></canvas>
       <h1 class="unseen">Metamachia</h1>
       <div class="panel" id="panel">
-        <p class="lead">
+        <p class="lead" id="lead">
           <span id="count">Des milliers de</span> réseaux de neurones se font la
           guerre sous vos yeux. Deviennent-ils meilleurs, ou tournent-ils en
           rond&nbsp;?
         </p>
+        <div id="warLead" hidden>
+          <p class="lead" id="warTitle"></p>
+          <p id="warRule"></p>
+          <button id="warQuit" class="plain" type="button">Quitter</button>
+        </div>
         <div class="now">
           <p id="hint">
             Chaque carré est un réseau de neurones. Tous jouent à une sorte de
@@ -111,14 +116,14 @@
                   >Votre prénom<input
                     id="first"
                     type="text"
-                    maxlength="14"
+                    maxlength="18"
                     autocomplete="off"
                 /></label>
                 <label
                   >Contre<input
                     id="second"
                     type="text"
-                    maxlength="14"
+                    maxlength="18"
                     autocomplete="off"
                 /></label>
               </div>
@@ -144,18 +149,18 @@
               <p id="warText"></p>
               <p class="unseen" id="sent" aria-live="polite"></p>
               <div class="acts">
-                <button id="rematch2" type="button">Revanche</button>
+                <button id="rematch2" class="go" type="button">Revanche</button>
                 <button id="sendWar" type="button">Envoyer</button>
                 <button id="keepWar" type="button">Image</button>
-                <button id="warQuit" class="plain" type="button">
-                  Quitter
-                </button>
+                <button id="warNames" type="button">Vos prénoms</button>
               </div>
             </div>
           </div>
           <div class="acts" id="acts">
+            <button id="toWar" class="go" type="button">
+              Guerre de prénoms
+            </button>
             <button id="wake" type="button">Réveiller un ancêtre</button>
-            <button id="toWar" type="button">Guerre de prénoms</button>
             <button id="toDuel" type="button" hidden>Retour au duel</button>
           </div>
         </div>
@@ -178,7 +183,6 @@
       <div class="guide">
         <div class="links">
           <a href="#duel" id="toPlay">Jouer contre un réseau</a>
-          <a href="#attaque" id="toAttack">Attaquer ce monde</a>
           <a class="verdict" id="verdict" href="#tournoi"
             ><span
               >Deviennent-ils meilleurs ? Verdict dans une minute et demie</span
@@ -187,6 +191,7 @@
         </div>
         <div class="tools">
           <a id="lang" href="en/" hreflang="en" lang="en">English</a>
+          <a href="#attaque" id="toAttack" class="button">Attaquer ce monde</a>
           <button id="families" type="button" aria-pressed="false">
             Familles
           </button>
@@ -496,7 +501,7 @@
           </h3>
           <ul class="sieges" id="sieges"></ul>
         </div>
-        <div class="text parade">
+        <div class="text parade" id="parade" hidden>
           <p>
             Il existe une parade&nbsp;: grandir en affrontant aussi des rivaux
             venus de loin, comme dans <a href="etude/">notre étude</a>. Lâchez
@@ -584,11 +589,9 @@
           </figure>
         </div>
         <p class="wide">
-          Au premier jour, chaque case fonde une famille. Quatre secondes plus
-          tard, il en reste une cinquantaine. Au bout d’une minute, moins de
-          dix. Au bout de cinq, une fois sur deux, toutes les cases descendent
-          d’une seule. Elles ne se ressemblent pas pour autant&nbsp;: les copies
-          ont changé, et la guerre continue.
+          Au premier jour, chaque case fonde une famille. Au bout d’une minute,
+          il en reste moins de dix. Au bout de cinq, une fois sur deux, toutes
+          les cases descendent d’une seule.
         </p>
         <p class="buttons">
           <button id="toKin" type="button">Voir les familles</button>
@@ -621,8 +624,7 @@
             </p>
             <p>
               C’est une expérience miniature, pas une preuve. Le résultat change
-              d’un monde à l’autre, et c’est pour cela qu’il y a un bouton
-              «&nbsp;Nouveau monde&nbsp;».
+              d’un monde à l’autre.
             </p>
           </div>
         </div>

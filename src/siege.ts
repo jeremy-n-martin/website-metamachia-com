@@ -148,6 +148,8 @@ export function createSiege(host: {
       });
     $("sieges").replaceChildren(...rows);
     $("siegesTitle").hidden = !rows.length;
+    // La parade n'a de sens qu'après une première attaque.
+    if (rows.length) $("parade").hidden = false;
   }
 
   function opened(on: boolean) {
