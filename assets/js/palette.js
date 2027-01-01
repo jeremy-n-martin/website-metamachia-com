@@ -24,6 +24,14 @@ export function cellColor(x, y, heat, focus) {
         return Math.min(1, o + 0.2 * heat * heat);
     });
 }
+/** Couleur d'une famille. Des numéros proches donnent des couleurs éloignées. */
+export function familyColor(id, heat = 0) {
+    const part = (k) => (id * k) % 1, hue = part(0.61803) * 6, pale = part(0.32471) < 0.3 ? 0.5 : 0.08, dark = part(0.75488) < 0.35 ? 0.66 : 1;
+    return [0, 4, 2].map((shift) => {
+        const v = Math.min(1, Math.max(0, Math.abs(((hue + shift) % 6) - 3) - 1));
+        return Math.min(1, (pale + (1 - pale) * v) * dark + 0.2 * heat * heat);
+    });
+}
 const vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(",")})`;
 export const PALETTE_GLSL = `
 const vec3 INK = ${vec(INK)};
@@ -33,4 +41,8 @@ vec3 cellColor(vec4 s, float focus){
   vec3 o = mix(INK, wheel(atan(s.y, s.x)), .6+.4*smoothstep(0.,.75,length(s.xy)));
   if(focus < 0.) o = mix(o, INK, .72);
   if(focus > 0.) o = mix(o, vec3(1.), .25);
-  return min(o + .2*s.z*s.z, 1.); }`;
+  return min(o + .2*s.z*s.z, 1.); }
+vec3 familyColor(float id, float heat){
+  float hue = fract(id*.61803)*6., pale = fract(id*.32471) < .3 ? .5 : .08, dark = fract(id*.75488) < .35 ? .66 : 1.;
+  vec3 v = clamp(abs(mod(hue+vec3(0.,4.,2.), 6.)-3.)-1., 0., 1.);
+  return min((pale+(1.-pale)*v)*dark + .2*heat*heat, 1.); }`;

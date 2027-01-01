@@ -64,6 +64,14 @@ et à 12 un seul empire prend presque tout un petit monde. C'est aussi pourquoi 
 cases sont plus fines sur téléphone. Les mutations, elles, décident surtout de sa
 diversité et de sa résistance (`study/RAPPORT.md`).
 
+## Les familles
+
+Le bouton « Familles » (`src/kin.ts`) colore chaque case selon la case du premier jour dont
+elle descend. Le moteur transmet ce numéro à chaque copie ; un réseau semé ensuite fonde sa
+propre famille. Dans 16 mondes d'environ 53 000 cases, il restait 27 à 60 familles après
+240 générations, 3 à 8 après 3 600, 1 à 4 après 10 800, et une seule dans 9 mondes sur 16
+après 18 000. Les cases enfermées dans les lettres du titre ne comptent pas (`mainland`).
+
 ## L'attaquant
 
 La section « Attaquez ce monde » (`src/siege.ts`) entraîne dans le navigateur un réseau

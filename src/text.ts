@@ -98,6 +98,12 @@ const fr = {
   arriving: (who: string) => `Dans le monde arrive ${who}.`,
   attacker: "votre attaquant",
   attackerTile: "assaut",
+  kin: (all: string, top: string) =>
+    `familles restent, sur ${all} au départ. Une couleur, une famille. La plus grande tient ${top} du monde.`,
+  kinOne: (all: string) =>
+    `famille reste, sur ${all}. Toutes les cases descendent d’une seule, qui vivait là où l’anneau se referme.`,
+  kinLate:
+    "famille reste. Tout ce monde descend d’un réseau semé après le premier jour.",
   toSiege: "Entraînement",
   wait: "Il grandit encore quelques secondes.",
   grown: "Ce monde est prêt. Comment résistera-t-il à un attaquant ?",
@@ -263,6 +269,12 @@ const en: Text = {
     `${who[0].toUpperCase()}${who.slice(1)} is entering the world.`,
   attacker: "your attacker",
   attackerTile: "attack",
+  kin: (all, top) =>
+    `families left, out of ${all} at the start. One colour, one family. The largest holds ${top} of the world.`,
+  kinOne: (all) =>
+    `family left, out of ${all}. Every square descends from a single one, which lived where the ring closes.`,
+  kinLate:
+    "family left. This whole world descends from a network sown after the first day.",
   toSiege: "Training",
   wait: "It needs a few more seconds to grow.",
   grown: "This world is ready. How will it stand up to an attacker?",

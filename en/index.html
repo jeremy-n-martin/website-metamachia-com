@@ -40,21 +40,22 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../assets/site.css?v=f879dd7f1186" />
-    <link rel="modulepreload" href="../assets/js/attack.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/siege.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/charts.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/double.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/doubles.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/duel.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/fossils.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/lettering.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/palette.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/play.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/text.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=57f78cb4aab7" />
-    <link rel="modulepreload" href="../assets/js/world.js?v=57f78cb4aab7" />
-    <script type="module" src="../assets/js/main.js?v=57f78cb4aab7"></script>
+    <link rel="stylesheet" href="../assets/site.css?v=9bff0596ca7a" />
+    <link rel="modulepreload" href="../assets/js/attack.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/siege.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/kin.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/charts.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/double.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/doubles.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/duel.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/fossils.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/lettering.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/palette.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/play.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/text.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/world-gpu.js?v=ad2d8fc322f2" />
+    <link rel="modulepreload" href="../assets/js/world.js?v=ad2d8fc322f2" />
+    <script type="module" src="../assets/js/main.js?v=ad2d8fc322f2"></script>
   </head>
   <body>
     <header class="stage" id="stage">
@@ -79,6 +80,20 @@
             </p>
             <canvas
               id="spark"
+              class="spark"
+              width="640"
+              height="88"
+              aria-hidden="true"
+            ></canvas>
+          </div>
+          <div id="kin" hidden>
+            <p class="share">
+              <strong id="kinCount"></strong>
+              <span id="kinText"></span>
+            </p>
+            <canvas
+              id="fall"
+              class="spark"
               width="640"
               height="88"
               aria-hidden="true"
@@ -114,6 +129,9 @@
         <div class="tools">
           <a id="lang" href="../" hreflang="fr" lang="fr">Français</a>
           <a href="#attaque" id="toAttack">Attack this world</a>
+          <button id="families" type="button" aria-pressed="false">
+            Families
+          </button>
           <button id="pause" type="button">Pause</button>
           <details class="laws" id="laws">
             <summary>Change the laws</summary>
@@ -478,7 +496,11 @@
             </figcaption>
           </figure>
         </div>
-        <p>
+        <p class="wide">
+          On the first day, every square founds a family. Four seconds later, about fifty are left. After one minute, fewer than ten. After five, half the time, every square descends from a single one. That does not make them alike: the copies have changed, and the war goes on.
+        </p>
+        <p class="buttons">
+          <button id="toKin" type="button">See the families</button>
           <button id="toTop" type="button">
             Change the laws of the big world
           </button>

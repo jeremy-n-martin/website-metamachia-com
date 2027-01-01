@@ -132,7 +132,8 @@ button {
   font-size: 1rem;
   line-height: 1.4;
 }
-#trial {
+#trial,
+#kin {
   width: 100%;
 }
 .share {
@@ -152,7 +153,8 @@ button {
   white-space: nowrap;
 }
 /* Un long prénom prend sa place sur la courbe, jamais sur les boutons. */
-#trial:not([hidden]) {
+#trial:not([hidden]),
+#kin:not([hidden]) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -162,7 +164,7 @@ button {
 .acts {
   flex-shrink: 0;
 }
-#spark {
+.spark {
   width: 100%;
   min-height: 0;
   flex-shrink: 1;
@@ -325,6 +327,14 @@ button {
   align-items: center;
   gap: 20px;
   font-size: 0.9rem;
+}
+#families {
+  padding: 0.3rem 0.8rem;
+}
+.bar #families[aria-pressed="true"] {
+  background: #f4f1fa;
+  border-color: #f4f1fa;
+  color: var(--ink);
 }
 #pause {
   min-width: 7.2em;
@@ -847,7 +857,7 @@ footer button {
   .share strong {
     font-size: 2rem;
   }
-  #spark {
+  .spark {
     height: 28px;
   }
   .bar {
@@ -904,6 +914,10 @@ footer button {
   }
 }
 @media (min-width: 861px) and (max-width: 920px) {
+  /* La place manque : la section est juste en dessous. */
+  #toAttack {
+    display: none;
+  }
   .caption {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -926,7 +940,7 @@ footer button {
     height: 158px;
     margin-top: 10px;
   }
-  #spark {
+  .spark {
     height: 24px;
     margin-top: 2px;
   }

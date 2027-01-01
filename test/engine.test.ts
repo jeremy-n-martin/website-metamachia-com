@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { STRIDE, WEIGHTS, duel, gauss, makeRng } from "../src/duel.js";
 import { train } from "../src/attack.js";
+import { census } from "../src/kin.js";
 import { champion, explain, match } from "../src/fossils.js";
-import { DEFAULTS, createCpuWorld, replant } from "../src/world.js";
+import { DEFAULTS, createCpuWorld, mainland, replant } from "../src/world.js";
 
 const team = (n: number, seed: number) => {
   const r = makeRng(seed),
@@ -175,4 +176,51 @@ test("les murs ne réduisent pas le nombre de rivales venues de loin", () => {
   world.step({ ...DEFAULTS, reach: 1, strangers: 1, rounds });
   // 100 cases, 8 rivales ; sans nouveau tirage, 8 sur 9 tomberaient dans un mur.
   assert.ok(duels > 100 * 8 * 0.6, String(duels));
+});
+
+test("les familles ne font que disparaître, sauf quand on sème", () => {
+  const w = 24,
+    h = 20,
+    wall = new Uint8Array(w * h);
+  for (let x = 0; x < w; x++) wall[x] = 255;
+  const world = createCpuWorld(w, h, wall, 11),
+    living = mainland(wall, w, h),
+    count = () => {
+      let c = census(new Float32Array(1), []);
+      world.families((ids) => (c = census(ids, living)));
+      return c;
+    };
+  assert.equal(count().families, w * (h - 1));
+  let before = count().families;
+  for (let k = 0; k < 40; k++) {
+    world.step(DEFAULTS);
+    const now = count().families;
+    assert.ok(now <= before);
+    before = now;
+  }
+  assert.ok(before < 100);
+  const { top, id } = count();
+  assert.ok(top > 1 / (w * h) && id > 0);
+  world.drop(fixed(0), 12, 10, 3, 5);
+  const ids: number[] = [];
+  world.families((f) => ids.push(...f));
+  assert.ok(ids.includes(w * h + 5));
+  const next = createCpuWorld(30, 20, new Uint8Array(600), 1);
+  next.load(replant(world.save(), wall, 30, 20, new Uint8Array(600)));
+  next.families((f) => assert.equal(f[10 * 30 + 3], ids[10 * w + 3]));
+});
+
+test("une poche fermée ne fait pas partie du monde", () => {
+  const w = 12,
+    h = 10,
+    wall = new Uint8Array(w * h);
+  // Un anneau de murs autour de deux cases.
+  for (let y = 3; y < 6; y++) for (let x = 4; x < 8; x++) wall[y * w + x] = 255;
+  wall[4 * w + 5] = wall[4 * w + 6] = 0;
+  const land = mainland(wall, w, h);
+  assert.equal(land.length, w * h - 12);
+  assert.ok(land.includes(0) && !land.includes(4 * w + 5));
+  // Les bords se touchent : une bande murée ne coupe pas le monde en deux.
+  for (let y = 0; y < h; y++) wall[y * w + 9] = 255;
+  assert.equal(mainland(wall, w, h).length, w * h - 12 - h);
 });

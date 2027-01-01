@@ -1,6 +1,6 @@
 // Ce que tout monde sait faire, et sa version sur processeur. Elle sert de secours
 // quand la carte graphique ne convient pas, et de référence pour les tests.
-import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=57f78cb4aab7";
+import { LIMIT, RIVALS, SPREAD, STRIDE, WEIGHTS, duel, gauss, makeRng, open, } from "./duel.js?v=ad2d8fc322f2";
 export const DEFAULTS = {
     rounds: 8,
     reach: 3,
@@ -9,9 +9,40 @@ export const DEFAULTS = {
     strength: 0.6,
     strangers: 0,
 };
+/**
+ * Les cases du plus grand territoire d'un seul tenant. Les autres, comme le trou d'un A
+ * dans le titre, sont hors d'atteinte : elles ne participent pas au monde.
+ */
+export function mainland(wall, w, h) {
+    const seen = Uint8Array.from(wall);
+    let best = [];
+    for (let first = 0; first < seen.length; first++) {
+        if (seen[first])
+            continue;
+        const land = [first];
+        seen[first] = 1;
+        // La liste grandit pendant qu'on la lit ; les bords du monde se touchent.
+        for (const i of land) {
+            const x = i % w, y = Math.floor(i / w);
+            for (const j of [
+                y * w + ((x + 1) % w),
+                y * w + ((x + w - 1) % w),
+                ((y + 1) % h) * w + x,
+                ((y + h - 1) % h) * w + x,
+            ])
+                if (!seen[j]) {
+                    seen[j] = 1;
+                    land.push(j);
+                }
+        }
+        if (land.length > best.length)
+            best = land;
+    }
+    return best.sort((a, b) => a - b);
+}
 /** Recadre un monde : le sol est répété s'il manque, coupé s'il déborde. */
 export function replant(old, oldWall, w, h, wall) {
-    const genomes = new Float32Array(w * h * STRIDE), states = new Float32Array(w * h * 4);
+    const genomes = new Float32Array(w * h * STRIDE), states = new Float32Array(w * h * 4), families = new Float32Array(w * h);
     const free = [];
     for (let i = 0; i < oldWall.length; i++)
         if (!oldWall[i])
@@ -22,20 +53,23 @@ export function replant(old, oldWall, w, h, wall) {
         if (oldWall[j])
             j = free[(j * 7) % free.length];
         genomes.set(old.genomes.subarray(j * STRIDE, (j + 1) * STRIDE), i * STRIDE);
+        families[i] = old.families[j];
         if (!wall[i])
             states.set(old.states.subarray(j * 4, (j + 1) * 4), i * 4);
     }
-    return { w, h, time: old.time, genomes, states };
+    return { w, h, time: old.time, genomes, states, families };
 }
 const AROUND = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1];
 export function createCpuWorld(w, h, wall, seed, paint) {
     const n = w * h;
-    let g = new Float32Array(n * STRIDE), g2 = new Float32Array(n * STRIDE), s = new Float32Array(n * 4), s2 = new Float32Array(n * 4), r = makeRng(seed), time = 0;
+    let g = new Float32Array(n * STRIDE), g2 = new Float32Array(n * STRIDE), s = new Float32Array(n * 4), s2 = new Float32Array(n * 4), f = new Float32Array(n), f2 = new Float32Array(n), r = makeRng(seed), time = 0;
     const a = new Float64Array(4);
     const reset = (seed, spread = SPREAD) => {
         r = makeRng(seed);
         time = 0;
         s.fill(0);
+        for (let i = 0; i < n; i++)
+            f[i] = i + 1;
         for (let i = 0; i < n; i++)
             for (let k = 0; k < WEIGHTS; k++)
                 g[i * STRIDE + k] = gauss(r) * spread;
@@ -52,6 +86,7 @@ export function createCpuWorld(w, h, wall, seed, paint) {
         step(p) {
             g2.set(g);
             s2.set(s);
+            f2.set(f);
             for (let i = 0; i < n; i++) {
                 if (wall[i])
                     continue;
@@ -81,6 +116,7 @@ export function createCpuWorld(w, h, wall, seed, paint) {
                     from = i;
                 open(g, from * STRIDE, a);
                 if (from !== i) {
+                    f2[i] = f[from];
                     s2[i * 4] = a[0];
                     s2[i * 4 + 1] = a[1];
                     s2[i * 4 + 2] = 1;
@@ -100,12 +136,21 @@ export function createCpuWorld(w, h, wall, seed, paint) {
             }
             [g, g2] = [g2, g];
             [s, s2] = [s2, s];
+            [f, f2] = [f2, f];
             time++;
         },
-        save: () => ({ w, h, time, genomes: g.slice(), states: s.slice() }),
+        save: () => ({
+            w,
+            h,
+            time,
+            genomes: g.slice(),
+            states: s.slice(),
+            families: f.slice(),
+        }),
         load(saved) {
             g.set(saved.genomes);
             s.set(saved.states);
+            f.set(saved.families);
             time = saved.time;
         },
         pick(cells) {
@@ -127,6 +172,7 @@ export function createCpuWorld(w, h, wall, seed, paint) {
                 const k = Math.floor(r() * count) * STRIDE;
                 g.set(genomes.subarray(k, k + STRIDE), i * STRIDE);
                 s.set([0, 0, 1, tag], i * 4);
+                f[i] = n + tag;
             }
         },
         states: () => s.slice(),
@@ -137,7 +183,8 @@ export function createCpuWorld(w, h, wall, seed, paint) {
                     cells++;
             done(cells);
         },
-        draw: (tag) => paint?.(s, tag),
+        families: (done) => done(f.slice()),
+        draw: (tag, families) => paint?.(s, tag, families ? f : undefined),
         dispose() { },
     };
 }

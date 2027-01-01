@@ -87,6 +87,33 @@ export function drawSpark(
   c.stroke();
 }
 
+/**
+ * Les familles qui restent, de toutes en haut à une seule en bas. Les deux axes sont
+ * logarithmiques : l'essentiel se joue dans les premières secondes.
+ */
+export function drawFall(
+  canvas: HTMLCanvasElement,
+  past: [time: number, families: number][],
+  start: number,
+) {
+  const c = canvas.getContext("2d")!,
+    { width: w, height: h } = canvas,
+    end = Math.log(Math.max(240, past.at(-1)![0]));
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = "#4a4259";
+  c.fillRect(0, h - 2, w, 2);
+  c.strokeStyle = "#fff";
+  c.lineWidth = 4;
+  c.lineJoin = "round";
+  c.beginPath();
+  for (const [time, families] of past)
+    c.lineTo(
+      2 + (Math.log(time) / end) * (w - 4),
+      h - 4 - (Math.log(families) / Math.log(start)) * (h - 8),
+    );
+  c.stroke();
+}
+
 /** Les poids d'un réseau : un carré par nombre, plus il est foncé, plus il pèse. */
 export function drawWeights(canvas: HTMLCanvasElement, g: Float32Array) {
   const c = canvas.getContext("2d")!,

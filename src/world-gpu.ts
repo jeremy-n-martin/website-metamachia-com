@@ -72,6 +72,14 @@ void main(){
   }
 }`;
 
+/** Au premier jour, chaque case fonde sa famille ; ensuite, on hérite de celle du vainqueur. */
+const FOUND = `${HEAD}
+uniform ivec2 uSize; layout(location=0) out vec4 o;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(float(p.y*uSize.x+p.x+1)); }`;
+const INHERIT = `${HEAD}
+uniform sampler2D uFamily, uSource; layout(location=0) out vec4 o;
+void main(){ o = texelFetch(uFamily, ivec2(texelFetch(uSource, ivec2(gl_FragCoord.xy), 0).xy), 0); }`;
+
 const SEED = `${HEAD}
 uniform uvec2 uSeed; uniform float uInit; layout(location=0) out vec4 o;
 ${RAND}
@@ -84,18 +92,18 @@ uniform sampler2D uGenome; uniform ivec2 uCells[64]; layout(location=0) out vec4
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = texelFetch(uGenome, uCells[p.y]*${SIDE}+ivec2(p.x%${SIDE}, p.x/${SIDE}), 0); }`;
 
 const DROP = `${HEAD}
-uniform sampler2D uSeeds; uniform ivec2 uSize; uniform vec2 uAt; uniform float uRadius, uTag; uniform int uScale, uCount;
+uniform sampler2D uSeeds; uniform ivec2 uSize; uniform vec2 uAt; uniform float uRadius, uTag; uniform int uScale, uCount; uniform bool uFounder;
 uniform uvec2 uSeed; layout(location=0) out vec4 o;
 ${RAND}
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy), me = p/uScale, q = p%uScale;
   vec2 d = abs(vec2(me)+.5-uAt); d = min(d, vec2(uSize)-d);
   if(length(d) > uRadius) discard;
-  if(uScale == 1){ o = vec4(0.,0.,1.,uTag); return; }
+  if(uScale == 1){ o = uFounder ? vec4(float(uSize.x*uSize.y)+uTag) : vec4(0.,0.,1.,uTag); return; }
   int k = int(rnd(uvec4(uvec2(me), uSeed)).x*float(uCount));
   o = texelFetch(uSeeds, ivec2(q.y*${SIDE}+q.x, k), 0); }`;
 
 const SHOW = `${HEAD}
-uniform sampler2D uState, uWall; uniform ivec2 uSize; uniform vec2 uView; uniform float uTag;
+uniform sampler2D uState, uWall, uFamily; uniform ivec2 uSize; uniform vec2 uView; uniform float uTag; uniform bool uFamilies;
 layout(location=0) out vec4 o;
 ${PALETTE_GLSL}
 void main(){
@@ -103,6 +111,7 @@ void main(){
   c = min(c, uSize-1);
   if(texelFetch(uWall, c, 0).r > .5){ o = vec4(INK,1.); return; }
   vec4 s = texelFetch(uState, c, 0);
+  if(uFamilies){ o = vec4(familyColor(texelFetch(uFamily, c, 0).x, s.z), 1.); return; }
   o = vec4(cellColor(s, uTag > 0. ? (abs(s.w-uTag) < .5 ? 1. : -1.) : 0.), 1.);
 }`;
 
@@ -239,7 +248,8 @@ export function createGpuWorld(
         gl.bindTexture(gl.TEXTURE_2D, v as WebGLTexture);
         gl.uniform1i(loc, unit++);
       } else if (type === gl.FLOAT) gl.uniform1f(loc, v as number);
-      else if (type === gl.INT) gl.uniform1i(loc, v as number);
+      else if (type === gl.INT || type === gl.BOOL)
+        gl.uniform1i(loc, v as number);
       else if (type === gl.FLOAT_VEC2) gl.uniform2fv(loc, v as number[]);
       else if (type === gl.FLOAT_VEC3) gl.uniform3fv(loc, v as number[]);
       else if (type === gl.INT_VEC2) gl.uniform2iv(loc, v as Int32Array);
@@ -255,40 +265,61 @@ export function createGpuWorld(
     pPick = program(PICK),
     pDrop = program(DROP),
     pShow = program(SHOW),
+    pFound = program(FOUND),
+    pInherit = program(INHERIT),
     pCount = program(COUNT);
   const gw = w * SIDE,
     gh = h * SIDE,
     size = [w, h];
   const genome = [texture(gw, gh), texture(gw, gh)];
   const state = [texture(w, h), texture(w, h)];
+  const family = [0, 1].map(() => texture(w, h, gl.RGBA32F));
   const source = texture(w, h);
   const wallT = texture(w, h, gl.R8, wall);
   const fGenome = genome.map((t) => target(t));
+  const fFamily = family.map((t) => target(t));
   const fState = state.map((t) => target(t));
   const fFight = state.map((t) => target(source, t));
   const pickT = texture(TEXELS, 64, gl.RGBA32F);
   const fPick = target(pickT);
   const fCount = target(texture(TALLY, TALLY, gl.RGBA32F));
-  /** Comptages demandés, que la carte graphique n'a pas encore rendus. */
+  /** Lectures demandées, que la carte graphique n'a pas encore rendues. */
   let asked: {
     buffer: WebGLBuffer;
     fence: WebGLSync;
-    done: (cells: number) => void;
+    length: number;
+    done: (out: Float32Array) => void;
   }[] = [];
+  /** Lit une image sans attendre : `done` reçoit le premier nombre de chaque pixel. */
+  const ask = (
+    from: WebGLFramebuffer,
+    rw: number,
+    rh: number,
+    done: (out: Float32Array) => void,
+  ) => {
+    const buffer = gl.createBuffer()!,
+      length = rw * rh * 4;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, from);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, length * 4, gl.STREAM_READ);
+    gl.readPixels(0, 0, rw, rh, gl.RGBA, gl.FLOAT, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
+    gl.flush();
+    asked.push({ buffer, fence, length, done });
+  };
   const answer = () => {
     while (asked.length) {
-      const { buffer, fence, done } = asked[0];
+      const { buffer, fence, length, done } = asked[0];
       if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
       asked.shift();
-      const out = new Float32Array(TALLY * TALLY * 4);
+      const out = new Float32Array(length);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
       gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       gl.deleteBuffer(buffer);
       gl.deleteSync(fence);
-      let cells = 0;
-      for (let i = 0; i < out.length; i += 4) cells += out[i];
-      done(cells);
+      done(out.filter((_, i) => i % 4 === 0));
     }
   };
   let now = 0,
@@ -302,6 +333,7 @@ export function createGpuWorld(
     gl.bindFramebuffer(gl.FRAMEBUFFER, fState[now]);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    run(pFound, fFamily[now], w, h, { uSize: size });
   };
   init(seed, SPREAD);
 
@@ -346,6 +378,10 @@ export function createGpuWorld(
         uRate: p.rate,
         uStrength: p.strength,
       });
+      run(pInherit, fFamily[next], w, h, {
+        uFamily: family[now],
+        uSource: source,
+      });
       now = next;
       time++;
     },
@@ -355,7 +391,11 @@ export function createGpuWorld(
       gl.bindFramebuffer(gl.FRAMEBUFFER, fGenome[now]);
       gl.readPixels(0, 0, gw, gh, gl.RGBA, gl.FLOAT, atlas);
       shuffle(atlas, genomes, false);
-      return { w, h, time, genomes, states: this.states() };
+      const raw = new Float32Array(w * h * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fFamily[now]);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, raw);
+      const families = raw.filter((_, i) => i % 4 === 0);
+      return { w, h, time, genomes, states: this.states(), families };
     },
     load(saved) {
       const atlas = new Float32Array(gw * gh * 4);
@@ -372,6 +412,9 @@ export function createGpuWorld(
       };
       fill(genome[now], gw, gh, atlas);
       fill(state[now], w, h, saved.states);
+      const ids = new Float32Array(w * h * 4);
+      saved.families.forEach((id, i) => (ids[i * 4] = id));
+      fill(family[now], w, h, ids);
     },
     pick(cells) {
       const n = Math.min(64, cells.length);
@@ -399,6 +442,7 @@ export function createGpuWorld(
       };
       run(pDrop, fGenome[now], gw, gh, { ...u, uScale: SIDE });
       run(pDrop, fState[now], w, h, { ...u, uScale: 1 });
+      run(pDrop, fFamily[now], w, h, { ...u, uScale: 1, uFounder: 1 });
       gl.deleteTexture(t);
     },
     states() {
@@ -414,16 +458,10 @@ export function createGpuWorld(
         uSize: size,
         uTag: tag,
       });
-      const buffer = gl.createBuffer()!;
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
-      gl.bufferData(gl.PIXEL_PACK_BUFFER, TALLY * TALLY * 16, gl.STREAM_READ);
-      gl.readPixels(0, 0, TALLY, TALLY, gl.RGBA, gl.FLOAT, 0);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
-      gl.flush();
-      asked.push({ buffer, fence, done });
+      ask(fCount, TALLY, TALLY, (out) => done(out.reduce((a, v) => a + v, 0)));
     },
-    draw(tag) {
+    families: (done) => ask(fFamily[now], w, h, done),
+    draw(tag, families = false) {
       answer();
       run(pShow, null, canvas.width, canvas.height, {
         uState: state[now],
@@ -431,6 +469,8 @@ export function createGpuWorld(
         uSize: size,
         uView: [canvas.width, canvas.height],
         uTag: tag,
+        uFamily: family[now],
+        uFamilies: families ? 1 : 0,
       });
     },
     dispose() {

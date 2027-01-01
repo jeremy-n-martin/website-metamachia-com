@@ -1,14 +1,15 @@
-import { STRIDE } from "./duel.js?v=57f78cb4aab7";
-import { champion, explain, match } from "./fossils.js?v=57f78cb4aab7";
-import { carve } from "./lettering.js?v=57f78cb4aab7";
-import { INK, cellColor } from "./palette.js?v=57f78cb4aab7";
-import { drawMatrix, drawSpark } from "./charts.js?v=57f78cb4aab7";
-import { createDoubles } from "./doubles.js?v=57f78cb4aab7";
-import { createPlay } from "./play.js?v=57f78cb4aab7";
-import { OPEN, createSiege } from "./siege.js?v=57f78cb4aab7";
-import { num, percent, t } from "./text.js?v=57f78cb4aab7";
-import { DEFAULTS, createCpuWorld, replant, } from "./world.js?v=57f78cb4aab7";
-import { createGpuWorld } from "./world-gpu.js?v=57f78cb4aab7";
+import { STRIDE } from "./duel.js?v=ad2d8fc322f2";
+import { champion, explain, match } from "./fossils.js?v=ad2d8fc322f2";
+import { carve } from "./lettering.js?v=ad2d8fc322f2";
+import { INK, cellColor, familyColor } from "./palette.js?v=ad2d8fc322f2";
+import { drawMatrix, drawSpark } from "./charts.js?v=ad2d8fc322f2";
+import { createDoubles } from "./doubles.js?v=ad2d8fc322f2";
+import { createKin } from "./kin.js?v=ad2d8fc322f2";
+import { createPlay } from "./play.js?v=ad2d8fc322f2";
+import { OPEN, createSiege } from "./siege.js?v=ad2d8fc322f2";
+import { num, percent, t } from "./text.js?v=ad2d8fc322f2";
+import { DEFAULTS, createCpuWorld, mainland, replant, } from "./world.js?v=ad2d8fc322f2";
+import { createGpuWorld } from "./world-gpu.js?v=ad2d8fc322f2";
 const $ = (id) => document.getElementById(id);
 const media = (query) => matchMedia(query).matches;
 const still = media("(prefers-reduced-motion: reduce)");
@@ -55,10 +56,7 @@ function build(keep = false) {
     title(w, h, top, right, Math.round((width < 700 ? 20 : 32) / cell));
     for (let y = top; y < h; y++)
         wall.fill(255, y * w, y * w + right);
-    living = [];
-    for (let i = 0; i < w * h; i++)
-        if (!wall[i])
-            living.push(i);
+    living = mainland(wall, w, h);
     world?.dispose();
     const fresh = canvas.cloneNode();
     canvas.replaceWith(fresh);
@@ -81,6 +79,7 @@ function build(keep = false) {
     $("count").textContent = num(living.length);
     if (saved && world.kind === kind) {
         world.load(replant(saved, oldWall, world.w, world.h, wall));
+        kin.resized();
         paintMatrix();
     }
     else
@@ -116,10 +115,7 @@ function slowWorld(seed) {
         for (let x = 0; x < w; x++)
             small[y * w + x] = wall[y * k * old.w + x * k];
     wall = small;
-    living = [];
-    for (let i = 0; i < w * h; i++)
-        if (!wall[i])
-            living.push(i);
+    living = mainland(wall, w, h);
     cell *= k;
     const fresh = canvas.cloneNode();
     canvas.replaceWith(fresh);
@@ -130,11 +126,13 @@ function slowWorld(seed) {
     canvas.style.width = `${w * cell}px`;
     canvas.style.height = `${h * cell}px`;
     const c = canvas.getContext("2d", { alpha: false }), image = c.createImageData(w, h);
-    return createCpuWorld(w, h, wall, seed, (s, tag) => {
+    return createCpuWorld(w, h, wall, seed, (s, tag, families) => {
         for (let i = 0; i < w * h; i++) {
             const focus = tag ? (Math.round(s[i * 4 + 3]) === tag ? 1 : -1) : 0, o = wall[i]
                 ? INK
-                : cellColor(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], focus);
+                : families
+                    ? familyColor(families[i], s[i * 4 + 2])
+                    : cellColor(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], focus);
             image.data.set([o[0] * 255, o[1] * 255, o[2] * 255, 255], i * 4);
         }
         c.putImageData(image, 0, 0);
@@ -153,7 +151,10 @@ function restart() {
     laws = 0;
     lived = "";
     opened = before;
+    kin.reset(living.length);
+    const watching = kin.on();
     tell(t.rules);
+    kin.toggle(watching);
     $("split").hidden = true;
     setRunning(true);
     paintMatrix();
@@ -256,6 +257,7 @@ const invitation = () => t.invite(num(chosen.time), media("(pointer: coarse)"));
 /** Pour les lecteurs d'écran : seulement ce qui commence et ce qui finit. */
 const announce = (message) => ($("news").textContent = message);
 function tell(message) {
+    kin.toggle(false);
     $("trial").hidden = true;
     $("hint").hidden = false;
     $("hint").textContent = message;
@@ -349,6 +351,7 @@ function wake(places, aimed, ready = champ()) {
         ended: 0,
         done: false,
     };
+    kin.toggle(false);
     $("hint").hidden = true;
     $("trial").hidden = false;
     $("wake").textContent = double ? t.releaseAgain : t.another;
@@ -620,6 +623,11 @@ $("toTop").addEventListener("click", () => {
     $("reach").focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
+$("toKin").addEventListener("click", () => {
+    kin.toggle(true);
+    $("families").focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+});
 $("closeLaws").addEventListener("click", () => {
     const box = $("laws");
     box.open = false;
@@ -667,6 +675,15 @@ const doubles = createDoubles({
     challenge: (genome, label) => play.challenge(genome, label),
     look: () => play.look(),
 });
+const kin = createKin({
+    world: () => world,
+    living: () => living,
+    shown(on) {
+        $("hint").hidden = on || !!trial;
+        $("trial").hidden = on || !trial;
+    },
+    point: (x, y) => mark(x, y, patch()),
+});
 const siege = createSiege({
     rounds: params.rounds,
     sample,
@@ -713,6 +730,7 @@ function advance() {
         if (age < 24 || age % TRIAL_EVERY === 0)
             measure();
     }
+    kin.advance(world.time);
     if (world.time % span === 0) {
         keepEra();
         if (eras.length === 3)
@@ -748,6 +766,7 @@ function frame(now) {
     if (now - opened > 9000 &&
         eras.length > 1 &&
         !trial &&
+        !kin.on() &&
         running &&
         !doubles.chosen()) {
         opened = Infinity;
@@ -766,7 +785,7 @@ function frame(now) {
     drawSamples(running ? 1 : 0);
     // La lignée reste éclairée un moment après le verdict, et son absence aussi.
     const left = trial?.shares.at(-1) ? 12000 : 3000, lit = trial && (!trial.done || now - trial.ended < left);
-    world.draw(lit ? trial.tag : 0);
+    world.draw(lit ? trial.tag : 0, kin.on());
 }
 /** Trois petits mondes, identiques sauf la portée des attaques. */
 function samples() {

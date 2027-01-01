@@ -255,4 +255,8 @@ export const EN = {
     "What about the ancestors you wake? Winning duels helps win ground, but it is not enough. In our simulated worlds, the best network of an era dies out within 480\u00a0generations six times out of ten. About one time in eight, it takes back a tenth of the world.",
   "Faut-il que le monde ait grandi ainsi\u00a0? Oui. Dans des mondes plus petits, de la taille d’un écran, un attaquant prend 58\u00a0% des cases en moyenne. Si les vivants lointains n’arrivent qu’au moment de l’attaque, il en prend encore 55\u00a0%. Si le monde a grandi avec eux, 18\u00a0%.":
     "Does the world have to grow up that way? Yes. In smaller worlds, the size of a screen, an attacker takes 58% of the squares on average. If the distant living networks only arrive when the attack begins, it still takes 55%. If the world grew up with them, 18%.",
+  Familles: "Families",
+  "Voir les familles": "See the families",
+  "Au premier jour, chaque case fonde une famille. Quatre secondes plus tard, il en reste une cinquantaine. Au bout d’une minute, moins de dix. Au bout de cinq, une fois sur deux, toutes les cases descendent d’une seule. Elles ne se ressemblent pas pour autant\u00a0: les copies ont changé, et la guerre continue.":
+    "On the first day, every square founds a family. Four seconds later, about fifty are left. After one minute, fewer than ten. After five, half the time, every square descends from a single one. That does not make them alike: the copies have changed, and the war goes on.",
 };

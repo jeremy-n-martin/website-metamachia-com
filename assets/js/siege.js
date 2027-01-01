@@ -1,9 +1,9 @@
 // Le siège : le navigateur entraîne un attaquant contre ce monde, puis le visiteur l'y lâche.
 // main.ts ne connaît que l'objet rendu par createSiege.
-import { train } from "./attack.js?v=57f78cb4aab7";
-import { drawClimb, drawWeights } from "./charts.js?v=57f78cb4aab7";
-import { STRIDE, duel, makeRng } from "./duel.js?v=57f78cb4aab7";
-import { num, percent, t } from "./text.js?v=57f78cb4aab7";
+import { train } from "./attack.js?v=ad2d8fc322f2";
+import { drawClimb, drawWeights } from "./charts.js?v=ad2d8fc322f2";
+import { STRIDE, duel, makeRng } from "./duel.js?v=ad2d8fc322f2";
+import { num, percent, t } from "./text.js?v=ad2d8fc322f2";
 const $ = (id) => document.getElementById(id);
 /** Tours d'entraînement. Au-delà, l'attaquant ne gagne presque plus rien. */
 const TURNS = 150;

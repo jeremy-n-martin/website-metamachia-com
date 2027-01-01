@@ -1,15 +1,17 @@
 import { STRIDE } from "./duel.js";
 import { champion, explain, match } from "./fossils.js";
 import { carve } from "./lettering.js";
-import { INK, cellColor } from "./palette.js";
+import { INK, cellColor, familyColor } from "./palette.js";
 import { drawMatrix, drawSpark, type Grid } from "./charts.js";
 import { createDoubles } from "./doubles.js";
+import { createKin } from "./kin.js";
 import { createPlay } from "./play.js";
 import { OPEN, createSiege } from "./siege.js";
 import { num, percent, t } from "./text.js";
 import {
   DEFAULTS,
   createCpuWorld,
+  mainland,
   replant,
   type Params,
   type World,
@@ -116,8 +118,7 @@ function build(keep = false) {
     right = Math.min(w, Math.ceil(panel.offsetWidth / cell));
   title(w, h, top, right, Math.round((width < 700 ? 20 : 32) / cell));
   for (let y = top; y < h; y++) wall.fill(255, y * w, y * w + right);
-  living = [];
-  for (let i = 0; i < w * h; i++) if (!wall[i]) living.push(i);
+  living = mainland(wall, w, h);
 
   world?.dispose();
   const fresh = canvas.cloneNode() as HTMLCanvasElement;
@@ -143,6 +144,7 @@ function build(keep = false) {
   $("count").textContent = num(living.length);
   if (saved && world.kind === kind) {
     world.load(replant(saved, oldWall, world.w, world.h, wall));
+    kin.resized();
     paintMatrix();
   } else restart();
 }
@@ -190,8 +192,7 @@ function slowWorld(seed: number): World {
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) small[y * w + x] = wall[y * k * old.w + x * k];
   wall = small;
-  living = [];
-  for (let i = 0; i < w * h; i++) if (!wall[i]) living.push(i);
+  living = mainland(wall, w, h);
   cell *= k;
   const fresh = canvas.cloneNode() as HTMLCanvasElement;
   canvas.replaceWith(fresh);
@@ -203,12 +204,14 @@ function slowWorld(seed: number): World {
   canvas.style.height = `${h * cell}px`;
   const c = canvas.getContext("2d", { alpha: false })!,
     image = c.createImageData(w, h);
-  return createCpuWorld(w, h, wall, seed, (s, tag) => {
+  return createCpuWorld(w, h, wall, seed, (s, tag, families) => {
     for (let i = 0; i < w * h; i++) {
       const focus = tag ? (Math.round(s[i * 4 + 3]) === tag ? 1 : -1) : 0,
         o = wall[i]
           ? INK
-          : cellColor(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], focus);
+          : families
+            ? familyColor(families[i], s[i * 4 + 2])
+            : cellColor(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], focus);
       image.data.set([o[0] * 255, o[1] * 255, o[2] * 255, 255], i * 4);
     }
     c.putImageData(image, 0, 0);
@@ -228,7 +231,10 @@ function restart() {
   laws = 0;
   lived = "";
   opened = before;
+  kin.reset(living.length);
+  const watching = kin.on();
   tell(t.rules);
+  kin.toggle(watching);
   $("split").hidden = true;
   setRunning(true);
   paintMatrix();
@@ -343,6 +349,7 @@ const invitation = () =>
 const announce = (message: string) => ($("news").textContent = message);
 
 function tell(message: string) {
+  kin.toggle(false);
   $("trial").hidden = true;
   $("hint").hidden = false;
   $("hint").textContent = message;
@@ -448,6 +455,7 @@ function wake(places: [number, number][], aimed: boolean, ready = champ()) {
     ended: 0,
     done: false,
   };
+  kin.toggle(false);
   $("hint").hidden = true;
   $("trial").hidden = false;
   $("wake").textContent = double ? t.releaseAgain : t.another;
@@ -750,6 +758,11 @@ $("toTop").addEventListener("click", () => {
   $("reach").focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 });
+$("toKin").addEventListener("click", () => {
+  kin.toggle(true);
+  $("families").focus({ preventScroll: true });
+  scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+});
 $("closeLaws").addEventListener("click", () => {
   const box = $<HTMLDetailsElement>("laws");
   box.open = false;
@@ -801,6 +814,16 @@ const doubles = createDoubles({
   look: () => play.look(),
 });
 
+const kin = createKin({
+  world: () => world,
+  living: () => living,
+  shown(on) {
+    $("hint").hidden = on || !!trial;
+    $("trial").hidden = on || !trial;
+  },
+  point: (x, y) => mark(x, y, patch()),
+});
+
 const siege = createSiege({
   rounds: params.rounds,
   sample,
@@ -848,6 +871,7 @@ function advance() {
     const age = world.time - trial.born;
     if (age < 24 || age % TRIAL_EVERY === 0) measure();
   }
+  kin.advance(world.time);
   if (world.time % span === 0) {
     keepEra();
     if (eras.length === 3) play.ready();
@@ -882,6 +906,7 @@ function frame(now: number) {
     now - opened > 9000 &&
     eras.length > 1 &&
     !trial &&
+    !kin.on() &&
     running &&
     !doubles.chosen()
   ) {
@@ -902,7 +927,7 @@ function frame(now: number) {
   // La lignée reste éclairée un moment après le verdict, et son absence aussi.
   const left = trial?.shares.at(-1) ? 12000 : 3000,
     lit = trial && (!trial.done || now - trial.ended < left);
-  world.draw(lit ? trial!.tag : 0);
+  world.draw(lit ? trial!.tag : 0, kin.on());
 }
 
 /** Trois petits mondes, identiques sauf la portée des attaques. */

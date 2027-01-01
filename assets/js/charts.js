@@ -1,7 +1,7 @@
 // Les dessins qui ne sont pas le monde : tableau des époques, courbe, poids.
-import { WEIGHTS } from "./duel.js?v=57f78cb4aab7";
-import { INK, css } from "./palette.js?v=57f78cb4aab7";
-import { percent } from "./text.js?v=57f78cb4aab7";
+import { WEIGHTS } from "./duel.js?v=ad2d8fc322f2";
+import { INK, css } from "./palette.js?v=ad2d8fc322f2";
+import { percent } from "./text.js?v=ad2d8fc322f2";
 const WIN = [0.886, 0.239, 0.09], LOSE = [0.196, 0.216, 0.839], EVEN = [0.839, 0.824, 0.878];
 /** Bilan à partir duquel la couleur est pleine : deux victoires sur trois. */
 const FULL = 1 / 3;
@@ -62,6 +62,23 @@ export function drawSpark(canvas, shares, total) {
         else
             c.moveTo(x, y);
     });
+    c.stroke();
+}
+/**
+ * Les familles qui restent, de toutes en haut à une seule en bas. Les deux axes sont
+ * logarithmiques : l'essentiel se joue dans les premières secondes.
+ */
+export function drawFall(canvas, past, start) {
+    const c = canvas.getContext("2d"), { width: w, height: h } = canvas, end = Math.log(Math.max(240, past.at(-1)[0]));
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#4a4259";
+    c.fillRect(0, h - 2, w, 2);
+    c.strokeStyle = "#fff";
+    c.lineWidth = 4;
+    c.lineJoin = "round";
+    c.beginPath();
+    for (const [time, families] of past)
+        c.lineTo(2 + (Math.log(time) / end) * (w - 4), h - 4 - (Math.log(families) / Math.log(start)) * (h - 8));
     c.stroke();
 }
 /** Les poids d'un réseau : un carré par nombre, plus il est foncé, plus il pèse. */
