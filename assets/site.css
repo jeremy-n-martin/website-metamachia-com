@@ -500,9 +500,30 @@ button,
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
+/* Dessiné ici : sur fond sombre, le rail d'origine de Safari ne se voit pas. */
 input[type="range"] {
+  appearance: none;
   width: 100%;
-  accent-color: var(--go);
+  height: 24px;
+  margin: 4px 0 0;
+  outline-offset: 0;
+  background: linear-gradient(#a79fb8, #a79fb8) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--go);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--go);
 }
 .buttons {
   display: flex;
@@ -1063,6 +1084,9 @@ footer button {
   }
 }
 @media (max-width: 340px) {
+  .now {
+    height: 186px;
+  }
   .acts {
     gap: 5px;
   }
@@ -1095,7 +1119,7 @@ footer button {
     font-size: 1.18rem;
   }
   .now {
-    height: 158px;
+    height: 176px;
     margin-top: 10px;
   }
   .acts button {

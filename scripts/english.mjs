@@ -6,7 +6,12 @@ import { dirname, join } from "node:path";
 import { EN, SAME } from "./english-text.mjs";
 
 const PAGES = ["index.html", "etude/index.html"];
-const flat = (s) => s.replace(/&nbsp;/g, "\u00a0").replace(/[ \n\r\t]+/g, " ");
+// `&#8288;` empêche Safari de couper une ligne après un trait d'union.
+const flat = (s) =>
+  s
+    .replace(/&nbsp;/g, "\u00a0")
+    .replace(/&#8288;/g, "")
+    .replace(/[ \n\r\t]+/g, " ");
 const missing = [],
   used = new Set();
 
